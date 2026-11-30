@@ -10,7 +10,12 @@ scenario("after a sorted-row click, Create crafts and a bag item is usable", {
 }, function(sim)
 	local G = sim.G
 	local POTION = 2459
+	local FORMULA = 20752
 	sim.items[POTION] = { name = "Swiftness Potion", lines = { "Use: Increases run speed." } }
+	sim.items[FORMULA] = {
+		name = "Formula: Minor Mana Oil",
+		lines = { "Use: Teaches you how to make Minor Mana Oil." },
+	}
 	sim:loadBlizzard("Blizzard_TokenUI:Camelot/Blizzard_TokenUI")
 	sim:loadBlizzard("Blizzard_UIPanels_Game:BankFrame|TradeFrame")
 	sim:loadBlizzard("Blizzard_MailFrame")
@@ -81,37 +86,38 @@ scenario("after a sorted-row click, Create crafts and a bag item is usable", {
 	assert(#crafted == 1 and crafted[1] == target.recipeInfo.recipeID, "the client's Create crafts the recipe")
 	sim:closeProfessions()
 
-	local info = {
-		itemID = POTION,
-		stackCount = 1,
-		iconFileID = 1,
-		hyperlink = "|Hitem:2459|h[Swiftness Potion]|h",
-		isLocked = false,
-	}
-	sim.impl["C_Container.GetContainerItemInfo"] = function()
-		return info
-	end
-	sim.impl["C_Container.GetContainerNumSlots"] = function()
-		return 16
+	-- #1062: the backend does not model learning from items. The reported block happens in the
+	-- native bag handler before the backend, at the protected UseContainerItem call.
+	sim:putInBag(0, 1, POTION, 1)
+	sim:putInBag(0, 2, FORMULA, 1)
+	sim.impl["C_TooltipInfo.GetBagItem"] = function(bag, slot)
+		local itemID = G.C_Container.GetContainerItemID(bag, slot)
+		return itemID and sim.impl["C_TooltipInfo.GetItemByID"](itemID) or nil
 	end
 	local uses = {}
 	sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
-		uses[#uses + 1] = { bag = bag, slot = slot }
+		uses[#uses + 1] = { bag = bag, slot = slot, taint = sim.taint.current }
 	end
 	sim.run(function()
 		G.OpenAllBags()
 	end)
 	sim:advance(0.1)
-	local button
-	for _, itemButton in G.ContainerFrameCombinedBags:EnumerateValidItems() do
-		if itemButton:GetBagID() == 0 and itemButton:GetID() == 1 then
-			button = itemButton
-			break
+	local buttons = {}
+	for _, button in G.ContainerFrameCombinedBags:EnumerateValidItems() do
+		if button:GetBagID() == 0 then
+			buttons[button:GetID()] = button
 		end
 	end
-	assert(button, "the combined frame contains backpack slot 1")
-	sim:click(button, "RightButton")
-	-- The simulator records ADDON_ACTION_BLOCKED and ADDON_ACTION_FORBIDDEN as errors too.
-	assert(#sim.errors == 0, Sim.describe(sim.errors))
-	assert(#uses == 1, "the bag item is used once, got " .. #uses)
+	for slot, itemID in ipairs({ POTION, FORMULA }) do
+		local button = assert(buttons[slot], "the combined frame contains backpack slot " .. slot)
+		assert(G.C_Container.GetContainerItemID(0, slot) == itemID, "the slot contains the expected item")
+		sim:hover(button)
+		assert(G.GameTooltip:IsShown(), "Blizzard drew the bag tooltip")
+		sim:click(button, "RightButton")
+		assert(#sim.errors == 0, Sim.describe(sim.errors))
+		assert(#uses == slot, "native right-click must use the item exactly once")
+		local use = uses[slot]
+		assert(use.bag == 0 and use.slot == slot and use.taint == nil, "the intended slot was used securely")
+		sim:leave()
+	end
 end)

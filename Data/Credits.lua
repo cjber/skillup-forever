@@ -4,6 +4,8 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "xh43k", what = "Track works without Auctionator" },
+		{ name = "user_u14t41nfioo0lomr", what = "Auctionator lists left alone" },
 		{ name = "ZMasterKing", what = "No freeze naming vendor places or planning routes to them" },
 		{ name = "sirbobbydanger", what = "No freeze naming vendor places" },
 		{ name = "alexaroth", what = "No freeze from route planning on bag, price and zone changes" },
@@ -145,8 +147,6 @@ ns.Credits = {
 		{ name = "Rawveggie", what = "Campfire and plan-use actions no longer blocked" },
 		{ name = "sundered1985", what = "Campfire and plan-use actions no longer blocked" },
 		{ name = "hardliquor", what = "Tracker no longer flashes on item hover" },
-		{ name = "cotijelucie", what = "Newest recipes, grouped controls and independent tooltip details" },
-		{ name = "cotijelucie", what = "Skill ranges start where learned" },
 		{ name = "CodexFD", what = "Professions window keeps one width" },
 		{ name = "rockhumper84", what = "TradeSkillMaster as a price source" },
 		{ name = "Kozoaku", what = "TradeSkillMaster auction prices (code)" },

@@ -96,22 +96,28 @@ equal(#ns.ReagentShortfall(HEAVY, 4), 1, "thread you already hold is not searche
 -- With Auctionator: one list of exact names with quantities, searched at once.
 local personalList = { "Personal supplies" }
 c.shoppingLists["SkillUp: crafting"] = personalList
+local temporaryName = "SkillUp Forever (temporary)"
+c.shoppingLists[temporaryName] = personalList
 c.player.name = nil
 equal((ns.SearchReagents(HEAVY, 4)), "auctionator", "an unknown character can still search without saving a list")
 equal(#c.auctionSearches, 1, "the search needs no persistent list")
+equal(c.shoppingLists[temporaryName], personalList, "search preserves a player's list at the temporary name")
+local temporarySearchName = "SkillUp Forever 2 (temporary)"
+equal(c.shoppingLists[temporarySearchName][1], "Linen Clothx3", "Auctionator searches under a free temporary name")
 equal(c.shoppingLists["SkillUp: crafting"], personalList, "an unknown character cannot replace the old list")
 c.auctionSearches = {}
 c.player.name = "Tester"
+local preferredCraftingName = ns.AuctionListName("crafting")
+c.shoppingLists[preferredCraftingName] = personalList
 local how = ns.SearchReagents(HEAVY, 4)
 equal(how, "auctionator", "Auctionator does the search")
 equal(c.shoppingLists["SkillUp: crafting"], personalList, "the old crafting list remains untouched")
-equal(
-	c.shoppingLists["SkillUp: Tester Surname-6941: crafting"][1],
-	"Linen Clothx3",
-	"the list asks for what is missing"
-)
-equal(#c.shoppingLists["SkillUp: Tester Surname-6941: crafting"], 1, "and nothing you have")
+equal(c.shoppingLists[preferredCraftingName], personalList, "search preserves the player's crafting-named list")
+local ownedCraftingName = assert(ns.OwnedAuctionListName("crafting"))
+equal(c.shoppingLists[ownedCraftingName][1], "Linen Clothx3", "the list asks for what is missing")
+equal(#c.shoppingLists[ownedCraftingName], 1, "and nothing you have")
 equal(c.auctionSearches[1] and c.auctionSearches[1][1], "Linen Clothx3", "and is searched with its quantities")
+equal(c.shoppingLists[temporarySearchName], c.auctionSearches[1], "the next search reuses the owned temporary list")
 c.bags[LINEN] = 8
 equal((ns.SearchReagents(HEAVY, 4)), "elsewhere", "with only the vendor's salt short, nothing is searched")
 c.bags[SALT] = 10

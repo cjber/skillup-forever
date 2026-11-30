@@ -46,6 +46,8 @@ Credit for the reports and requests behind the addon.
 
 | Who | What | Notes |
 |---|---|---|
+| xh43k | Track works without Auctionator | CurseForge; comment 100033221; #1063 |
+| user_u14t41nfioo0lomr | Auctionator lists left alone | CurseForge; comment 100028884; #1065 |
 | ZMasterKing | No freeze naming vendor places or planning routes to them | CurseForge; comment 100022031; #1049, #1051 |
 | sirbobbydanger | No freeze naming vendor places | CurseForge; comment 100020535; #1049 |
 | alexaroth | No freeze from route planning on bag, price and zone changes | Discord; #1051 |
@@ -181,8 +183,6 @@ Credit for the reports and requests behind the addon.
 | Rawveggie | Campfire and plan-use actions no longer blocked | GitHub; #489 |
 | sundered1985 | Campfire and plan-use actions no longer blocked | CurseForge; #489 |
 | hardliquor | Tracker no longer flashes on item hover | Discord; #526 |
-| cotijelucie | Newest recipes, grouped controls and independent tooltip details | Discord; #486, #725, #736; message 1571545185374970028 |
-| cotijelucie | Skill ranges start where learned | Discord; #519 |
 | CodexFD | Professions window keeps one width | CurseForge; #505 |
 | rockhumper84 | TradeSkillMaster as a price source | CurseForge; #488 |
 | Kozoaku | TradeSkillMaster auction prices (code) | GitHub; PR #500 |

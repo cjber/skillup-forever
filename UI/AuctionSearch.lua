@@ -84,8 +84,13 @@ function ns.SearchReagents(recipeID, count)
 	if #short == 0 then
 		return elsewhere > 0 and "elsewhere" or "none"
 	end
-	if ns.HasAuctionator() then
-		local api = Auctionator.API.v1
+	local api = ns.HasAuctionator() and Auctionator.API.v1
+	if
+		api
+		and api.GetShoppingListItems
+		and (api.MultiSearchAdvanced or api.MultiSearchExact)
+		and _G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE
+	then
 		ns.WithItemNames(short, function()
 			-- Names can arrive after the auction house has closed; Auctionator searches only while it is open.
 			if not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then
@@ -104,14 +109,16 @@ function ns.SearchReagents(recipeID, count)
 					end
 				end
 				if listName then
-					api.CreateShoppingList(CALLER, listName, searches)
+					ns.WriteOwnedAuctionList(listName, searches)
 				end
 				-- MultiSearchAdvanced keeps the quantities; an older Auctionator searches the exact names.
-				if api.MultiSearchAdvanced then
-					api.MultiSearchAdvanced(CALLER, advanced)
-				elseif api.MultiSearchExact then
-					api.MultiSearchExact(CALLER, names)
-				end
+				ns.SearchAuctionator(function(caller)
+					if api.MultiSearchAdvanced then
+						api.MultiSearchAdvanced(caller, advanced)
+					elseif api.MultiSearchExact then
+						api.MultiSearchExact(caller, names)
+					end
+				end)
 			end)
 		end)
 		return "auctionator"
@@ -186,9 +193,9 @@ local function ShowSearchTooltip(button)
 	elseif #short > 0 then
 		local recipe = ns.RecipeData[recipeID]
 		local profession = recipe and ns.RouteProfessions()[recipe.skillLine]
-		-- The route's list when SkillUp keeps one, else the list this click writes.
+		-- The route's list when SkillUp keeps one, else the crafting list it previously created.
 		local listName = profession and ns.KeptAuctionList(recipe.skillLine, profession.name)
-			or ns.AuctionListName("crafting")
+			or ns.OwnedAuctionListName("crafting")
 		local note = ns.AuctionListNote(listName and { listName } or nil)
 		if note then
 			GameTooltip_AddNormalLine(GameTooltip, note)

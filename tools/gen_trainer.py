@@ -467,6 +467,8 @@ def main():
             )
         ),
     )
+    if stale := ITEM_ONLY - ids:
+        raise SystemExit(f"ITEM_ONLY lists recipes the client no longer has: {sorted(stale)}; delete them")
     trained = ids - ITEM_ONLY
     fees, conflicts, ranks, inferred = generate(
         trained,

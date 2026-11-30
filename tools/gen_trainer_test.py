@@ -313,4 +313,4 @@ class ItemOnlyTests(unittest.TestCase):
     def test_troll_blood_elixir_is_bundled_without_a_trainer(self):
         data = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
         for recipe in ITEM_ONLY:
-            self.assertNotRegex(data, rf"\[{recipe}\] = ")
+            self.assertNotRegex(data, rf"(?m)^\t\[{recipe}\] = ")

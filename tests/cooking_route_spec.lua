@@ -107,6 +107,8 @@ equal(beforeScan.reached, 150, "the unpriced route reaches 150")
 equal(bns.PlanMoney(beforeScan).unknown, 2, "both meats start without a price")
 buyer.auction[BOAR_MEAT] = 50
 buyer.auction[BOAR_RIBS] = 75
+-- A fresh plan can switch to Crab Cake with Crawler Meat this cheap.
+buyer.auction[2674] = 1
 buyer.AuctionatorScan()
 local afterScan = bns.PlanRoute(Cooking())
 equal(afterScan.reached, 150, "the priced route still reaches 150")

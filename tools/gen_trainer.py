@@ -42,7 +42,7 @@ TRAINER_REQUIREMENTS = {
     2662: 15,  # Copper Chain Pants, saved by the trainer window while checking #1022
     3326: 50,  # Coarse Grinding Stone, saved by the trainer window while checking #1022
     3759: 50,  # Embossed Leather Pants, confirmed by a Forever trainer window (#1022)
-    12072: 200,  # Black Mageweave Headband, confirmed requirement supplied in the trainer rank audit
+    12072: 200,  # Black Mageweave Headband, skill 200 supplied by the maintainer for this audit
 }
 # Recipes classic-db has a trainer row for that Forever players report only a dropped recipe item teaches.
 # Troll's Blood Elixir: Yelmak's row is the lone trainer, and the player who followed it found none (#1021).

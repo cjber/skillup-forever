@@ -408,6 +408,20 @@ equal(collision.shoppingLists[ownedName], nil, "opting out removes the list Skil
 equal(collision.shoppingLists[collisionName], playerSearches, "opting out preserves the player's route-named list")
 equal(collision.shoppingLists[craftingName], playerSearches, "opting out preserves the player's crafting-named list")
 
+-- A host that lays out on invalidation can already see the first tracked route's list.
+local newlyTracked = AuctionClient({ routeTargets = { [FIRST_AID] = 80 } })
+newlyTracked.EnterWorld()
+newlyTracked.Advance(0)
+local tracker = newlyTracked.G.SkillUpForeverObjectiveTracker
+local markDirty = tracker.MarkDirty
+local listAtLayout
+tracker.MarkDirty = function(self)
+	listAtLayout = newlyTracked.ns.KeptAuctionList(FIRST_AID, "First Aid")
+	markDirty(self)
+end
+newlyTracked.ns.SetTracked(FIRST_AID, true)
+equal(listAtLayout, newlyTracked.ns.AuctionListName("First Aid"), "the first tracker invalidation sees the list")
+
 -- Start with ownership recorded by a real sync, then relaunch with its saved variables and list.
 local firstRun = AuctionClient()
 local firstName = firstRun.ns.AuctionListName("First Aid")
@@ -491,9 +505,15 @@ equal(
 )
 
 -- A direct recipe search can run independently of list maintenance.
-c.ns.db.auctionSearch = false
+ns.db.auctionShoppingLists = false
 c.bags[SILK] = 0
+c.G.AuctionHouseFrame = {
+	IsShown = function()
+		return true
+	end,
+}
 equal(ns.SearchReagents(HEAVY, 1), "auctionator", "a direct search works with list maintenance off")
+c.G.AuctionHouseFrame = nil
 
 -- The section hangs on the shared host, never on Blizzard's tracker manager: a client without the manager
 -- still gets it once the world loads.

@@ -196,32 +196,27 @@ local function SameSearches(held, searches)
 	return true
 end
 
--- MultiSearch replaces a list whose name Auctionator derives from the caller ID. Keep
--- the actual searches from this session so a player list at that name is left alone.
-local temporaryCaller = CALLER
----@type string[]?
-local temporarySearches
-
+-- MultiSearch replaces a list whose name Auctionator derives from the caller ID.
+---@param searches string[]
 ---@param search fun(caller: string)
-function ns.SearchAuctionator(search)
+---@return boolean
+function ns.SearchAuctionator(searches, search)
 	local suffix = " (" .. assert(_G.AUCTIONATOR_L_TEMPORARY_LOWER_CASE) .. ")"
-	local caller = temporaryCaller
+	local record = ns.db.auctionTemporarySearch
+	local caller = record and record.caller or CALLER
 	local held, known = ReadAuctionList(caller .. suffix)
 	local index = 2
-	while
-		known
-		and held
-		and not (caller == temporaryCaller and temporarySearches and SameSearches(held, temporarySearches))
-	do
+	while known and held and not (record and caller == record.caller and SameSearches(held, record.searches)) do
 		caller = CALLER .. " " .. index
 		held, known = ReadAuctionList(caller .. suffix)
 		index = index + 1
 	end
-	if known then
-		search(caller)
-		temporaryCaller = caller
-		temporarySearches = ReadAuctionList(caller .. suffix)
+	if not known then
+		return false
 	end
+	search(caller)
+	ns.db.auctionTemporarySearch = { caller = caller, searches = searches }
+	return true
 end
 
 -- The need this session has already left each list matching, so a bag change that moves nothing does not read
@@ -819,11 +814,11 @@ end
 -- replan of every tracked route. A closed merchant takes the immediate path, since there is nothing to draw.
 local merchantPending = false
 local function RefreshTracker()
+	ns.SyncAuctionShoppingLists()
 	-- The switch turned off lays the section out too: its empty layout is what hides it.
 	if module then
 		module:MarkDirty()
 	end
-	ns.SyncAuctionShoppingLists()
 	if not (ns.db.merchantButton and MerchantFrame ~= nil and MerchantFrame:IsShown()) then
 		RefreshMerchant()
 		return

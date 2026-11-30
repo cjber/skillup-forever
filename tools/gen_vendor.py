@@ -80,8 +80,10 @@ def main():
         per_unit = int(row["BuyPrice"]) / stack
         prices.append((item_id, row["Display_lang"], per_unit))
     OUTPUT.write_text(render(prices), encoding="utf-8")
-    print(f"{len(prices)} vendor reagents written; {len(absent)} listed items not sold in {BUILD}: {absent}; "
-        f"{len(unsold)} with no classic-db vendor row: {unsold}")
+    print(
+        f"{len(prices)} vendor reagents written; {len(absent)} listed items not sold in {BUILD}: {absent}; "
+        f"{len(unsold)} with no classic-db vendor row: {unsold}"
+    )
     return 0
 
 

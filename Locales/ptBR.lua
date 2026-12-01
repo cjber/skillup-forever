@@ -7,6 +7,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Mostra o dinheiro ao lado de cada receita. Desligado, os preços continuam na dica da receita." -- mt
 L["Show prices on recipe rows"] = "Mostrar preços nas linhas de receitas" -- mt
+L["Tooltips"] = "Dicas de Interface" -- mt
 L["Show recipe tooltip on hover"] = "Mostrar dica da receita ao passar o mouse" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"Mostra a dica do SkillUp ao lado da janela de profissões ao passar o mouse sobre uma receita. Desligue para deixar os reagentes visíveis." -- mt
@@ -145,6 +146,7 @@ L["No crafted gear you can make yet. Tick the box above to see gear you cannot m
 L["No skill data for this recipe yet."] = "Ainda não há dados de perícia para esta receita."
 L["No trainer teaches this rank: a book does."] = "Nenhum instrutor ensina este nível: um livro ensina."
 L["No trainer teaches this rank: a quest does."] = "Nenhum instrutor ensina este nível: uma missão ensina."
+L["Preview recipe"] = "Prévia da receita" -- mt
 L["Not this recipe"] = "Esta receita não"
 L["Nothing priced you know skills up past %d."] = "Nada com preço que você conhece sobe a perícia além de %d."
 L["Nothing to buy for this route."] = "Nada a comprar para esta rota."
@@ -222,7 +224,6 @@ L["Show tracked professions"] = "Mostrar profissões rastreadas"
 L["Skill  %d/%d     Target"] = "Perícia  %d/%d     Meta"
 L["Skill points a craft"] = "Pontos de perícia por criação"
 L["Skill range starts at %d"] = "A faixa começa em %d"
-L["Skill-up chance"] = "Chance de ponto de perícia"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"Chance de ponto de perícia e custo por ponto à direita de cada receita."
 L["Skill-up chance: %d%%"] = "Chance de ponto de perícia: %d%%"
@@ -310,7 +311,6 @@ L["quest"] = "missão"
 L["recipe %d"] = "receita %d"
 L["route set to %s, %s."] = "rota definida até %s, %s."
 L["searching for %s: you need %d more."] = "procurando %s: faltam %d."
-L["sorting failed and has been turned off: %s"] = "a classificação falhou e foi desligada: %s"
 L["the %s book"] = "o livro %s"
 L["the %s quest"] = "a missão %s"
 L["the reagent names are still loading; search again in a moment."] =
@@ -397,7 +397,6 @@ L["crafted"] = "fabricado" -- mt
 L["Not learned · %s"] = "Não aprendida · %s"
 L["Trainer"] = "Instrutor"
 L["Recipe item"] = "Receita"
-L["listing unlearned recipes failed: %s"] = "falha ao listar receitas não aprendidas: %s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"Nesta rota você não pode coletar, pescar nem saquear criaturas, então a opção não muda nada." -- mt
 L["Loot %d %s from creatures"] = "Saquear %d %s de criaturas" -- mt

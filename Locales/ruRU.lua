@@ -7,6 +7,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt
+L["Tooltips"] = "Подсказки" -- mt
 L["Show recipe tooltip on hover"] = "Показывать подсказку рецепта при наведении" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"Показывать подсказку SkillUp рядом с окном профессий при наведении на рецепт. Выключите, чтобы не закрывать реагенты." -- mt
@@ -157,6 +158,7 @@ L["No trainer teaches this rank: a book does."] =
 	"Этому рангу обучает не учитель, а книга."
 L["No trainer teaches this rank: a quest does."] =
 	"Этому рангу обучает не учитель, а задание."
+L["Preview recipe"] = "Предпросмотр рецепта" -- mt
 L["Not this recipe"] = "Не этот рецепт"
 L["Nothing priced you know skills up past %d."] =
 	"Ничто известное вам с ценой не повышает навык выше %d."
@@ -239,7 +241,6 @@ L["Show tracked professions"] = "Показывать отслеживаемые
 L["Skill  %d/%d     Target"] = "Навык  %d/%d     Цель"
 L["Skill points a craft"] = "Очков навыка за создание"
 L["Skill range starts at %d"] = "Диапазон начинается с %d"
-L["Skill-up chance"] = "Шанс повышения навыка"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"Шанс повышения навыка и стоимость за очко справа от каждого рецепта."
 L["Skill-up chance: %d%%"] = "Шанс повышения навыка: %d%%"
@@ -333,7 +334,6 @@ L["quest"] = "задание"
 L["recipe %d"] = "рецепт %d"
 L["route set to %s, %s."] = "маршрут проложен: %s, %s."
 L["searching for %s: you need %d more."] = "поиск: %s; нужно еще %d."
-L["sorting failed and has been turned off: %s"] = "сортировка не удалась и выключена: %s"
 L["the %s book"] = "книга «%s»"
 L["the %s quest"] = "задание «%s»"
 L["the reagent names are still loading; search again in a moment."] =
@@ -423,8 +423,6 @@ L["crafted"] = "создано" -- mt
 L["Not learned · %s"] = "Не изучено • %s"
 L["Trainer"] = "Учитель"
 L["Recipe item"] = "Рецепт"
-L["listing unlearned recipes failed: %s"] =
-	"не удалось показать неизученные рецепты: %s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"На этом маршруте вам нечего собрать, выловить или выбить из существ, поэтому переключатель здесь ничего не меняет." -- mt
 L["Loot %d %s from creatures"] = "Выбить %d %s из существ" -- mt

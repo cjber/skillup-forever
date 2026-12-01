@@ -8,6 +8,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt
+L["Tooltips"] = "Encadrés d’aide" -- mt
 L["Show recipe tooltip on hover"] = "Afficher l'infobulle de recette au survol" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"Affiche l'infobulle SkillUp à côté de la fenêtre des métiers au survol d'une recette. Désactivez-la pour garder les composants dégagés." -- mt
@@ -149,6 +150,7 @@ L["No crafted gear you can make yet. Tick the box above to see gear you cannot m
 L["No skill data for this recipe yet."] = "Pas encore de données de compétence pour cette recette." -- mt
 L["No trainer teaches this rank: a book does."] = "Aucun maître n'enseigne ce rang : un livre le fait." -- mt
 L["No trainer teaches this rank: a quest does."] = "Aucun maître n'enseigne ce rang : une quête le fait." -- mt
+L["Preview recipe"] = "Aperçu de la recette" -- mt
 L["Not this recipe"] = "Pas cette recette" -- mt
 L["Nothing priced you know skills up past %d."] =
 	"Rien de ce que vous connaissez et qui a un prix ne fait progresser au-delà de %d." -- mt
@@ -227,7 +229,6 @@ L["Show tracked professions"] = "Afficher les métiers suivis" -- mt
 L["Skill  %d/%d     Target"] = "Compétence  %d/%d     Cible" -- mt
 L["Skill points a craft"] = "Points de compétence par fabrication" -- mt
 L["Skill range starts at %d"] = "La plage commence à %d" -- mt
-L["Skill-up chance"] = "Chance de gain de compétence" -- mt
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"Chance de gain de compétence et coût par point à droite de chaque recette." -- mt
 L["Skill-up chance: %d%%"] = "Chance de gain de compétence : %d%%" -- mt
@@ -315,7 +316,6 @@ L["quest"] = "quête" -- mt
 L["recipe %d"] = "recette %d" -- mt
 L["route set to %s, %s."] = "parcours tracé vers %s, %s." -- mt
 L["searching for %s: you need %d more."] = "recherche de %s : il vous en faut encore %d." -- mt
-L["sorting failed and has been turned off: %s"] = "le tri a échoué et a été désactivé : %s" -- mt
 L["the %s book"] = "le livre %s" -- mt
 L["the %s quest"] = "la quête %s" -- mt
 L["the reagent names are still loading; search again in a moment."] =
@@ -402,7 +402,6 @@ L["crafted"] = "fabriqué" -- mt
 L["Not learned · %s"] = "Non apprise · %s" -- mt
 L["Trainer"] = "Maître" -- mt
 L["Recipe item"] = "Recette" -- mt
-L["listing unlearned recipes failed: %s"] = "échec de la liste des recettes non apprises : %s" -- mt
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"Vous ne pouvez rien récolter, pêcher ou piller sur des créatures sur ce parcours, l'option ne change donc rien ici." -- mt
 L["Loot %d %s from creatures"] = "Piller %d %s sur des créatures" -- mt

@@ -7,6 +7,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt
+L["Tooltips"] = "提示資訊" -- mt
 L["Show recipe tooltip on hover"] = "滑鼠指向時顯示配方提示" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"滑鼠指向配方時在專業視窗旁顯示 SkillUp 提示。關閉可避免遮擋材料。" -- mt
@@ -146,6 +147,7 @@ L["No crafted gear you can make yet. Tick the box above to see gear you cannot m
 L["No skill data for this recipe yet."] = "此配方暫無技能資料。"
 L["No trainer teaches this rank: a book does."] = "沒有訓練師教授此等級：需要書籍。"
 L["No trainer teaches this rank: a quest does."] = "沒有訓練師教授此等級：需要任務。"
+L["Preview recipe"] = "預覽配方" -- mt
 L["Not this recipe"] = "不要此配方"
 L["Nothing priced you know skills up past %d."] = "你已知且有價格的配方都無法將技能提升到%d以上。"
 L["Nothing to buy for this route."] = "此路線無需購買任何物品。"
@@ -222,7 +224,6 @@ L["Show tracked professions"] = "顯示追蹤的專業技能"
 L["Skill  %d/%d     Target"] = "技能  %d/%d     目標"
 L["Skill points a craft"] = "每次製造技能點"
 L["Skill range starts at %d"] = "區間起點為%d"
-L["Skill-up chance"] = "技能提升機率"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"在每個配方右側顯示技能提升機率和每點技能成本。"
 L["Skill-up chance: %d%%"] = "技能提升機率：%d%%"
@@ -311,7 +312,6 @@ L["quest"] = "任務"
 L["recipe %d"] = "配方%d"
 L["route set to %s, %s."] = "已設定前往%s的路線，%s。"
 L["searching for %s: you need %d more."] = "正在搜尋%s：你還需要%d個。"
-L["sorting failed and has been turned off: %s"] = "排序失敗，已關閉：%s"
 L["the %s book"] = "書籍%s"
 L["the %s quest"] = "任務%s"
 L["the reagent names are still loading; search again in a moment."] =
@@ -394,7 +394,6 @@ L["crafted"] = "製作" -- mt
 L["Not learned · %s"] = "未學習 · %s"
 L["Trainer"] = "訓練師"
 L["Recipe item"] = "配方"
-L["listing unlearned recipes failed: %s"] = "列出未學習的配方失敗：%s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"這條路線沒有你可以採集、釣魚或從生物身上拾取的東西，所以此開關不會改變什麼。" -- mt
 L["Loot %d %s from creatures"] = "從生物身上拾取 %d 個%s" -- mt

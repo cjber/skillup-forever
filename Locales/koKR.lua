@@ -7,6 +7,7 @@ local L = ns.L
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt
+L["Tooltips"] = "툴팁" -- mt
 L["Show recipe tooltip on hover"] = "마우스를 올리면 제조법 툴팁 표시" -- mt
 L["Show the SkillUp tooltip beside the Professions window when hovering a recipe. Turn it off to keep the reagents clear."] =
 	"제조법에 마우스를 올리면 전문 기술 창 옆에 SkillUp 툴팁을 표시합니다. 끄면 재료가 가려지지 않습니다." -- mt
@@ -148,6 +149,7 @@ L["No crafted gear you can make yet. Tick the box above to see gear you cannot m
 L["No skill data for this recipe yet."] = "이 제조법의 숙련도 정보가 아직 없습니다."
 L["No trainer teaches this rank: a book does."] = "이 단계는 전문가가 아닌 책으로 배웁니다."
 L["No trainer teaches this rank: a quest does."] = "이 단계는 전문가가 아닌 퀘스트로 배웁니다."
+L["Preview recipe"] = "제조법 미리 보기" -- mt
 L["Not this recipe"] = "이 제조법 제외"
 L["Nothing priced you know skills up past %d."] =
 	"아는 제조법 중 가격이 있는 것으로는 %d 이상 숙련도가 오르지 않습니다."
@@ -226,7 +228,6 @@ L["Show tracked professions"] = "추적 중인 전문 기술 표시"
 L["Skill  %d/%d     Target"] = "숙련도  %d/%d     목표"
 L["Skill points a craft"] = "제작당 숙련도"
 L["Skill range starts at %d"] = "구간 시작: %d"
-L["Skill-up chance"] = "숙련도 상승 확률"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
 	"각 제조법 오른쪽에 숙련도 상승 확률과 숙련도 1당 비용을 표시합니다."
 L["Skill-up chance: %d%%"] = "숙련도 상승 확률: %d%%"
@@ -315,7 +316,6 @@ L["quest"] = "퀘스트"
 L["recipe %d"] = "제조법 %d"
 L["route set to %s, %s."] = "%s(으)로 경로 설정, %s."
 L["searching for %s: you need %d more."] = "%s 검색 중: %d개 더 필요합니다."
-L["sorting failed and has been turned off: %s"] = "정렬에 실패하여 꺼졌습니다: %s"
 L["the %s book"] = "%s 책"
 L["the %s quest"] = "%s 퀘스트"
 L["the reagent names are still loading; search again in a moment."] =
@@ -403,7 +403,6 @@ L["crafted"] = "제작됨" -- mt
 L["Not learned · %s"] = "배우지 않음 · %s"
 L["Trainer"] = "전문 기술 교관"
 L["Recipe item"] = "제조법"
-L["listing unlearned recipes failed: %s"] = "배우지 않은 제조법을 표시하지 못했습니다: %s"
 L["Nothing on this route can be gathered, fished or looted by you, so the switch changes nothing for it."] =
 	"이 경로에서는 채집하거나 낚시하거나 몬스터에게서 약탈할 수 있는 것이 없어, 이 스위치는 아무것도 바꾸지 않습니다." -- mt
 L["Loot %d %s from creatures"] = "몬스터에게서 %d개 %s 약탈" -- mt

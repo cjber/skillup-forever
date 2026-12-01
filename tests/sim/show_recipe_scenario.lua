@@ -35,6 +35,37 @@ end
 
 local CheckBagUse = dofile("tests/sim/secure_flows.lua").bag
 
+local function RoutePage(frame)
+	for _, child in ipairs({ frame:GetChildren() }) do
+		if child.Profession ~= nil and child.RouteList ~= nil then
+			assert(child:IsShown(), "the route page covers the crafting page")
+			return child
+		end
+	end
+	error("the route page exists")
+end
+
+guarded("Leaving a route cost tooltip leaves native bag hover and right-click secure", {
+	addons = ForeverCore.addons(),
+}, function(sim, probe)
+	local frame = OpenBlacksmithing(sim, {})
+	sim:input(function()
+		sim.G.ForeverCore.ProfessionTabs.Select("skillup")
+	end)
+	sim:tick(0.3)
+	local money = RoutePage(frame).Money
+	assert(money:IsVisible(), "the route cost is visible")
+	local native = sim.G.GameTooltip
+	sim:hover(money)
+	local tooltip = assert(sim.G.SkillUpForeverTooltip, "SkillUp created its tooltip")
+	assert(tooltip:IsShown() and tooltip:IsOwned(money), "the route cost tooltip opened")
+	assert(not native:IsShown(), "the route did not open the native tooltip")
+	sim:leave()
+	assert(not tooltip:IsShown(), "leaving the route cost dismissed its tooltip")
+	CheckBagUse(sim, probe)
+	sim:closeProfessions()
+end)
+
 guarded("A route step returns to the crafting page and leaves bag item use secure", {
 	addons = ForeverCore.addons(),
 }, function(sim, probe)
@@ -54,13 +85,7 @@ guarded("A route step returns to the crafting page and leaves bag item use secur
 	assert(frame.CraftingPage:IsShown(), "the client's crafting page is still shown")
 	assert(frame.CraftingPage:GetAlpha() == 0, "only alpha-hidden beneath SkillUp's page")
 
-	local routePage
-	for _, child in ipairs({ frame:GetChildren() }) do
-		if child.Profession ~= nil and child.RouteList ~= nil then
-			routePage = child
-		end
-	end
-	assert(routePage and routePage:IsShown(), "the route page covers the crafting page")
+	local routePage = RoutePage(frame)
 
 	local targetRouteRow
 	routePage.RouteList.scrollBox:ForEachFrame(function(row)
@@ -167,9 +192,10 @@ guarded("priced recipe tooltip leaves protected bag and bank actions secure", {
 	OpenBlacksmithing(sim, { vendor = { [2835] = 100 } })
 	local G = sim.G
 	sim:hoverRecipe("Rough Sharpening Stone")
+	local tooltip = assert(G.SkillUpForeverTooltip, "SkillUp created its tooltip")
 	local money, lines = nil, {}
-	for index = 1, G.GameTooltip:NumLines() do
-		local left, right = G["GameTooltipTextLeft" .. index], G["GameTooltipTextRight" .. index]
+	for index = 1, tooltip:NumLines() do
+		local left, right = G["SkillUpForeverTooltipTextLeft" .. index], G["SkillUpForeverTooltipTextRight" .. index]
 		if left then
 			lines[#lines + 1] = tostring(left:GetText())
 			if left:GetText() == "Reagents" and right then
@@ -179,6 +205,7 @@ guarded("priced recipe tooltip leaves protected bag and bank actions secure", {
 	end
 	assert(money == "100c", "the recipe tooltip shows its priced reagent total: " .. table.concat(lines, " | "))
 	sim:leave()
+	assert(not tooltip:IsShown(), "leaving the native recipe row dismissed SkillUp's tooltip")
 end)
 
 guarded("legacy recipe sort reaches the first bank-tab purchase securely", {

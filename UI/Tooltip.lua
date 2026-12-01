@@ -6,6 +6,55 @@ if ns.broken then
 end
 local L = ns.L
 
+-- Native item buttons read the shared tooltip's state. Use a different frame for tooltips SkillUp opens.
+---@type GameTooltip?
+local ownedTooltip
+
+---@param tooltip GameTooltip
+local function ClearOwnedTooltip(tooltip)
+	tooltip:ClearLines()
+	tooltip:ClearHandlerInfo()
+	tooltip:ClearPadding()
+end
+
+---@param owner Frame
+---@param anchor TooltipAnchor
+---@return GameTooltip
+function ns.OwnTooltip(owner, anchor)
+	if not ownedTooltip then
+		local tooltipName = "SkillUpForeverTooltip"
+		ownedTooltip = CreateFrame("GameTooltip", tooltipName, UIParent, "GameTooltipTemplate") --[[@as GameTooltip]]
+		-- The stock OnHide also dispatches a global tooltip event and hides the shared battle-pet tooltip.
+		ownedTooltip:SetScript("OnHide", ClearOwnedTooltip)
+		ownedTooltip:SetScript("OnUpdate", GameTooltip_OnUpdate)
+	end
+	ownedTooltip:ClearHandlerInfo()
+	ownedTooltip:SetOwner(owner, anchor)
+	return ownedTooltip
+end
+
+---@param owner Frame
+function ns.HideOwnedTooltip(owner)
+	if ownedTooltip and ownedTooltip:IsOwned(owner) then
+		ownedTooltip:Hide()
+	end
+end
+
+-- The stock panel-tab scripts hide the shared tooltip even when the tab has no tooltip of its own.
+---@param tab Button
+function ns.WireTabTooltip(tab)
+	tab:SetScript("OnEnter", function(self)
+		local label = self:GetFontString()
+		if label and label:IsTruncated() then
+			local tooltip = ns.OwnTooltip(self, "ANCHOR_RIGHT")
+			tooltip:SetText(label:GetText())
+			tooltip:Show()
+		end
+	end)
+	tab:SetScript("OnLeave", ns.HideOwnedTooltip)
+	tab:SetScript("OnHide", ns.HideOwnedTooltip)
+end
+
 local BAR_WIDTH = 250
 local MIN_LABEL_GAP = 18
 -- ProfessionsRankBarTemplate's art is 451 by 29, with a fill 439 by 18 inside it. The band fill is 10 high
@@ -461,16 +510,16 @@ function ns.ShowRecipeTooltip(_, row, data)
 	local d = ns.Describe(recipeInfo, ctx)
 
 	local learn = recipeInfo.learned == false and ctx and ns.LearnSource(ctx, recipeInfo.recipeID) or nil
-	local tooltip = GameTooltip
 	local where = ns.db.recipeTooltip
-	if where == "cursor" then
-		tooltip:SetOwner(row, "ANCHOR_CURSOR")
-	elseif where == "row" then
-		tooltip:SetOwner(row, "ANCHOR_RIGHT")
-	else
+	local anchor = where == "cursor" and "ANCHOR_CURSOR" or where == "row" and "ANCHOR_RIGHT" or "ANCHOR_NONE"
+	-- Blizzard can display a truncated name for this row before sending RecipeListOnEnter.
+	local belowLabel = where == "row" and row.Label and GameTooltip:IsOwned(row.Label)
+	local tooltip = ns.OwnTooltip(row, belowLabel and "ANCHOR_NONE" or anchor)
+	if belowLabel then
+		tooltip:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 0, -4)
+	elseif anchor == "ANCHOR_NONE" then
 		-- Beside the window, past the side tabs on its right edge and level with the first: by the row, the
 		-- tooltip covered the reagents (#163).
-		tooltip:SetOwner(row, "ANCHOR_NONE")
 		tooltip:SetPoint("TOPLEFT", ProfessionsFrame.ProfessionsOverviewTab or ProfessionsFrame, "TOPRIGHT", 4, 0)
 	end
 	GameTooltip_SetTitle(tooltip, recipeInfo.name)

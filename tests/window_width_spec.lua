@@ -68,7 +68,7 @@ local stale, events = {}, {}
 
 local ns = {
 	L = {},
-	db = { wideRecipeList = true, showRowText = false, sortMode = "blizzard" },
+	db = { wideRecipeList = true, showRowText = false },
 	Readable = function(value)
 		return value
 	end,

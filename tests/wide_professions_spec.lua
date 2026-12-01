@@ -295,6 +295,7 @@ assert(frame.widthCalls == 0, "the addon never sets the window's width")
 local count = Font()
 local rowTexts = {}
 local row = {
+	HookScript = function() end,
 	Count = count,
 	Label = Font(),
 	LockedIcon = {

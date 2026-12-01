@@ -54,10 +54,20 @@ local color = { GetRGB = function() end }
 local lines = {}
 local vendors = {}
 local drawn = 0
-local GameTooltip = {
+local owner, hidden
+local ownedTooltip = {
+	SetScript = function() end,
+	ClearHandlerInfo = function() end,
 	SetItemByID = function() end,
-	SetOwner = function()
+	SetOwner = function(_, frame)
+		owner = frame
 		lines = {}
+	end,
+	IsOwned = function(_, frame)
+		return owner == frame
+	end,
+	Hide = function()
+		hidden = true
 	end,
 	Show = function() end,
 	AddLine = function(_, text)
@@ -68,7 +78,7 @@ local GameTooltip = {
 local view, provider
 local function CreateFrame(kind, _, _, template)
 	if kind == "GameTooltip" then
-		return GameTooltip
+		return ownedTooltip
 	end
 	local frame = Region()
 	if template == "WowScrollBoxList" then
@@ -90,6 +100,11 @@ local function CreateView()
 end
 
 local ns = {
+	L = setmetatable({}, {
+		__index = function(_, key)
+			return key
+		end,
+	}),
 	Pages = { ScaleReagentText = function() end },
 }
 local env = setmetatable({
@@ -117,6 +132,7 @@ ns.core = {
 	end,
 }
 setfenv(assert(loadfile("Core/Changes.lua")), env)("SkillUpForever", ns)
+setfenv(assert(loadfile("UI/Tooltip.lua")), env)("SkillUpForever", ns)
 setfenv(assert(loadfile("UI/List.lua")), env)("SkillUpForever", ns)
 
 ns.NearestVendor = function(itemID)
@@ -162,5 +178,12 @@ equal(drawn, 2, "and draws again once the sources have changed")
 equal(table.concat(lines, " | "), "Have (bags and bank): 0 | Nearest vendor: " .. SELLER, "vendor line and all")
 row:UpdateTooltip()
 equal(drawn, 2, "once")
+
+local nextOwner = Region()
+ns.OwnTooltip(nextOwner, "ANCHOR_RIGHT")
+row.scripts.OnLeave(row)
+equal(hidden, nil, "leaving the old row keeps the tooltip now owned by another frame")
+ns.HideOwnedTooltip(nextOwner)
+equal(hidden, true, "the current owner can dismiss its tooltip")
 
 Client.report("tooltip_stale_spec")

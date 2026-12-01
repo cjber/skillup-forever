@@ -54,19 +54,12 @@ ns.WhenEvent("TOOLTIP_DATA_UPDATE", Stale)
 ns.WhenEvent("MODIFIER_STATE_CHANGED", Stale)
 ns.WhenStale("tooltip", Stale)
 
--- Keep list hover and dismissal separate from the tooltip the native bag refresh reads.
----@type GameTooltip?
-local listTooltip
-
 ---@param row SkillUpListRow
 local function ShowTooltip(row)
 	staleTooltip = false
-	if not listTooltip then
-		listTooltip = CreateFrame("GameTooltip", "SkillUpForeverListTooltip", UIParent, "GameTooltipTemplate")
-	end
-	listTooltip:SetOwner(row, "ANCHOR_RIGHT")
-	row.tooltip(listTooltip)
-	listTooltip:Show()
+	local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
+	row.tooltip(tooltip)
+	tooltip:Show()
 end
 
 ---@param row SkillUpListRow
@@ -97,18 +90,12 @@ local function Wire(frame)
 	frame:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 	frame.UpdateTooltip = UpdateTooltip
 	frame:SetScript("OnEnter", OnEnter)
-	frame:SetScript("OnLeave", function(self)
-		if listTooltip and listTooltip:IsOwned(self) then
-			listTooltip:Hide()
-		end
-	end)
+	frame:SetScript("OnLeave", ns.HideOwnedTooltip)
 	frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	frame:SetScript("OnClick", function(_, button)
 		if button == "RightButton" then
 			if frame.menu then
-				if listTooltip and listTooltip:IsOwned(frame) then
-					listTooltip:Hide()
-				end
+				ns.HideOwnedTooltip(frame)
 				ForeverCore.ContextMenu(frame, frame.menu)
 			end
 		elseif frame.click then

@@ -52,8 +52,6 @@ local preview
 ---@type TradeSkillRecipeInfo?
 local selected
 local requestedItems = {}
----@type GameTooltip?
-local itemTooltip
 ---@type table<Region, number>
 local nativeAlpha = {}
 ---@type table<SkillUpRecipeRow, SkillUpPreviewClick>
@@ -125,9 +123,6 @@ function ns.CloseRecipePreview()
 	-- The list can close us during the window's OnHide, before the preview itself receives OnHide.
 	for widget in pairs(nativeAlpha) do
 		SetMasked(widget, false)
-	end
-	if itemTooltip then
-		itemTooltip:Hide()
 	end
 	preview:Hide()
 	ns.Changed("preview")
@@ -233,24 +228,16 @@ local function ItemRow(parent, output)
 	row.Button = icon
 	row:SetMouseMotionEnabled(true)
 	row:SetScript("OnEnter", function()
-		-- Filling the shared tooltip with client item data would write to state the bag UI reads.
-		if not itemTooltip then
-			local name = "SkillUpForeverRecipePreviewTooltip"
-			itemTooltip = CreateFrame("GameTooltip", name, UIParent, "GameTooltipTemplate") --[[@as GameTooltip]]
-		end
-		itemTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
 		if row.itemID then
-			itemTooltip:SetItemByID(row.itemID)
+			tooltip:SetItemByID(row.itemID)
 		elseif row.spellID then
-			itemTooltip:SetSpellByID(row.spellID)
+			tooltip:SetSpellByID(row.spellID)
 		end
-		itemTooltip:Show()
+		tooltip:Show()
 	end)
-	row:SetScript("OnLeave", function()
-		if itemTooltip then
-			itemTooltip:Hide()
-		end
-	end)
+	row:SetScript("OnLeave", ns.HideOwnedTooltip)
+	row:SetScript("OnHide", ns.HideOwnedTooltip)
 	return row
 end
 
@@ -460,6 +447,7 @@ local function CreatePreview(page)
 	panel.page = page
 
 	local close = CreateFrame("Button", nil, panel, "SharedButtonSmallTemplate") --[[@as Button]]
+	close:SetScript("OnLeave", nil)
 	local create = page.CreateButton
 	if create then
 		close:SetPoint("BOTTOMRIGHT", create, "BOTTOMRIGHT")
@@ -535,16 +523,16 @@ end
 ---@param button SkillUpPreviewClick
 local function OnRowEnter(button)
 	local node = button.data
-	if not node or not node.recipeInfo or not ns.Usable(GameTooltip) then
+	if not node or not node.recipeInfo then
 		return
 	end
 	local row = button:GetParent() --[[@as SkillUpRecipeRow]]
 	if ns.db.showTooltip then
 		ns.ShowRecipeTooltip(ns, row, node)
 	elseif row.Label:IsTruncated() then
-		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-		GameTooltip_AddHighlightLine(GameTooltip, node.recipeInfo.name)
-		GameTooltip:Show()
+		local tooltip = ns.OwnTooltip(row, "ANCHOR_RIGHT")
+		GameTooltip_AddHighlightLine(tooltip, node.recipeInfo.name)
+		tooltip:Show()
 	end
 end
 
@@ -609,9 +597,7 @@ function ns.AttachRecipePreview(page)
 			return
 		end
 		local row = button:GetParent() --[[@as SkillUpRecipeRow]]
-		if ns.Usable(GameTooltip) and GameTooltip:IsOwned(row) then
-			GameTooltip:Hide()
-		end
+		ns.HideOwnedTooltip(row)
 		OpenPreview(page, recipe)
 	end
 
@@ -645,9 +631,7 @@ function ns.AttachRecipePreview(page)
 			end
 			button:SetScript("OnEnter", OnRowEnter)
 			button:SetScript("OnLeave", function(self)
-				if GameTooltip:IsOwned(self:GetParent()) then
-					GameTooltip:Hide()
-				end
+				ns.HideOwnedTooltip(self:GetParent())
 			end)
 			button:SetScript("OnClick", OnRowClick)
 			clicks[row] = button

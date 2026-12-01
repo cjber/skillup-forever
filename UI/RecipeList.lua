@@ -43,6 +43,7 @@ end
 -- clicks. A weak key lets a released row be collected.
 ---@type table<SkillUpRecipeRow, FontString>
 local rowTexts = setmetatable({}, { __mode = "k" })
+local tooltipWired = setmetatable({}, { __mode = "k" })
 
 ---@param row SkillUpRecipeRow
 ---@param elementData SkillUpTreeNode
@@ -55,6 +56,11 @@ local function DecorateRow(row, elementData)
 	local info = data.recipeInfo
 	if not info then
 		return
+	end
+	if not tooltipWired[row] then
+		row:HookScript("OnLeave", ns.HideOwnedTooltip)
+		row:HookScript("OnHide", ns.HideOwnedTooltip)
+		tooltipWired[row] = true
 	end
 
 	local recipeInfo = Professions.GetHighestLearnedRecipe(info) or info

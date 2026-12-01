@@ -129,6 +129,7 @@ local ns = {
 		return noop
 	end,
 	ShowRecipeTooltip = noop,
+	HideOwnedTooltip = function() end,
 	Print = function(message)
 		error(message)
 	end,
@@ -188,8 +189,12 @@ ns.AttachRecipeList()
 
 -- Decorating a row draws our text from a weak table, never a field on the client's row: a written field
 -- is the taint the row's own click path carried (#350).
-local created = {}
+local created, scripts = {}, {}
 local row = {
+	HookScript = function(_, name, hook)
+		assert(not scripts[name], "redrawing a row does not hook the same script twice")
+		scripts[name] = hook
+	end,
 	Count = Font(),
 	Label = Font(),
 	LockedIcon = {
@@ -250,4 +255,7 @@ assert(box:GetDataProvider() == native, "redrawing keeps the native provider")
 assert(inits == 0, "a row setting change never rebuilds Blizzard's crafting page")
 assert(row.Count:IsShown() and row.Count:GetText() == " (3) ", "the rows redraw from what they hold")
 
-print("recipe_list_taint_spec: 9 checks passed")
+assert(scripts.OnLeave == ns.HideOwnedTooltip, "leaving a row dismisses its addon tooltip")
+assert(scripts.OnHide == ns.HideOwnedTooltip, "hiding a row also dismisses its addon tooltip")
+
+print("recipe_list_taint_spec: 11 checks passed")

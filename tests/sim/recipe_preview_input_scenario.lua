@@ -56,10 +56,10 @@ local function DisplaysText(frame, text)
 	return false
 end
 
-guarded("legacy unlearned setting leaves bank purchase secure after a native recipe preview", {
+guarded("native recipe previews preserve selection and modified clicks", {
 	addons = ForeverCore.addons(),
 }, function(sim)
-	local learned, native, bundled = 2660, 91000, 2665
+	local learned, native = 2660, 91000
 	local source = "Quest: A Blacksmith's Lesson"
 	sim.world.professions = {
 		{
@@ -74,11 +74,10 @@ guarded("legacy unlearned setting leaves bank purchase secure after a native rec
 			},
 		},
 	}
-	sim.world.spells[bundled] = { name = "Coarse Sharpening Stone" }
 	sim.impl["C_TradeSkillUI.GetRecipeSourceText"] = function(recipeID)
 		return recipeID == native and source or ""
 	end
-	sim:login({ savedVariables = { SkillUpForeverDB = { showUnlearned = true, showTooltip = false } } })
+	sim:login({ savedVariables = { SkillUpForeverDB = { showTooltip = false } } })
 	local page = sim:openProfessions(164).CraftingPage
 	local form = page.SchematicForm
 	assert(form:GetRecipeInfo().recipeID == learned, "the learned recipe is initially selected")
@@ -133,8 +132,8 @@ guarded("legacy unlearned setting leaves bank purchase secure after a native rec
 	nativeRow.Label:SetWidth(1)
 	assert(nativeRow.Label:IsTruncated())
 	sim:hover(nativeClick)
-	assert(sim.G.GameTooltip:IsOwned(nativeRow))
-	assert(sim.G.GameTooltipTextLeft1:GetText() == "Quest Sharpening Stone")
+	assert(sim.G.SkillUpForeverTooltip:IsOwned(nativeRow))
+	assert(sim.G.SkillUpForeverTooltipTextLeft1:GetText() == "Quest Sharpening Stone")
 	sim:leave()
 
 	-- The client can include a texture's alpha in its vertex color. The simulator tracks them separately.

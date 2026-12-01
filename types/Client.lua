@@ -323,6 +323,7 @@ MenuInputContext = nil
 -- Ketho declares the native tooltip widget; Forever also mixes in GameTooltipDataMixin.
 ---@class GameTooltip
 ---@field RefreshData fun(self: GameTooltip)
+---@field ClearHandlerInfo fun(self: GameTooltip)
 ---@return string? name
 ---@return string? link
 ---@return integer? itemID
@@ -359,7 +360,9 @@ function GameTooltip_AddInstructionLine(tooltip, text) end
 ---@param frame Frame
 ---@param padding? number
 function GameTooltip_InsertFrame(tooltip, frame, padding) end
-function GameTooltip_Hide() end
+---@param tooltip GameTooltip
+---@param elapsed number
+function GameTooltip_OnUpdate(tooltip, elapsed) end
 
 ChatFrameUtil = {}
 ---@param text string?

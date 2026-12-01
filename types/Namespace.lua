@@ -244,6 +244,9 @@
 ---@field PriceSourceText fun(price: SkillUpPrice): string
 ---@field UnpricedHint fun(): string
 ---@field ShowRecipeTooltip fun(_: SkillUpNamespace, row: SkillUpRecipeRow, data: SkillUpRecipeNodeData)
+---@field OwnTooltip fun(owner: Frame, anchor: TooltipAnchor): GameTooltip
+---@field HideOwnedTooltip fun(owner: Frame)
+---@field WireTabTooltip fun(tab: Button)
 ---@field AttachItemTooltips fun()
 ---@field AttachTrainer fun()
 ---@field PRICE_SOURCE_OPTIONS string[][]
@@ -620,8 +623,6 @@ SkillUpForeverDB = nil
 ---@field skill number
 ---@field level? integer The character level a trainer asks for it.
 ---@field itemID? integer The pattern or recipe item that teaches it, for a scroll.
-
--- One recipe the character has not learned, with the skill and the bundle's source it takes to learn it.
 
 -- What Core/Live.lua records for one recipe from the client's own recipe read.
 ---@class SkillUpLiveRecipe

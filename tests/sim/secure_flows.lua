@@ -27,13 +27,21 @@ function M.bag(sim, probe)
 	end
 	local G = sim.G
 	local uses = {}
+	sim.impl["C_TooltipInfo.GetBagItem"] = function(bag, slot)
+		local itemID = G.C_Container.GetContainerItemID(bag, slot)
+		return itemID and sim.impl["C_TooltipInfo.GetItemByID"](itemID) or nil
+	end
 	sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
 		assert(bag == 0 and sim.taint.current == nil, "backpack item use runs securely")
 		uses[#uses + 1] = slot
 	end
-	local items = { 20752, 2459 } -- Formula: Minor Mana Oil and Swiftness Potion
-	for slot, itemID in ipairs(items) do
-		sim:putInBag(0, slot, itemID)
+	local items = {
+		{ id = 20752, name = "Formula: Minor Mana Oil", label = "formula" },
+		{ id = 2459, name = "Swiftness Potion", label = "potion" },
+	}
+	for slot, item in ipairs(items) do
+		sim.items[item.id] = sim.items[item.id] or { name = item.name }
+		sim:putInBag(0, slot, item.id)
 	end
 	sim:input(G.OpenAllBags)
 	sim:advance(0.1)
@@ -43,11 +51,17 @@ function M.bag(sim, probe)
 			buttons[button:GetID()] = button
 		end
 	end
-	for slot, itemID in ipairs(items) do
+	for slot, item in ipairs(items) do
 		local button = assert(buttons[slot], "the combined frame has backpack slot " .. slot)
-		assert(G.C_Container.GetContainerItemID(0, slot) == itemID, "the backpack contains the expected item")
-		sim:hover(button)
-		probe(slot == 1 and "formula right-click" or "potion right-click", function()
+		assert(G.C_Container.GetContainerItemID(0, slot) == item.id, "the backpack contains the expected item")
+		probe(item.label .. " hover", function()
+			sim:hover(button)
+		end)
+		assert(
+			G.GameTooltip:IsShown() and G.GameTooltip:IsOwned(button),
+			"Blizzard drew the " .. item.label .. " tooltip"
+		)
+		probe(item.label .. " right-click", function()
 			sim:input(function()
 				button:Click("RightButton")
 			end)

@@ -124,6 +124,9 @@ guarded(
 
 scenario("the state guard catches overwritten slots and their secure readers", { addon = false }, function(sim)
 	local Watch = dofile("tests/sim/state_guard.lua")
+	assert(sim.run(function()
+		sim.G.EventRegistry:RegisterCallback("Tooltip.OnHidden", function() end)
+	end))
 	local guard = Watch(sim, ADDON)
 	assert(sim:runAs(
 		ADDON,
@@ -131,6 +134,7 @@ scenario("the state guard catches overwritten slots and their secure readers", {
 		rawset(UIParent, "GuardRaw", true)
 		GameTooltip.GuardField = true
 		EventRegistry.executingEvents.GuardForeignEvent = true
+		EventRegistry:RegisterCallback("Tooltip.OnHidden", function() end)
 		ItemButtonUtil.TriggerEvent("ItemContextChanged")
 		_G.GuardGlobal = true
 	]]
@@ -153,6 +157,7 @@ scenario("the state guard catches overwritten slots and their secure readers", {
 		"GuardField",
 		"GuardGlobal",
 		"GuardForeignEvent",
+		"EventRegistry.callbackTables.2.Tooltip.OnHidden",
 		"ItemButtonUtilRegistry.executingEvents",
 	}) do
 		assert(report:find(key, 1, true), "the guard missed " .. key)

@@ -7,7 +7,6 @@ local function permit(file, lines, reason)
 	end
 end
 
-permit("Blizzard_SharedXMLBase/CallbackRegistry.lua", { 138, 178, 237 }, "Register, reconcile or unregister callbacks.")
 permit("Blizzard_Menu/Menu.lua", { 214, 2371, 630, 962 }, "Menu descriptions and proxy bookkeeping.")
 permit("Blizzard_SharedXMLBase/ProxyUtil.lua", { 109, 116 }, "Create or release menu and widget proxies.")
 permit("Blizzard_SharedXMLBase/Pools.lua", { 200, 445 }, "Object pool bookkeeping on acquisition and release.")
@@ -23,13 +22,6 @@ permit(
 )
 permit("Blizzard_SharedXMLBase/FrameUtil.lua", { 29 }, "Initialize the widget template's update latch.")
 permit("Blizzard_SharedXML/TimeUtil.lua", { 183 }, "Update interval for frame rendering.")
-permit("Blizzard_SharedXML/SharedTooltipTemplates.lua", { 44 }, "Clear display-only tooltip frame insertions.")
-permit("Blizzard_GameTooltip/Mainline/GameTooltip.lua", { 414, 435 }, "Native tooltip hide resets display flags.")
-permit(
-	"Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua",
-	{ 354, 355 },
-	"Native tooltip hide clears its display data."
-)
 permit(
 	"Blizzard_Settings_Shared/Blizzard_Setting.lua",
 	{ 164, 165, 254 },
@@ -75,6 +67,36 @@ local notifications = {
 	["UIParentPanelManager.HideUIPanel"] = "Notify clients that a panel closed.",
 }
 local dispatch = { [163] = true, [196] = true, [219] = true }
+local registration = { [138] = true, [178] = true, [237] = true }
+local events = {
+	ADDON_LOADED = "Wait for the embedded core and the Professions addon to load.",
+	PLAYER_LOGIN = "Resolve the embedded core at login.",
+	["Professions.ProfessionSelected"] = "Close the preview when the current profession changes.",
+	["Professions.TransactionUpdated"] = "Refresh the route's craft count.",
+	["Professions.CraftingDisplayRefresh"] = "Refresh the recipe preview and route craft controls.",
+	["Professions.RecipeSelected"] = "Refresh the route craft controls for the selected recipe.",
+	["Professions.RecipeListOnEnter"] = "Display SkillUp's recipe tooltip for a native row.",
+	["ProfessionsFrame.TabSet"] = "Close the preview when the window changes tabs.",
+	["ProfessionsRecipeListMixin.Event.OnRecipeSelected"] = "Update the preview, details bar and reagent search.",
+	["ProfessionsDebug.CraftingRecipeListRecipeClicked"] = "Return to crafting when selection stays the same.",
+	["Settings.CategoryDefaulted"] = "Restore SkillUp's defaults from the Settings category.",
+}
+
+local function registrationReason(target)
+	local registry, event = target:match("^(%w+)%.callbackTables%.[12]%.(.+)$")
+	if registry == "EventRegistry" then
+		return events[event]
+	elseif registry == "SettingsCallbackRegistry" and event:match("^SkillUpForever_") then
+		return "Listen for changes to SkillUp's own settings."
+	elseif
+		registry == "CVarCallbackRegistry"
+		and (event == "GamepadFocusStateColor" or event == "GamepadFocusStateOpacity")
+	then
+		return "Apply the gamepad focus colour and opacity to the shopping list's input widget."
+	elseif registry == "InputDeviceIconSetManager" and event == "ACTIVE_INPUT_DEVICE_ICON_SET_UPDATED" then
+		return "Keep the shopping list's input icon in sync with the active device."
+	end
+end
 
 local previewRegions = {
 	ProfessionsFrameCount = true,
@@ -100,7 +122,7 @@ return function(target, key, writer, createdFrame)
 			if
 				key:match("^GameTooltipTextLeft%d+$")
 				or key:match("^GameTooltipTextRight%d+$")
-				or key:match("^SkillUpForeverListTooltipText[LR]%l+%d+$")
+				or key:match("^SkillUpForeverTooltipText[LR]%l+%d+$")
 			then
 				return "Simulator regenerates native tooltip text regions on demand."
 			end
@@ -126,7 +148,13 @@ return function(target, key, writer, createdFrame)
 	if target:find("ItemButtonUtilRegistry", 1, true) then
 		return
 	end
-	if writer.file == "Blizzard_SharedXMLBase/CallbackRegistry.lua" and dispatch[writer.line] then
+	if writer.file == "Blizzard_SharedXMLBase/CallbackRegistry.lua" then
+		if registration[writer.line] then
+			return registrationReason(target)
+		end
+		if not dispatch[writer.line] then
+			return
+		end
 		if target == "EventRegistry.executingEvents" or target == "EventRegistry.deferredCallbacks" then
 			return notifications[key]
 		end

@@ -276,6 +276,7 @@ guarded("combined bags keep a buff food item usable with SkillUp lines, Shift he
 	local reagentsTab = G.SkillUpForeverMerchantTab
 	assert(reagentsTab and reagentsTab:IsShown(), "SkillUp offered a tracked reagent: " .. Sim.describe(sim.errors))
 	for _, tab in ipairs({ G.MerchantFrameTab1, reagentsTab }) do
+		sim:hover(tab)
 		sim:click(tab, "LeftButton")
 		assert(G.SkillUpForeverMerchantPage:IsShown() == (tab == reagentsTab), "the requested merchant tab is active")
 		sim:hover(foodButton)

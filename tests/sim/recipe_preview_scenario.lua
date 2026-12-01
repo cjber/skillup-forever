@@ -309,7 +309,7 @@ guarded("clicking an unlearned recipe previews it without changing the crafting 
 	assert(reagent.Button.Icon:GetTexture() == 135236, "the native reagent slot shows the reagent icon")
 	assert(not reagent.Button.Count:IsShown(), "the icon has no overlapping count")
 	sim:hover(reagent)
-	local tooltip = assert(sim.G.SkillUpForeverRecipePreviewTooltip, "the preview owns its reagent tooltip")
+	local tooltip = assert(sim.G.SkillUpForeverTooltip, "SkillUp created its tooltip")
 	assert(tooltip:IsShown() and tooltip:IsOwned(reagent), "the reagent shows its item tooltip")
 	for field, slot in pairs(sim.taint.slots[sim.G.GameTooltip] or {}) do
 		assert(slot.addon ~= ADDON, "the preview reagent wrote to Blizzard's tooltip: " .. tostring(field))

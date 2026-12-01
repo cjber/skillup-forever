@@ -1,8 +1,9 @@
 -- luacheck: read globals scenario ADDON Sim
 -- #717: exercise the native combined-bag button after the Shift tooltip path from #708.
+local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 
-scenario("combined bags keep the hovered item usable after Shift", {
+guarded("combined bags keep the hovered item usable after Shift", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local G = sim.G
@@ -99,7 +100,7 @@ scenario("combined bags keep the hovered item usable after Shift", {
 	)
 end)
 
-scenario("combined bags keep a buff food item usable with SkillUp lines, Shift held and released", {
+guarded("combined bags keep a buff food item usable with SkillUp lines, Shift held and released", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local G = sim.G

@@ -5,6 +5,7 @@
 -- #840: ns.ShowRecipe is every SkillUp way to a recipe (Route, Gear, the shopping list, the tracker menu). It never
 -- calls OpenRecipe, which closes an open window on this client, and the player's own row click selects.
 -- #1062 / #972: after the route click, the native bag buttons must still reach protected item use.
+local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 local Watch = dofile("tests/sim/frame_mutation_guard.lua")
 
@@ -32,39 +33,11 @@ local function OpenBlacksmithing(sim, settings)
 	return sim:openProfessions(164)
 end
 
-local function CheckBagUse(sim)
-	local G = sim.G
-	local uses = {}
-	sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
-		assert(bag == 0 and sim.taint.current == nil, "backpack item use runs securely")
-		uses[#uses + 1] = slot
-	end
-	local items = { 20752, 2459 } -- Formula: Minor Mana Oil and Swiftness Potion
-	for slot, itemID in ipairs(items) do
-		sim:putInBag(0, slot, itemID)
-	end
-	sim:input(G.OpenAllBags)
-	sim:advance(0.1)
-	local buttons = {}
-	for _, button in G.ContainerFrameCombinedBags:EnumerateValidItems() do
-		if button:GetBagID() == 0 then
-			buttons[button:GetID()] = button
-		end
-	end
-	for slot, itemID in ipairs(items) do
-		local button = assert(buttons[slot], "the combined frame has backpack slot " .. slot)
-		assert(G.C_Container.GetContainerItemID(0, slot) == itemID, "the backpack contains the expected item")
-		sim:hover(button)
-		sim:click(button, "RightButton")
-	end
-	sim:leave()
-	assert(#sim.errors == 0, Sim.describe(sim.errors))
-	assert(table.concat(uses, ",") == "1,2", "right-click used the formula and potion")
-end
+local CheckBagUse = dofile("tests/sim/secure_flows.lua").bag
 
-scenario("A route step returns to the crafting page and leaves bag item use secure", {
+guarded("A route step returns to the crafting page and leaves bag item use secure", {
 	addons = ForeverCore.addons(),
-}, function(sim)
+}, function(sim, probe)
 	local stopWatching = Watch(sim, ADDON)
 	local G = sim.G
 	local frame = OpenBlacksmithing(sim, { pinnedRecipes = { ["Syrberus Ironhide-6941"] = { [3115] = 1 } } })
@@ -108,7 +81,7 @@ scenario("A route step returns to the crafting page and leaves bag item use secu
 	sim:click(targetRouteRow, "LeftButton")
 	sim:tick(0.5)
 
-	CheckBagUse(sim)
+	CheckBagUse(sim, probe)
 
 	assert(#opened == 0, "the client is never asked to open the recipe")
 	assert(frame:IsShown(), "the Professions window stays open")
@@ -146,9 +119,9 @@ scenario("A route step returns to the crafting page and leaves bag item use secu
 	assert(violations == "", violations)
 end)
 
-scenario("Auction reagent search leaves bag item use secure with the auction house open", {
+guarded("Auction reagent search leaves bag item use secure with the auction house open", {
 	addons = ForeverCore.addons(),
-}, function(sim)
+}, function(sim, probe)
 	local stopWatching = Watch(sim, ADDON)
 	local G = sim.G
 	local frame = OpenBlacksmithing(sim, {})
@@ -178,8 +151,39 @@ scenario("Auction reagent search leaves bag item use secure with the auction hou
 	end
 	sim:click(assert(search, "SkillUp's reagent search is visible"))
 	assert(house.SearchBar.SearchBox:GetText() == "Rough Stone", "the native search box contains the reagent")
-	CheckBagUse(sim)
+	CheckBagUse(sim, probe)
 	assert(house:IsShown(), "bag use ran with the auction house open")
 	local violations = stopWatching()
 	assert(violations == "", violations)
 end)
+
+guarded("priced recipe tooltip leaves protected bag and bank actions secure", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	-- The native formatter's default stub is empty. Give this fixture visible coin text.
+	sim.impl["C_CurrencyInfo.GetCoinTextureString"] = function(copper)
+		return tostring(copper) .. "c"
+	end
+	OpenBlacksmithing(sim, { vendor = { [2835] = 100 } })
+	local G = sim.G
+	sim:hoverRecipe("Rough Sharpening Stone")
+	local money, lines = nil, {}
+	for index = 1, G.GameTooltip:NumLines() do
+		local left, right = G["GameTooltipTextLeft" .. index], G["GameTooltipTextRight" .. index]
+		if left then
+			lines[#lines + 1] = tostring(left:GetText())
+			if left:GetText() == "Reagents" and right then
+				money = right:GetText()
+			end
+		end
+	end
+	assert(money == "100c", "the recipe tooltip shows its priced reagent total: " .. table.concat(lines, " | "))
+	sim:leave()
+end)
+
+guarded("native recipe sorting reaches the first bank-tab purchase", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	OpenBlacksmithing(sim, { sortMode = "skill" })
+	sim:closeProfessions()
+end, true) -- #1061: this setting replaces Blizzard's native data provider.

@@ -386,7 +386,6 @@ function UiMapPoint.CreateFromCoordinates(mapID, x, y) end
 ---@field data? SkillUpTrainerElement
 
 ---@class SkillUpTrainerButton : Button
----@field SkillUpText? FontString
 ---@field subText FontString
 ---@field GetElementData fun(self: SkillUpTrainerButton): SkillUpTrainerElement
 

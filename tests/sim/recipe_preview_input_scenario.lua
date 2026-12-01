@@ -1,4 +1,5 @@
 -- luacheck: read globals scenario ADDON
+local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 
 local function FindRecipeRow(sim, recipeID)
@@ -55,7 +56,7 @@ local function DisplaysText(frame, text)
 	return false
 end
 
-scenario("unlearned recipe previews preserve native modified clicks and truncated names", {
+guarded("unlearned recipe previews preserve native modified clicks and truncated names", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local learned, native, bundled = 2660, 91000, 2665
@@ -187,4 +188,4 @@ scenario("unlearned recipe previews preserve native modified clicks and truncate
 	assert(form.OutputText:GetAlpha() == alpha, "clicking the learned row restores its details")
 	sim:closeProfessions()
 	sim:expectNoErrors(ADDON)
-end)
+end, true) -- #1061: the existing native provider replacement can taint the first bank-tab purchase.

@@ -1334,6 +1334,11 @@ local buttons = {}
 for index, service in ipairs(STATE.services) do
 	-- ClassTrainerSkillButtonTemplate, with the "Requires:" line as wide as the renderer measures it.
 	local button, subText = Stub(), Stub()
+	button.CreateFontString = function()
+		local overlay = Stub()
+		rawset(button, "capturedOverlay", overlay)
+		return overlay
+	end
 	subText.GetStringWidth = function()
 		return STATE.requirementWidths[service.req + 1]
 	end
@@ -1360,7 +1365,7 @@ hooks.ClassTrainerFrame_Update()
 local trainer = {}
 for index, button in ipairs(buttons) do
 	local service = STATE.services[index]
-	local text = rawget(button, "SkillUpText")
+	local text = rawget(button, "capturedOverlay")
 	trainer[index] = {
 		recipeID = service.recipeID,
 		name = spellNames[service.recipeID],

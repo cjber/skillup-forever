@@ -406,9 +406,6 @@ end
 ns.InitPrices = function()
 	rebuilt = "prices"
 end
-ns.UnlearnedRecipes = function()
-	rebuilt = "unlearned list"
-end
 ns.ShowRecipeTooltip(ns, row, {
 	recipeInfo = {
 		recipeID = TRAINED,

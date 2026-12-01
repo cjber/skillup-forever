@@ -89,9 +89,6 @@ local ns = {
 	IsLearned = function(recipeID)
 		return learned[recipeID] == true
 	end,
-	UnlearnedRecipes = function()
-		return {}
-	end,
 	Describe = function()
 		return { thresholds = { 1, 2, 3, 4 }, chance = 0.5, perSkillUp = 3 }
 	end,

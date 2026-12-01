@@ -6,6 +6,7 @@
 -- calls OpenRecipe, which closes an open window on this client, and the player's own row click selects.
 -- #1062 / #972: after the route click, the native bag buttons must still reach protected item use.
 local ForeverCore = dofile("tests/forever_core.lua")
+local Watch = dofile("tests/sim/frame_mutation_guard.lua")
 
 local function OpenBlacksmithing(sim, settings)
 	sim.world.professions = {
@@ -64,6 +65,7 @@ end
 scenario("A route step returns to the crafting page and leaves bag item use secure", {
 	addons = ForeverCore.addons(),
 }, function(sim)
+	local stopWatching = Watch(sim, ADDON)
 	local G = sim.G
 	local frame = OpenBlacksmithing(sim, { pinnedRecipes = { ["Syrberus Ironhide-6941"] = { [3115] = 1 } } })
 	assert(frame and frame:IsShown(), "the client's Professions window is open")
@@ -140,11 +142,14 @@ scenario("A route step returns to the crafting page and leaves bag item use secu
 	sim:advance(0.3)
 	local now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
 	assert(now and now.recipeID == 3115, "the player's click on the client's row selects it")
+	local violations = stopWatching()
+	assert(violations == "", violations)
 end)
 
 scenario("Auction reagent search leaves bag item use secure with the auction house open", {
 	addons = ForeverCore.addons(),
 }, function(sim)
+	local stopWatching = Watch(sim, ADDON)
 	local G = sim.G
 	local frame = OpenBlacksmithing(sim, {})
 	-- The category menu needs names from the engine before the auction house can load.
@@ -175,4 +180,6 @@ scenario("Auction reagent search leaves bag item use secure with the auction hou
 	assert(house.SearchBar.SearchBox:GetText() == "Rough Stone", "the native search box contains the reagent")
 	CheckBagUse(sim)
 	assert(house:IsShown(), "bag use ran with the auction house open")
+	local violations = stopWatching()
+	assert(violations == "", violations)
 end)

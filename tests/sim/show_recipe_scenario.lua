@@ -7,9 +7,7 @@
 -- #1062 / #972: after the route click, the native bag buttons must still reach protected item use.
 local ForeverCore = dofile("tests/forever_core.lua")
 
-scenario("A route step returns to the crafting page and leaves bag item use secure", {
-	addons = ForeverCore.addons(),
-}, function(sim)
+local function OpenBlacksmithing(sim, settings)
 	sim.world.professions = {
 		{
 			skillLineID = 164,
@@ -18,22 +16,56 @@ scenario("A route step returns to the crafting page and leaves bag item use secu
 			max = 75,
 			categories = { { id = 1, name = "Materials" } },
 			recipes = {
-				{ id = 2660, name = "Rough Sharpening Stone", category = 1, itemID = 2862 },
-				{ id = 3115, name = "Rough Weightstone", category = 1, itemID = 3239 },
+				{ id = 2660, name = "Rough Sharpening Stone", category = 1, itemID = 2862, reagents = { { 2835, 1 } } },
+				{ id = 3115, name = "Rough Weightstone", category = 1, itemID = 3239, reagents = { { 2835, 1 } } },
 			},
 		},
 	}
 	sim:loadBlizzard("Blizzard_TokenUI:Camelot/Blizzard_TokenUI")
 	sim:loadBlizzard("Blizzard_UIPanels_Game:BankFrame|TradeFrame")
 	sim:loadBlizzard("Blizzard_MailFrame")
-	local G = sim.G
-	G.SetCVar("combinedBags", "1")
-	sim:login({
-		savedVariables = { SkillUpForeverDB = { pinnedRecipes = { ["Syrberus Ironhide-6941"] = { [3115] = 1 } } } },
-	})
+	sim.G.SetCVar("combinedBags", "1")
+	sim:login({ savedVariables = { SkillUpForeverDB = settings } })
 	sim:event("ADDON_LOADED", "Blizzard_TokenUI")
 
-	local frame = sim:openProfessions(164)
+	return sim:openProfessions(164)
+end
+
+local function CheckBagUse(sim)
+	local G = sim.G
+	local uses = {}
+	sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
+		assert(bag == 0 and sim.taint.current == nil, "backpack item use runs securely")
+		uses[#uses + 1] = slot
+	end
+	local items = { 20752, 2459 } -- Formula: Minor Mana Oil and Swiftness Potion
+	for slot, itemID in ipairs(items) do
+		sim:putInBag(0, slot, itemID)
+	end
+	sim:input(G.OpenAllBags)
+	sim:advance(0.1)
+	local buttons = {}
+	for _, button in G.ContainerFrameCombinedBags:EnumerateValidItems() do
+		if button:GetBagID() == 0 then
+			buttons[button:GetID()] = button
+		end
+	end
+	for slot, itemID in ipairs(items) do
+		local button = assert(buttons[slot], "the combined frame has backpack slot " .. slot)
+		assert(G.C_Container.GetContainerItemID(0, slot) == itemID, "the backpack contains the expected item")
+		sim:hover(button)
+		sim:click(button, "RightButton")
+	end
+	sim:leave()
+	assert(#sim.errors == 0, Sim.describe(sim.errors))
+	assert(table.concat(uses, ",") == "1,2", "right-click used the formula and potion")
+end
+
+scenario("A route step returns to the crafting page and leaves bag item use secure", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local G = sim.G
+	local frame = OpenBlacksmithing(sim, { pinnedRecipes = { ["Syrberus Ironhide-6941"] = { [3115] = 1 } } })
 	assert(frame and frame:IsShown(), "the client's Professions window is open")
 	local tabs = G.ForeverCore.ProfessionTabs
 	assert(tabs, "ForeverCore's ProfessionTabs module is loaded")
@@ -74,30 +106,7 @@ scenario("A route step returns to the crafting page and leaves bag item use secu
 	sim:click(targetRouteRow, "LeftButton")
 	sim:tick(0.5)
 
-	local uses = {}
-	sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
-		assert(bag == 0 and sim.taint.current == nil, "backpack item use runs securely")
-		uses[#uses + 1] = slot
-	end
-	sim:putInBag(0, 1, 20752) -- Formula: Minor Mana Oil
-	sim:putInBag(0, 2, 2459) -- Swiftness Potion
-	sim:input(G.OpenAllBags)
-	sim:advance(0.1)
-	local buttons = {}
-	for _, button in G.ContainerFrameCombinedBags:EnumerateValidItems() do
-		if button:GetBagID() == 0 then
-			buttons[button:GetID()] = button
-		end
-	end
-	for slot, itemID in ipairs({ 20752, 2459 }) do
-		local button = assert(buttons[slot], "the combined frame has backpack slot " .. slot)
-		assert(G.C_Container.GetContainerItemID(0, slot) == itemID, "the backpack contains the expected item")
-		sim:hover(button)
-		sim:click(button, "RightButton")
-	end
-	sim:leave()
-	assert(#sim.errors == 0, Sim.describe(sim.errors))
-	assert(table.concat(uses, ",") == "1,2", "right-click used the formula and potion")
+	CheckBagUse(sim)
 
 	assert(#opened == 0, "the client is never asked to open the recipe")
 	assert(frame:IsShown(), "the Professions window stays open")
@@ -131,4 +140,39 @@ scenario("A route step returns to the crafting page and leaves bag item use secu
 	sim:advance(0.3)
 	local now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
 	assert(now and now.recipeID == 3115, "the player's click on the client's row selects it")
+end)
+
+scenario("Auction reagent search leaves bag item use secure with the auction house open", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local G = sim.G
+	local frame = OpenBlacksmithing(sim, {})
+	-- The category menu needs names from the engine before the auction house can load.
+	for _, api in ipairs({ "GetItemClassInfo", "GetItemSubClassInfo", "GetItemInventorySlotInfo" }) do
+		sim.impl["C_Item." .. api] = function(class, subclass)
+			return ("%s %s %s"):format(api, class, tostring(subclass))
+		end
+	end
+	sim.items[2835] = { name = "Rough Stone" }
+	assert(sim:loadBlizzard("Blizzard_AuctionHouseUI"), "Blizzard's auction house loaded")
+	local house = assert(G.AuctionHouseFrame)
+	sim:input(function()
+		house:Show()
+	end)
+	sim:event("AUCTION_HOUSE_SHOW")
+	sim:advance(0.3)
+	assert(house:IsShown() and frame:IsShown(), "the auction house and Professions are open")
+	local row = assert(sim:recipeRows()[1], "the recipe list has a row")
+	sim:click(row.frame, "LeftButton")
+	local search
+	for _, child in ipairs({ frame.CraftingPage:GetChildren() }) do
+		if child.Search and child.Count and child.Search:IsVisible() then
+			search = child.Search
+			break
+		end
+	end
+	sim:click(assert(search, "SkillUp's reagent search is visible"))
+	assert(house.SearchBar.SearchBox:GetText() == "Rough Stone", "the native search box contains the reagent")
+	CheckBagUse(sim)
+	assert(house:IsShown(), "bag use ran with the auction house open")
 end)

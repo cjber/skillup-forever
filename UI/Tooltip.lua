@@ -513,7 +513,9 @@ function ns.ShowRecipeTooltip(_, row, data)
 	local where = ns.db.recipeTooltip
 	local anchor = where == "cursor" and "ANCHOR_CURSOR" or where == "row" and "ANCHOR_RIGHT" or "ANCHOR_NONE"
 	-- Blizzard can display a truncated name for this row before sending RecipeListOnEnter.
-	local belowLabel = where == "row" and row.Label and GameTooltip:IsOwned(row.Label)
+	---@type Region?
+	local nativeOwner = where == "row" and GameTooltip:GetOwner() or nil
+	local belowLabel = nativeOwner and nativeOwner == row.Label
 	local tooltip = ns.OwnTooltip(row, belowLabel and "ANCHOR_NONE" or anchor)
 	if belowLabel then
 		tooltip:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 0, -4)

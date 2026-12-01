@@ -754,6 +754,9 @@ function Client.load(options)
 			function frame:SetOwner(owner)
 				self.tooltipOwner = owner
 			end
+			function frame:GetOwner()
+				return self.tooltipOwner
+			end
 			function frame:IsOwned(owner)
 				return self.tooltipOwner == owner
 			end

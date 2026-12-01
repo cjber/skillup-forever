@@ -27,9 +27,9 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/demo.gif" width="640" alt="Leatherworking levelling from 48 to 60 in the Professions window"></p>
 
 
-<p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/window.png" width="640" alt="The Leatherworking window with skill-up chance and cost per skill-up on each recipe row, and a tooltip showing reagent prices and cost per skill-up"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/window.png" width="640" alt="The Leatherworking window with SkillUp chances and costs alongside the recipe names, and a bracers tooltip with reagent prices and cost per skill-up"></p>
 
-Each row shows its chance and cost; the tooltip prices each reagent. This character skins, so Light Leather is valued at what selling it would bring.
+SkillUp adds chances and costs to the recipe list. The bracers tooltip prices each reagent and values the Light Leather this character skins at its sale price.
 
 <p align="center"><img src="https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/tooltip.png" width="640" alt="A recipe tooltip with the orange, yellow, green and grey thresholds on a bar, your skill marked, and each reagent's price and cost per skill-up"></p>
 

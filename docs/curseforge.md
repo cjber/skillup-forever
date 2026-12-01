@@ -18,7 +18,7 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 
 ![Leatherworking levelling from 48 to 60](https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/demo.gif)
 
-From 48 to 60 the rows re-sort by cost per skill-up, and the bracers turn green at 55.
+As Leatherworking rises from 48 to 60, the chances and costs update in place. Handstitched Leather Bracers turn green at 55.
 
 ![Recipe tooltip with thresholds, reagent prices and cost per skill-up](https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/tooltip.png)
 

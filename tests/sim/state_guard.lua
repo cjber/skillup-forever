@@ -2,12 +2,31 @@
 local Reason = dofile("tests/sim/state_allowlist.lua")
 local Secure = dofile("tests/sim/secure_flows.lua")
 
-local function Watch(sim, addon, knownBankBlock)
+local function Watch(sim, addon)
 	local T, G = sim.taint, sim.G
-	local itemContextSlots = Secure.itemContextSlots(sim)
+	local itemContextRegistry = Secure.itemContextRegistry(sim)
+	local itemContextPaths = setmetatable({}, { __mode = "k" })
+	local function claimItemContext(value, path)
+		if type(value) ~= "table" or itemContextPaths[value] then
+			return
+		end
+		itemContextPaths[value] = path
+		for key, child in next, value do
+			claimItemContext(child, path .. "." .. tostring(key))
+		end
+	end
+	claimItemContext(itemContextRegistry, "ItemButtonUtilRegistry")
 	local globalWriters = {}
 	local owned = setmetatable({}, { __mode = "k" })
 	local writes, reads, violations = {}, {}, {}
+	local call = G.__fsi_callm
+	rawset(G, "__fsi_callm", function(frame, method, ...)
+		local state = sim.widgets.state[frame]
+		if method == "SetDataProvider" and T.current == addon and state and not state.creator then
+			violations["SkillUp called SetDataProvider on a Blizzard ScrollBox"] = true
+		end
+		return call(frame, method, ...)
+	end)
 	local function claim(value)
 		if type(value) ~= "table" or owned[value] or T.owners[value] == "addon" or value == sim.env then
 			return
@@ -30,8 +49,8 @@ local function Watch(sim, addon, knownBankBlock)
 
 	local function path(target)
 		local frame = sim.widgets.state[target]
-		if target == itemContextSlots then
-			return "ItemButtonUtilRegistry.executingEvents"
+		if itemContextPaths[target] then
+			return itemContextPaths[target]
 		end
 		return (target == G.SlashCmdList and "SlashCmdList")
 			or T.tablePath(target)
@@ -57,7 +76,7 @@ local function Watch(sim, addon, knownBankBlock)
 			site(writer),
 			writer.origin and site(writer.origin) or "?"
 		)
-		local reason = Reason(target, slotKey(key), writer, createdFrame, knownBankBlock)
+		local reason = Reason(target, slotKey(key), writer, createdFrame)
 		if reason then
 			writes[line .. " - " .. reason] = true
 		else
@@ -68,13 +87,18 @@ local function Watch(sim, addon, knownBankBlock)
 	local writeSlot = T.writeSlot
 	T.writeSlot = function(target, key, writer)
 		local frame = sim.widgets.state[target]
+		if itemContextPaths[target] then
+			claimItemContext(rawget(target, key), itemContextPaths[target] .. "." .. tostring(key))
+		end
 		if not writer then
 			if not owned[target] and T.owners[target] ~= "addon" then
 				claim(target)
 			else
 				claim(rawget(target, key))
 			end
-		elseif writer.addon == addon and (owned[target] or (frame and not frame.creator)) then
+		elseif
+			writer.addon == addon and (itemContextPaths[target] or owned[target] or (frame and not frame.creator))
+		then
 			record(path(target), key, writer)
 		end
 		return writeSlot(target, key, writer)
@@ -100,21 +124,6 @@ local function Watch(sim, addon, knownBankBlock)
 		end
 	end
 
-	local function readAllowed(target, key, writer)
-		local at = site(writer)
-		if key == "matchesSearch" and at == "Blizzard_ItemButton/Shared/ItemButtonTemplate.lua:44" then
-			return "The bag search highlight read is isolated from the protected purchase."
-		end
-		if knownBankBlock and at == "Blizzard_SharedXMLBase/CallbackRegistry.lua:219" then
-			if target == "ItemButtonUtilRegistry.executingEvents" and key == "ItemContextChanged" then
-				return "Existing #1061 reproduction."
-			end
-			if target == "BankFrame.executingEvents" and key == "TitleUpdateRequested" then
-				return "Downstream of ItemContextChanged in the existing #1061 reproduction."
-			end
-		end
-	end
-
 	local probe
 	local set = T.set
 	T.set = function(taint, origin)
@@ -132,11 +141,8 @@ local function Watch(sim, addon, knownBankBlock)
 				writer.origin and site(writer.origin) or "?",
 				site(reader)
 			)
-			local reason = readAllowed(target, key, writer)
 			reads[line] = true
-			if not reason then
-				violations[line] = true
-			end
+			violations[line] = true
 		end
 		return set(taint, origin)
 	end
@@ -158,6 +164,7 @@ local function Watch(sim, addon, knownBankBlock)
 		end,
 		stop = function()
 			T.writeSlot, T.set, env.__newindex = writeSlot, set, newindex
+			rawset(G, "__fsi_callm", call)
 			return sorted(writes), sorted(reads), sorted(violations)
 		end,
 	}

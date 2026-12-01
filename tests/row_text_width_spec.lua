@@ -64,9 +64,6 @@ local ns = {
 	Print = function(message)
 		error(message)
 	end,
-	SetSortMode = function()
-		error("unexpected sort failure")
-	end,
 }
 
 local env = setmetatable({

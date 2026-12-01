@@ -459,15 +459,8 @@ function ns.ShowRecipeTooltip(_, row, data)
 	local recipeInfo = Professions.GetHighestLearnedRecipe(info) or info
 	local ctx = ns.SkillContext()
 	local d = ns.Describe(recipeInfo, ctx)
-	-- Where an unlearned recipe is learned: the added row already carries the bundle's source, and one the
-	-- client itself lists unlearned reads the same trainer and scroll tables, so a hover never walks the
-	-- profession's recipes or rebuilds the route.
-	---@type SkillUpLearnSource|SkillUpUnlearnedRecipe|nil
-	local learn = recipeInfo.skillUpUnlearned
-	if not learn and recipeInfo.learned == false and ctx then
-		learn = ns.LearnSource(ctx, recipeInfo.recipeID)
-	end
 
+	local learn = recipeInfo.learned == false and ctx and ns.LearnSource(ctx, recipeInfo.recipeID) or nil
 	local tooltip = GameTooltip
 	local where = ns.db.recipeTooltip
 	if where == "cursor" then

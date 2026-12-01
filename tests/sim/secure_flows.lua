@@ -1,14 +1,14 @@
 local M = {}
 
 -- The native item-context registry is local to ItemUtil.lua. Read its upvalue for an exact identity check.
-function M.itemContextSlots(sim)
+function M.itemContextRegistry(sim)
 	local trigger = sim.G.ItemButtonUtil.TriggerEvent
 	local index = 1
 	while true do
 		local name, value = debug.getupvalue(trigger, index)
 		assert(name, "the native item-context registry should be captured by TriggerEvent")
 		if name == "ItemButtonUtilRegistry" then
-			return value.executingEvents
+			return value
 		end
 		index = index + 1
 	end
@@ -59,7 +59,7 @@ function M.bag(sim, probe)
 	assert(table.concat(uses, ",") == "1,2", "right-click used the formula and potion")
 end
 
-function M.bank(sim, probe, knownBlock)
+function M.bank(sim, probe)
 	probe = probe or function(_, action)
 		action()
 	end
@@ -98,27 +98,9 @@ function M.bank(sim, probe, knownBlock)
 	end)
 	sim:advance(0.05)
 	local err = sim.errors[previousErrors + 1]
-	if knownBlock and err then
-		local origin = err.origin
-		assert(
-			#sim.errors == previousErrors + 1
-				and purchases == 0
-				and err.event == "ADDON_ACTION_BLOCKED"
-				and err.message:find("C_Bank.PurchaseBankTab()", 1, true)
-				and origin
-				and origin.write
-				and origin.addon == "SkillUpForever"
-				and origin.key == "ItemContextChanged"
-				and origin.table == M.itemContextSlots(sim),
-			getmetatable(sim).describe(sim.errors)
-		)
-		print(err.message)
-		sim.errors[previousErrors + 1] = nil
-	else
-		assert(not err, getmetatable(sim).describe(sim.errors))
-		assert(G.BankFrame:IsShown(), "the native bank opened")
-		assert(purchases == 1, "opening the bank must buy its free first tab exactly once")
-	end
+	assert(not err, getmetatable(sim).describe(sim.errors))
+	assert(G.BankFrame:IsShown(), "the native bank opened")
+	assert(purchases == 1, "opening the bank must buy its free first tab exactly once")
 end
 
 return M

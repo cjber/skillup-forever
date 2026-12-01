@@ -181,9 +181,9 @@ guarded("priced recipe tooltip leaves protected bag and bank actions secure", {
 	sim:leave()
 end)
 
-guarded("native recipe sorting reaches the first bank-tab purchase", {
+guarded("legacy recipe sort reaches the first bank-tab purchase securely", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	OpenBlacksmithing(sim, { sortMode = "skill" })
 	sim:closeProfessions()
-end, true) -- #1061: this setting replaces Blizzard's native data provider.
+end)

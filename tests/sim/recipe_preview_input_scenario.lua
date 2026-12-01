@@ -56,11 +56,10 @@ local function DisplaysText(frame, text)
 	return false
 end
 
-guarded("unlearned recipe previews preserve native modified clicks and truncated names", {
+guarded("legacy unlearned setting leaves bank purchase secure after a native recipe preview", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local learned, native, bundled = 2660, 91000, 2665
-	local bundledName = "Coarse Sharpening Stone"
 	local source = "Quest: A Blacksmith's Lesson"
 	sim.world.professions = {
 		{
@@ -75,7 +74,7 @@ guarded("unlearned recipe previews preserve native modified clicks and truncated
 			},
 		},
 	}
-	sim.world.spells[bundled] = { name = bundledName }
+	sim.world.spells[bundled] = { name = "Coarse Sharpening Stone" }
 	sim.impl["C_TradeSkillUI.GetRecipeSourceText"] = function(recipeID)
 		return recipeID == native and source or ""
 	end
@@ -85,12 +84,7 @@ guarded("unlearned recipe previews preserve native modified clicks and truncated
 	assert(form:GetRecipeInfo().recipeID == learned, "the learned recipe is initially selected")
 
 	local nativeClick, nativeRow, nativeInfo = FindClickTarget(sim, native)
-	assert(
-		nativeClick and nativeInfo.learned == false and not nativeInfo.skillUpUnlearned,
-		"the client lists the recipe"
-	)
-	local bundledClick, bundledRow, bundledInfo = FindClickTarget(sim, bundled)
-	assert(bundledClick and bundledInfo.skillUpUnlearned, "SkillUp supplies the other recipe")
+	assert(nativeClick and nativeInfo.learned == false, "the client lists the recipe")
 	local binding, pasted, tracked
 	sim.G.IsModifiedClick = function(action)
 		return binding ~= nil and (action == nil or action == binding)
@@ -134,23 +128,14 @@ guarded("unlearned recipe previews preserve native modified clicks and truncated
 	sim:click(nativeClick)
 	assert(tracked == false, "the native row can be untracked")
 	assert(form.OutputText:GetAlpha() == alpha, "tracking leaves the learned pane visible")
-	sim:click(bundledClick)
-	assert(form.OutputText:GetAlpha() == alpha, "a bundled row ignores modified clicks")
-
 	binding = nil
-	-- The native row reserves a single line for the name.
-	bundledRow.Label:SetWordWrap(false)
-	bundledRow.Label:SetWidth(1)
-	assert(bundledRow.Label:IsTruncated(), "the bundled row has a truncated label")
-	sim:hover(bundledClick)
-	local tooltip = sim.G.GameTooltip
-	assert(tooltip:IsShown() and tooltip:IsOwned(bundledRow), "the native full-name tooltip appears")
-	assert(
-		tooltip:NumLines() == 1 and sim.G.GameTooltipTextLeft1:GetText() == bundledName,
-		"the tooltip gives the full name"
-	)
+	nativeRow.Label:SetWordWrap(false)
+	nativeRow.Label:SetWidth(1)
+	assert(nativeRow.Label:IsTruncated())
+	sim:hover(nativeClick)
+	assert(sim.G.GameTooltip:IsOwned(nativeRow))
+	assert(sim.G.GameTooltipTextLeft1:GetText() == "Quest Sharpening Stone")
 	sim:leave()
-	assert(not tooltip:IsShown(), "leaving the row clears its tooltip")
 
 	-- The client can include a texture's alpha in its vertex color. The simulator tracks them separately.
 	local textureMethods = sim.widgets.methods.Texture
@@ -174,18 +159,9 @@ guarded("unlearned recipe previews preserve native modified clicks and truncated
 	local x, y, w, h = selection:GetRect()
 	assert(left and bottom and width and height, "the native selection has a rectangle")
 	assert(x == left and y == bottom and w == width and h == height, "the preview matches the native selection bounds")
-	assert(not PreviewSelection(bundledRow), "only the active preview row has selection artwork")
-
-	bundledClick, bundledRow = FindClickTarget(sim, bundled)
-	sim:click(assert(bundledClick, "the bundled row is still available"))
-	assert(not PreviewSelection(nativeRow), "switching previews clears the previous highlight")
-	assert(PreviewSelection(bundledRow), "switching previews highlights the new row")
-	assert(learnedSelection:GetAlpha() == 0, "the learned highlight stays masked between previews")
-
 	sim:click(learnedRow)
-	assert(not PreviewSelection(bundledRow), "closing the preview clears its highlight")
 	assert(learnedSelection:IsShown() and learnedSelection:GetAlpha() == 0.75, "the native highlight is restored")
 	assert(form.OutputText:GetAlpha() == alpha, "clicking the learned row restores its details")
 	sim:closeProfessions()
 	sim:expectNoErrors(ADDON)
-end, true) -- #1061: the existing native provider replacement can taint the first bank-tab purchase.
+end)

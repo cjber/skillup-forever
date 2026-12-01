@@ -169,6 +169,11 @@ end
 local function RecipeMenu(recipeID)
 	return function(_, root)
 		root:CreateTitle(RecipeName(recipeID))
+		if not ns.IsLearned(recipeID) and not ns.GamepadUI() and selected == ns.OpenSkillLine() then
+			root:CreateButton(L["Preview recipe"], function()
+				ns.ShowRecipe(recipeID)
+			end)
+		end
 		root:CreateButton(L["Not this recipe"], function()
 			ns.SetSkipped(recipeID, true)
 		end)
@@ -1522,7 +1527,7 @@ end
 ---@param anyProfession? boolean Open it even when the route page shows another profession.
 function ns.ShowRecipe(recipeID, anyProfession)
 	local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
-	if not (info and info.learned and (anyProfession or selected == ns.OpenSkillLine())) then
+	if not (anyProfession or selected == ns.OpenSkillLine()) then
 		return
 	end
 	-- A closed window, or one on another profession, has no row of this recipe to find. The player opens the
@@ -1536,6 +1541,15 @@ function ns.ShowRecipe(recipeID, anyProfession)
 		end
 		return
 	end
+	if not (info and info.learned) then
+		local name = info and info.name or (recipe and C_Spell.GetSpellName(recipeID))
+		if name and not ns.GamepadUI() then
+			ForeverCore.ProfessionTabs.ShowNative()
+			ns.ShowUnlearnedRecipePreview(ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]], recipeID, name)
+		end
+		return
+	end
+
 	-- Hand the window back first: while SkillUp's side tab is selected the client's crafting page is only alpha
 	-- hidden, so showing it raises no OnShow and its own hand-back never runs. The recipe would then be selected
 	-- behind SkillUp's page, where the player cannot see it (#683).

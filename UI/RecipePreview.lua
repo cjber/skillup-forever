@@ -314,12 +314,7 @@ local function Refresh()
 		return
 	end
 	local info = selected --[[@as SkillUpRecipeInfo]]
-	local entry = info.skillUpUnlearned
 	local ctx = ns.SkillContext()
-	if entry and not ns.db.showUnlearned then
-		ns.CloseRecipePreview()
-		return
-	end
 	MaskNativeContent(preview.page)
 	local recipeID = info.recipeID
 	local body, outputRow = preview.Content, preview.Output
@@ -386,7 +381,7 @@ local function Refresh()
 	end
 	headerHeight = math.max(OUTPUT_ICON_SIZE, headerHeight)
 
-	local source = (ctx and ns.LearnSource(ctx, recipeID)) or entry
+	local source = ctx and ns.LearnSource(ctx, recipeID)
 	local learn = source and ns.LearnSourceText(source)
 	if not learn and C_TradeSkillUI.GetRecipeSourceText then
 		learn = ns.Readable(C_TradeSkillUI.GetRecipeSourceText(recipeID))
@@ -556,9 +551,6 @@ end
 ---@param recipe TradeSkillRecipeInfo
 local function HandleNativeRecipeShortcut(recipe)
 	-- Preserve Blizzard's shortcuts without invoking the row's selection handler.
-	if recipe.skillUpUnlearned then
-		return
-	end
 	local id = recipe.recipeID
 	local link = ns.Readable(C_TradeSkillUI.GetRecipeLink(id))
 	if link and HandleModifiedItemClick(link) then
@@ -571,6 +563,36 @@ local function HandleNativeRecipeShortcut(recipe)
 	if tracked ~= nil then
 		C_TradeSkillUI.SetRecipeTracked(id, not tracked, false)
 	end
+end
+
+---@param page SkillUpCraftingPage
+---@param recipe TradeSkillRecipeInfo
+local function OpenPreview(page, recipe)
+	if not preview then
+		preview = CreatePreview(page)
+	end
+	local wasOpen = selected ~= nil
+	selected = recipe
+	local function UpdateSelection(visibleRow, visibleNode)
+		local visibleData = visibleNode and visibleNode:GetData()
+		UpdateRowSelection(visibleRow, visibleData and visibleData.recipeInfo)
+	end
+	page.RecipeList.ScrollBox:ForEachFrame(UpdateSelection)
+	preview:Show()
+	Refresh()
+	preview.Scroll:SetVerticalScroll(0)
+	if not wasOpen then
+		ns.Changed("preview")
+	end
+end
+
+---@param page SkillUpCraftingPage
+---@param recipeID integer
+---@param name string
+function ns.ShowUnlearnedRecipePreview(page, recipeID, name)
+	---@diagnostic disable-next-line: missing-fields
+	local recipe = C_TradeSkillUI.GetRecipeInfo(recipeID) or { recipeID = recipeID, name = name, learned = false }
+	OpenPreview(page, recipe)
 end
 
 ---@param page SkillUpCraftingPage
@@ -590,22 +612,7 @@ function ns.AttachRecipePreview(page)
 		if ns.Usable(GameTooltip) and GameTooltip:IsOwned(row) then
 			GameTooltip:Hide()
 		end
-		if not preview then
-			preview = CreatePreview(page)
-		end
-		local wasOpen = selected ~= nil
-		selected = recipe
-		local function UpdateSelection(visibleRow, visibleNode)
-			local visibleData = visibleNode and visibleNode:GetData()
-			UpdateRowSelection(visibleRow, visibleData and visibleData.recipeInfo)
-		end
-		page.RecipeList.ScrollBox:ForEachFrame(UpdateSelection)
-		preview:Show()
-		Refresh()
-		preview.Scroll:SetVerticalScroll(0)
-		if not wasOpen then
-			ns.Changed("preview")
-		end
+		OpenPreview(page, recipe)
 	end
 
 	-- An addon-owned click target sits on unlearned rows. Native scroll rows are pooled, so bind the
@@ -637,7 +644,11 @@ function ns.AttachRecipePreview(page)
 				button.Selection:Hide()
 			end
 			button:SetScript("OnEnter", OnRowEnter)
-			button:SetScript("OnLeave", GameTooltip_Hide)
+			button:SetScript("OnLeave", function(self)
+				if GameTooltip:IsOwned(self:GetParent()) then
+					GameTooltip:Hide()
+				end
+			end)
 			button:SetScript("OnClick", OnRowClick)
 			clicks[row] = button
 		end

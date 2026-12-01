@@ -75,7 +75,6 @@ L["Buy reagents at the auction house"] = "Купить реагенты на а�
 L["Buy these items on the Merchant tab."] =
 	"Купите эти предметы на вкладке «Торговец»." -- mt
 L["Can learn it"] = "Можно изучить"
-L["Cheapest skill-up"] = "Самый дешевый рост навыка"
 L["Chest"] = "Грудь"
 L["Click for a waypoint to %s."] = "Щелкните, чтобы поставить точку маршрута: %s."
 L["Click for a waypoint."] = "Щелкните, чтобы поставить точку маршрута."
@@ -147,7 +146,6 @@ L["Needs %s %d"] = "Требуется %s %d"
 L["Needs %s, sells back %s"] = "Нужно %s, вернёт %s"
 L["Needs %s, sells back %s (incomplete)"] = "Нужно %s, вернёт %s (неполно)"
 L["Net per craft"] = "Итого за создание"
-L["Newest recipes first"] = "Сначала новые рецепты"
 L["Next to the recipe"] = "Рядом с рецептом"
 L["No crafted gear for your level and class yet."] =
 	"Пока нет созданного снаряжения для вашего уровня и класса."
@@ -240,7 +238,6 @@ L["Show the levelling route tab"] = "Вкладка маршрута прока�
 L["Show tracked professions"] = "Показывать отслеживаемые профессии"
 L["Skill  %d/%d     Target"] = "Навык  %d/%d     Цель"
 L["Skill points a craft"] = "Очков навыка за создание"
-L["Skill range start"] = "Начало диапазона"
 L["Skill range starts at %d"] = "Диапазон начинается с %d"
 L["Skill-up chance"] = "Шанс повышения навыка"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
@@ -250,8 +247,6 @@ L["SkillUp report"] = "Отчет SkillUp"
 L["Skipped (%d)"] = "Пропущено (%d)"
 L["Skipped (%d):"] = "Пропущено (%d):"
 L["Sold by"] = "Продает"
-L["Sort by"] = "Сортировка"
-L["Sort recipes"] = "Сортировка рецептов"
 L["Source"] = "Источник"
 L["Source unknown"] = "Источник неизвестен"
 L["Stop tracking"] = "Не отслеживать"
@@ -267,7 +262,6 @@ L["The route asks for %d to reach %d in 9 runs of 10; a worse run needs more."] 
 L["The source of this recipe isn't known."] = "Источник этого рецепта неизвестен."
 L["To buy"] = "К покупке"
 L["Tool"] = "Инструмент"
-L["Tooltips and sorting"] = "Подсказки и сортировка"
 L["Track"] = "Отслеживать"
 L["Tracker scale"] = "Размер панели отслеживания"
 L["Train %s"] = "Изучить %s"
@@ -426,9 +420,6 @@ L["The newest pin takes priority where skill ranges overlap."] =
 	"При пересечении диапазонов приоритет у рецепта, закреплённого последним." -- mt
 L["Pinned (%d)"] = "Закреплено (%d)" -- mt
 L["crafted"] = "создано" -- mt
-L["List unlearned recipes"] = "Показывать неизученные рецепты"
-L["Adds the recipes of the open profession you have not learned under an Unlearned divider, greyed and marked with a trainer or recipe item and the skill it asks. Click a row to preview the recipe."] =
-	"Добавляет неизученные рецепты открытой профессии под разделителем «Не изучено», серым и с пометкой учителя или рецепта и требуемого навыка. Нажмите на строку, чтобы открыть предварительный просмотр рецепта."
 L["Not learned · %s"] = "Не изучено • %s"
 L["Trainer"] = "Учитель"
 L["Recipe item"] = "Рецепт"
@@ -454,10 +445,6 @@ L["A reagent you gather, loot or already own costs what selling it would bring -
 	"Реагент, который вы собираете, добываете с существ или уже имеете, стоит столько, сколько принесла бы его продажа, — цена на аукционе за вычетом 5% комиссии или цена продажи торговцу, если она выше, — а не считается бесплатным. Без рыночной цены он остаётся неоценённым, а не становится бесплатным. Для цен аукциона нужен Auctionator, TradeSkillMaster, AHDB, Naowh Forever или Forever Ledger."
 
 -- Shared debug log (ForeverCore's Core/Log.lua).
-L["Only buffs for your level"] =
-	"Только положительные эффекты для вашего уровня"
-L["Lists only the recipes whose product is a buff you can use at your level: elixirs, flasks, Well Fed food, protection potions, stones, oils and armour kits. Highest required level first. Learned recipes come first, then unlearned ones when those are listed."] =
-	"Показывает только рецепты, чей предмет дает положительный эффект, доступный вам на вашем уровне: эликсиры, флаконы, еда «Сытость», защитные зелья, точильные камни, масла и наборы для доспехов. Сначала с самым высоким требуемым уровнем. Сначала изученные рецепты, затем неизученные, если они показаны."
 L["%s: %s"] = "%s: %s" -- mt
 L["%s drops in %s"] = "%s выпадает в %s" -- mt
 L["Made by %s %d"] = "Изготовлено: %s %d" -- mt
@@ -543,9 +530,6 @@ L["Auctionator"] = "Auctionator"
 L["Skill %d to %d, %s"] = "Навык с %d до %d, %s" -- mt
 L["Skill %d to %d, %s, at %s"] = "Навык с %d до %d, %s, у: %s" -- mt
 L["%s, uses materials you have"] = "%s, использует материалы, которые у вас есть" -- mt
-L["Unlearned recipe order"] = "Порядок неизученных рецептов" -- mt
-L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."] =
-	"Порядок рецептов, которые вы ещё не изучили. Изученные рецепты сохраняют выбранный порядок." -- mt
 L["TSM regional sales per day"] = "Продажи в регионе за день по данным TSM" -- mt
 L["Average sold per auction house in your region, reported by TSM."] =
 	"Среднее количество продаж на один аукционный дом в вашем регионе по данным TSM." -- mt
@@ -569,8 +553,6 @@ L["Include Working Overtime estimate"] = "Учитывать оценку Workin
 L["No trainer of your faction teaches this recipe."] =
 	"Ни один учитель вашей фракции не обучает этому рецепту." -- mt
 L["%s (level %d)"] = "%s (уровень %d)" -- mt
-
-L["Highest craft profit"] = "Наибольшая прибыль за изготовление" -- mt
 
 L["AHDB"] = "AHDB" -- mt
 
@@ -600,9 +582,6 @@ L["Run a full scan in Forever Ledger, or visit a vendor, to price reagents."] =
 
 L["Choose Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger. The chosen price wins; the others fill gaps. Tooltips show the observation's age when known."] =
 	"Выберите Auctionator, TradeSkillMaster, AHDB, Naowh Forever или Forever Ledger. Выбранная цена в приоритете, остальные восполняют пробелы. В подсказках указано, насколько свежа цена, если это известно."
-
-L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."] =
-	"Сортирует рецепты в одном списке: сначала изученные, затем неизученные. Сортировка по прибыли включает серые рецепты. По умолчанию восстанавливает категории." -- mt
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"У этих реагентов нет цены у торговца. Для цен аукциона нужен Auctionator, TradeSkillMaster, AHDB, Naowh Forever или Forever Ledger."

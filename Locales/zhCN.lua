@@ -72,7 +72,6 @@ L["Buy reagents"] = "购买材料"
 L["Buy reagents at the auction house"] = "在拍卖行购买材料"
 L["Buy these items on the Merchant tab."] = "在“商人”标签页购买这些物品。" -- mt
 L["Can learn it"] = "可以学习"
-L["Cheapest skill-up"] = "最便宜的技能提升"
 L["Chest"] = "胸部"
 L["Click for a waypoint to %s."] = "点击设置前往%s的路径点。"
 L["Click for a waypoint."] = "点击设置路径点。"
@@ -140,7 +139,6 @@ L["Needs %s %d"] = "需要%s %d"
 L["Needs %s, sells back %s"] = "需要 %s，卖出返还 %s"
 L["Needs %s, sells back %s (incomplete)"] = "需要 %s，卖出返还 %s（不完整）"
 L["Net per craft"] = "每次制造净成本"
-L["Newest recipes first"] = "最新配方优先"
 L["Next to the recipe"] = "配方旁边"
 L["No crafted gear for your level and class yet."] = "暂无适合你等级和职业的制造装备。"
 L["No crafted gear you can make yet. Tick the box above to see gear you cannot make."] =
@@ -223,7 +221,6 @@ L["Show the levelling route tab"] = "显示升级路线标签页"
 L["Show tracked professions"] = "显示追踪的专业"
 L["Skill  %d/%d     Target"] = "技能  %d/%d     目标"
 L["Skill points a craft"] = "每次制造技能点"
-L["Skill range start"] = "区间起点"
 L["Skill range starts at %d"] = "区间起点为%d"
 L["Skill-up chance"] = "技能提升几率"
 L["Skill-up chance and cost per skill-up at the right of each recipe."] =
@@ -233,8 +230,6 @@ L["SkillUp report"] = "SkillUp报告"
 L["Skipped (%d)"] = "已跳过（%d）"
 L["Skipped (%d):"] = "已跳过（%d）："
 L["Sold by"] = "出售者"
-L["Sort by"] = "排序"
-L["Sort recipes"] = "配方排序"
 L["Source"] = "来源"
 L["Source unknown"] = "来源未知"
 L["Stop tracking"] = "取消追踪"
@@ -248,7 +243,6 @@ L["The route asks for %d to reach %d in 9 runs of 10; a worse run needs more."] 
 L["The source of this recipe isn't known."] = "此配方的来源未知。"
 L["To buy"] = "待购买"
 L["Tool"] = "工具"
-L["Tooltips and sorting"] = "鼠标提示和排序"
 L["Track"] = "追踪"
 L["Tracker scale"] = "追踪栏大小"
 L["Train %s"] = "学习%s"
@@ -396,9 +390,6 @@ L["The newest pin takes priority where skill ranges overlap."] =
 	"技能范围重叠时，最近固定的配方优先。" -- mt
 L["Pinned (%d)"] = "已固定（%d）" -- mt
 L["crafted"] = "制作" -- mt
-L["List unlearned recipes"] = "列出未学习的配方"
-L["Adds the recipes of the open profession you have not learned under an Unlearned divider, greyed and marked with a trainer or recipe item and the skill it asks. Click a row to preview the recipe."] =
-	"在“未学习”分隔线下列出当前专业中你尚未学习的配方，以灰色显示，并标明训练师或配方以及所需技能。点击条目可预览配方。"
 L["Not learned · %s"] = "未学习 · %s"
 L["Trainer"] = "训练师"
 L["Recipe item"] = "配方"
@@ -421,9 +412,6 @@ L["A reagent you gather, loot or already own costs what selling it would bring -
 	"A reagent you gather, loot or already own costs what selling it would bring - its auction price after the 5% cut, or its vendor sell price if that is more - instead of counting as free. With no market price it stays unpriced rather than free. Auction prices need Auctionator/TradeSkillMaster / AHDB / Naowh Forever / Forever Ledger." -- mt
 
 -- Shared debug log (ForeverCore's Core/Log.lua).
-L["Only buffs for your level"] = "仅显示适合你等级的增益"
-L["Lists only the recipes whose product is a buff you can use at your level: elixirs, flasks, Well Fed food, protection potions, stones, oils and armour kits. Highest required level first. Learned recipes come first, then unlearned ones when those are listed."] =
-	"仅列出产物是你在当前等级可使用的增益的配方：药剂、合剂、饱食食物、防护药水、磨刀石、油和护甲套装。所需等级最高的排在最前。已学习的配方排在前，未学习的配方在列出时排在后面。"
 L["%s: %s"] = "%s：%s" -- mt
 L["%s drops in %s"] = "%s 在 %s 掉落" -- mt
 L["Made by %s %d"] = "%s %d 制作" -- mt
@@ -503,9 +491,6 @@ L["Auctionator"] = "Auctionator"
 L["Skill %d to %d, %s"] = "技能%d至%d，%s" -- mt
 L["Skill %d to %d, %s, at %s"] = "技能%d至%d，%s，地点：%s" -- mt
 L["%s, uses materials you have"] = "%s，使用你已有的材料" -- mt
-L["Unlearned recipe order"] = "未学配方排序" -- mt
-L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."] =
-	"尚未学会的配方的排序方式。已学配方保留所选的排序方式。" -- mt
 L["TSM regional sales per day"] = "TSM地区每日销量" -- mt
 L["Average sold per auction house in your region, reported by TSM."] =
 	"TSM报告的所在地区每个拍卖行的平均销量。" -- mt
@@ -527,8 +512,6 @@ L["Include Working Overtime estimate"] = "计入Working Overtime估算" -- mt
 
 L["No trainer of your faction teaches this recipe."] = "你的阵营没有训练师教授这个配方。" -- mt
 L["%s (level %d)"] = "%s（等级 %d）" -- mt
-
-L["Highest craft profit"] = "单次制造利润最高" -- mt
 
 L["AHDB"] = "AHDB" -- mt
 
@@ -557,9 +540,6 @@ L["Run a full scan in Forever Ledger, or visit a vendor, to price reagents."] =
 
 L["Choose Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger. The chosen price wins; the others fill gaps. Tooltips show the observation's age when known."] =
 	"选择Auctionator、TradeSkillMaster、AHDB、Naowh Forever或Forever Ledger。优先采用所选来源的价格，其他来源补充缺失价格。已知记录时间时，鼠标提示会显示其距今时间。" -- mt
-
-L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."] =
-	"将配方排在同一列表中，已学会的在前，未学会的在后。单次制造利润排序包含灰色配方。默认恢复分类。" -- mt
 
 L["These reagents have no vendor price. Auction prices need Auctionator, TradeSkillMaster, AHDB, Naowh Forever or Forever Ledger."] =
 	"这些材料没有商人价格。拍卖价需要Auctionator/TradeSkillMaster, AHDB, Naowh Forever, Forever Ledger。" -- mt

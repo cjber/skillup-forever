@@ -130,6 +130,8 @@ scenario("the state guard catches overwritten slots and their secure readers", {
 		[[
 		rawset(UIParent, "GuardRaw", true)
 		GameTooltip.GuardField = true
+		EventRegistry.executingEvents.GuardForeignEvent = true
+		ItemButtonUtil.TriggerEvent("ItemContextChanged")
 		_G.GuardGlobal = true
 	]]
 	))
@@ -146,7 +148,13 @@ scenario("the state guard catches overwritten slots and their secure readers", {
 	local _, reads, violations = guard.stop()
 	assert(#reads == 2, table.concat(reads, "\n"))
 	local report = table.concat(violations, "\n")
-	for _, key in ipairs({ "GuardRaw", "GuardField", "GuardGlobal" }) do
+	for _, key in ipairs({
+		"GuardRaw",
+		"GuardField",
+		"GuardGlobal",
+		"GuardForeignEvent",
+		"ItemButtonUtilRegistry.executingEvents",
+	}) do
 		assert(report:find(key, 1, true), "the guard missed " .. key)
 	end
 	assert(sim.G.UIParent.GuardRaw == nil, "the secure clear did not erase the observed write")

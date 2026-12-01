@@ -544,7 +544,6 @@ function CreateSettingsButtonInitializer(name, buttonText, onClick, tooltip, add
 
 ---@class TradeSkillRecipeInfo
 ---@field favoritesInstance? boolean
----@field skillUpUnlearned? SkillUpUnlearnedRecipe
 
 -- TooltipData's ID is supplied for item/spell tooltips in Forever, but is absent
 -- from Ketho's hand-written TooltipData structure at the pinned revision.

@@ -66,7 +66,10 @@ local GameTooltip = {
 }
 
 local view, provider
-local function CreateFrame(_, _, _, template)
+local function CreateFrame(kind, _, _, template)
+	if kind == "GameTooltip" then
+		return GameTooltip
+	end
 	local frame = Region()
 	if template == "WowScrollBoxList" then
 		frame.SetDataProvider = function(_, list)
@@ -97,7 +100,6 @@ local env = setmetatable({
 			os.exit(1)
 		end
 	end,
-	GameTooltip = GameTooltip,
 	CreateFrame = CreateFrame,
 	CreateScrollBoxListLinearView = CreateView,
 	CreateDataProvider = function(elements)

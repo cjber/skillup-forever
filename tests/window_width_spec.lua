@@ -68,7 +68,7 @@ local stale, events = {}, {}
 
 local ns = {
 	L = {},
-	db = { wideRecipeList = true, showRowText = false, showUnlearned = false, sortMode = "blizzard" },
+	db = { wideRecipeList = true, showRowText = false, sortMode = "blizzard" },
 	Readable = function(value)
 		return value
 	end,
@@ -114,9 +114,6 @@ local ns = {
 	end,
 	Print = function(message)
 		error(message)
-	end,
-	SetSortMode = function()
-		error("unexpected sort failure")
 	end,
 }
 ns.Pages = {

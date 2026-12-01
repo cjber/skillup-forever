@@ -1,11 +1,8 @@
 -- luacheck: read globals scenario ADDON Sim
--- #845 / #350: after a click on a SkillUp-sorted row, the client's own Create still crafts and a bag item is still
--- usable. The sorted list sits in the client's own view, so its selection reads SkillUp's node data; neither the
--- craft nor the item use may be refused for it. The sim refuses UseContainerItem from tainted code; it does not
--- yet refuse CraftRecipe (forever-core#831), so the craft half checks the client's own Create path runs.
+-- #350, #1062, #972: clicking a native recipe row with SkillUp active preserves crafting and bag item use.
 local ForeverCore = dofile("tests/forever_core.lua")
 
-scenario("after a sorted-row click, Create crafts and a bag item is usable", {
+scenario("after a recipe-row click, Create crafts and a bag item is usable", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local G = sim.G
@@ -42,11 +39,11 @@ scenario("after a sorted-row click, Create crafts and a bag item is usable", {
 			recipes = recipes,
 		},
 	}
-	sim:login({ savedVariables = { SkillUpForeverDB = { sortMode = "skill" } } })
+	sim:login()
 	sim:event("ADDON_LOADED", "Blizzard_TokenUI")
 
 	-- The shared sim refuses CraftRecipe from tainted code at any time (cjber/skillup-forever#313). On this path the
-	-- live client crafts: after a click on a SkillUp-sorted row, whose selection reads SkillUp's node data, a hardware
+	-- live client crafts: after a click on a native recipe row, whose selection reads SkillUp's node data, a hardware
 	-- Create crafted Light Armor Kit and Basic Campfire Kit with no blocked action (in-game checks on #845). The
 	-- override follows that evidence until the shared rule is narrowed (cjber/forever-core#859).
 	sim.restrictionOverrides["C_TradeSkillUI.CraftRecipe"] = nil
@@ -80,7 +77,7 @@ scenario("after a sorted-row click, Create crafts and a bag item is usable", {
 	sim:click(target.frame, "LeftButton")
 	sim:advance(0.3)
 	local now = page.SchematicForm:GetRecipeInfo()
-	assert(now and now.recipeID == target.recipeInfo.recipeID, "the sorted click selects the recipe")
+	assert(now and now.recipeID == target.recipeInfo.recipeID, "the native click selects the recipe")
 	sim:click(page.CreateButton, "LeftButton")
 	sim:advance(0.3)
 	assert(#crafted == 1 and crafted[1] == target.recipeInfo.recipeID, "the client's Create crafts the recipe")

@@ -1,12 +1,13 @@
--- luacheck: read globals scenario ADDON
+-- luacheck: read globals scenario ADDON Sim
 -- #683: clicking a route step selected its recipe behind SkillUp's own page. The client's crafting page is only
 -- alpha-hidden while the side tab is SkillUp's, so showing it raises no OnShow and the hand-back never runs. The
 -- click now gives the window back to the client first, then finds the recipe in the client's own list.
 -- #840: ns.ShowRecipe is every SkillUp way to a recipe (Route, Gear, the shopping list, the tracker menu). It never
 -- calls OpenRecipe, which closes an open window on this client, and the player's own row click selects.
+-- #1062 / #972: after the route click, the native bag buttons must still reach protected item use.
 local ForeverCore = dofile("tests/forever_core.lua")
 
-scenario("A route step hands the Professions window back to the client's crafting page", {
+scenario("A route step returns to the crafting page and leaves bag item use secure", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	sim.world.professions = {
@@ -22,15 +23,15 @@ scenario("A route step hands the Professions window back to the client's craftin
 			},
 		},
 	}
-	sim:login()
+	sim:loadBlizzard("Blizzard_TokenUI:Camelot/Blizzard_TokenUI")
+	sim:loadBlizzard("Blizzard_UIPanels_Game:BankFrame|TradeFrame")
+	sim:loadBlizzard("Blizzard_MailFrame")
 	local G = sim.G
-	local ns
-	for _, entry in ipairs(sim.loader.addons) do
-		if entry.name == ADDON then
-			ns = entry.ns
-		end
-	end
-	assert(ns, "the full addon namespace loaded")
+	G.SetCVar("combinedBags", "1")
+	sim:login({
+		savedVariables = { SkillUpForeverDB = { pinnedRecipes = { ["Syrberus Ironhide-6941"] = { [3115] = 1 } } } },
+	})
+	sim:event("ADDON_LOADED", "Blizzard_TokenUI")
 
 	local frame = sim:openProfessions(164)
 	assert(frame and frame:IsShown(), "the client's Professions window is open")
@@ -54,9 +55,14 @@ scenario("A route step hands the Professions window back to the client's craftin
 	end
 	assert(routePage and routePage:IsShown(), "the route page covers the crafting page")
 
-	-- The route step's click path, with the recipe the client knows.
-	local info = G.C_TradeSkillUI.GetRecipeInfo(3115)
-	assert(info and info.learned, "the route's recipe is one the client knows")
+	local targetRouteRow
+	routePage.RouteList.scrollBox:ForEachFrame(function(row)
+		if row.Text and row.Text:GetText() == "Pinned: Rough Weightstone" and row.click then
+			targetRouteRow = row
+		end
+	end)
+	assert(targetRouteRow, "the route has a clickable Rough Weightstone step")
+
 	local opened = {}
 	-- The Forever client's answer to OpenRecipe in an open window, recorded in game (#840).
 	sim.impl["C_TradeSkillUI.OpenRecipe"] = function(recipeID)
@@ -64,10 +70,34 @@ scenario("A route step hands the Professions window back to the client's craftin
 		sim:closeProfessions()
 		sim.events.fire("OPEN_RECIPE_RESPONSE", recipeID, 164, 164)
 	end
-	sim:input(function()
-		ns.ShowRecipe(3115, true)
-	end)
+	sim:hover(targetRouteRow)
+	sim:click(targetRouteRow, "LeftButton")
 	sim:tick(0.5)
+
+	local uses = {}
+	sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
+		assert(bag == 0 and sim.taint.current == nil, "backpack item use runs securely")
+		uses[#uses + 1] = slot
+	end
+	sim:putInBag(0, 1, 20752) -- Formula: Minor Mana Oil
+	sim:putInBag(0, 2, 2459) -- Swiftness Potion
+	sim:input(G.OpenAllBags)
+	sim:advance(0.1)
+	local buttons = {}
+	for _, button in G.ContainerFrameCombinedBags:EnumerateValidItems() do
+		if button:GetBagID() == 0 then
+			buttons[button:GetID()] = button
+		end
+	end
+	for slot, itemID in ipairs({ 20752, 2459 }) do
+		local button = assert(buttons[slot], "the combined frame has backpack slot " .. slot)
+		assert(G.C_Container.GetContainerItemID(0, slot) == itemID, "the backpack contains the expected item")
+		sim:hover(button)
+		sim:click(button, "RightButton")
+	end
+	sim:leave()
+	assert(#sim.errors == 0, Sim.describe(sim.errors))
+	assert(table.concat(uses, ",") == "1,2", "right-click used the formula and potion")
 
 	assert(#opened == 0, "the client is never asked to open the recipe")
 	assert(frame:IsShown(), "the Professions window stays open")

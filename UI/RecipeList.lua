@@ -443,18 +443,20 @@ end
 -- Over the client's rows and scroll bar, under its search box and filter. Its background is the client's own list
 -- art at the list's full size, clipped to the overlay, so it lines up with what it covers. Built the first time it
 -- is wanted.
+---@return Frame
 local function CreateOverlay()
-	overlay = CreateFrame("Frame", nil, recipeList)
-	overlay:SetPoint("TOPLEFT", recipeList.ScrollBox, "TOPLEFT", -4, 0)
-	overlay:SetPoint("BOTTOMRIGHT", recipeList, "BOTTOMRIGHT", -6, 4)
+	local frame = CreateFrame("Frame", nil, recipeList)
+	frame:SetPoint("TOPLEFT", recipeList.ScrollBox, "TOPLEFT", -4, 0)
+	frame:SetPoint("BOTTOMRIGHT", recipeList, "BOTTOMRIGHT", -6, 4)
 	-- Over the client's scroll box, its scroll target, rows and their children, each a level above the last.
-	overlay:SetFrameLevel(recipeList:GetFrameLevel() + 10)
-	overlay:SetClipsChildren(true)
-	overlay:EnableMouse(true)
-	local background = overlay:CreateTexture(nil, "BACKGROUND")
+	frame:SetFrameLevel(recipeList:GetFrameLevel() + 10)
+	frame:SetClipsChildren(true)
+	frame:EnableMouse(true)
+	local background = frame:CreateTexture(nil, "BACKGROUND")
 	background:SetAtlas("Professions-background-summarylist") -- art-ok: the list's own art at the list's own size
 	background:SetAllPoints(recipeList)
-	overlayList = ns.CreateList(overlay)
+	overlayList = ns.CreateList(frame)
+	return frame
 end
 
 ---@param err unknown
@@ -480,9 +482,8 @@ local function Sync()
 		findName, findRecipe, priorSearch, readProvider, dirty, built = nil, nil, nil, nil, true, false
 		return
 	end
-	if not overlay then
-		CreateOverlay()
-	end
+	local frame = overlay or CreateOverlay()
+	overlay = frame
 	local search = recipeList.SearchBox:GetText()
 	if findName and search ~= findName then
 		findName, findRecipe, priorSearch = nil, nil, nil
@@ -497,7 +498,7 @@ local function Sync()
 	end
 	-- Step aside while the client's search has found the recipe and the player has still to select it.
 	if findRecipe then
-		overlay:Hide()
+		frame:Hide()
 		return
 	end
 	local provider = recipeList.ScrollBox:GetDataProvider()
@@ -520,7 +521,7 @@ local function Sync()
 			ReportBuildFailure(err)
 		end
 	end
-	overlay:SetShown(built)
+	frame:SetShown(built)
 end
 
 -- ns.ShowRecipe typed this recipe's name into the client's search box to find its row.

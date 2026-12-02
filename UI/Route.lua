@@ -1575,7 +1575,8 @@ end
 -- own search back once it is selected.
 ---@param text string
 function ns.SetRecipeSearch(text)
-	ProfessionsFrame.CraftingPage.RecipeList.SearchBox:SetText(text)
+	local craftingPage = ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]]
+	craftingPage.RecipeList.SearchBox:SetText(text)
 end
 
 -- The route can show any of the player's professions inside an open Professions window.

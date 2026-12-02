@@ -21,8 +21,8 @@
     },
     {
       "source": "UI/Route.lua",
-      "sha256": "71eb9a91123b15654fc53e194936b5609f9aea6d4101b2a7d2fd6fe124cfb22f",
-      "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change. Reviewed #1061: the route menu adds a Preview recipe button through the existing menu, and ShowRecipe opens the unlearned preview for a recipe not learned. No widget, FontObject or phrase binding changes.",
+      "sha256": "6ca620f05bdf9c63dac19ebcfb31488c1f7e67276ac5b3dd329b908e47e30438",
+      "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change. Reviewed #1061: the route menu adds a Preview recipe button through the existing menu, and ShowRecipe opens the unlearned preview for a recipe not learned. No widget, FontObject or phrase binding changes. Reviewed #561: the shared stale price check leaves the existing message widget and font unchanged.",
       "bindings": [
         {
           "font": "GameFontNormal",
@@ -559,8 +559,8 @@
     },
     {
       "source": "UI/AuctionSearch.lua",
-      "sha256": "6187a61de1a4879c3a466f3e65ce2b1bdaffb9fde4f356256f02f433ba1d0d62",
-      "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler.",
+      "sha256": "e89e9e34aa2d068017adeb459f09286888b3e900cb034f947c1598177d1229e1",
+      "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler. Reviewed #561: the Price route button uses the same SharedButtonSmallTemplate with all three inherited font states bound.",
       "bindings": [
         {
           "font": "GameFontNormal",
@@ -586,6 +586,21 @@
           "font": "GameFontDisable",
           "widget": "bar.Search",
           "phrase": "Search"
+        },
+        {
+          "font": "GameFontNormal",
+          "widget": "bar.PriceRoute",
+          "phrase": "Price route"
+        },
+        {
+          "font": "GameFontHighlight",
+          "widget": "bar.PriceRoute",
+          "phrase": "Price route"
+        },
+        {
+          "font": "GameFontDisable",
+          "widget": "bar.PriceRoute",
+          "phrase": "Price route"
         }
       ]
     },
@@ -718,8 +733,8 @@
     },
     {
       "source": "UI/Shopping.lua",
-      "sha256": "869f0185de7fd7b9d688de5d246e68fa2c00b35e4b393edb3487aade1edd0eb7",
-      "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template.",
+      "sha256": "d628ed2172770aa9e8ab3341790f1e998ecaef1d3eeff0ddcf557053db088027",
+      "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template. Reviewed #561: temporary list ownership has no text widget bindings.",
       "bindings": [
         {
           "font": "GameFontHighlight",

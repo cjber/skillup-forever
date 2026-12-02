@@ -318,18 +318,18 @@ local function OnPriceRoute()
 end
 
 local function ShowPriceRouteTooltip(button)
-	GameTooltip:SetOwner(button, "ANCHOR_TOP")
-	GameTooltip_SetTitle(GameTooltip, L["Price route"])
+	local tooltip = ns.OwnTooltip(button, "ANCHOR_TOP")
+	GameTooltip_SetTitle(tooltip, L["Price route"])
 	GameTooltip_AddNormalLine(
-		GameTooltip,
+		tooltip,
 		L["Search for missing or old reagent prices using a temporary Auctionator shopping list."]
 	)
 	if not RoutePriceAPI() then
-		GameTooltip_AddNormalLine(GameTooltip, L["Price route requires Auctionator."])
+		GameTooltip_AddNormalLine(tooltip, L["Price route requires Auctionator."])
 	elseif AuctionatorBusy() then
-		GameTooltip_AddNormalLine(GameTooltip, L["Wait for Auctionator to finish searching."])
+		GameTooltip_AddNormalLine(tooltip, L["Wait for Auctionator to finish searching."])
 	end
-	GameTooltip:Show()
+	tooltip:Show()
 end
 
 -- The count typed into the bar, at least one.
@@ -465,7 +465,7 @@ function ns.AttachAuctionSearch()
 	bar.PriceRoute:SetMotionScriptsWhileDisabled(true)
 	bar.PriceRoute:SetScript("OnClick", OnPriceRoute)
 	bar.PriceRoute:SetScript("OnEnter", ShowPriceRouteTooltip)
-	bar.PriceRoute:SetScript("OnLeave", GameTooltip_Hide)
+	bar.PriceRoute:SetScript("OnLeave", ns.HideOwnedTooltip)
 	-- The row's own width, so a longer translated label grows it leftwards instead of over Create All.
 	bar:SetWidth(
 		bar.Label:GetStringWidth()

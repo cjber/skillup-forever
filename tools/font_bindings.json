@@ -559,8 +559,8 @@
     },
     {
       "source": "UI/AuctionSearch.lua",
-      "sha256": "e89e9e34aa2d068017adeb459f09286888b3e900cb034f947c1598177d1229e1",
-      "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler. Reviewed #561: the Price route button uses the same SharedButtonSmallTemplate with all three inherited font states bound.",
+      "sha256": "e7f27901e3075b38046e1be1268609014f46cd9ee03edf71631fb96ad7a6eaba",
+      "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler. Reviewed #561: the Price route button uses the same SharedButtonSmallTemplate with all three inherited font states bound. Its tooltip draws on SkillUp's own tooltip like Search; tooltip fonts stay excluded by policy.",
       "bindings": [
         {
           "font": "GameFontNormal",

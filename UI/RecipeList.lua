@@ -177,8 +177,8 @@ local function OverlayWanted()
 	if not (db.sortMode ~= "blizzard" or db.buffsOnly or db.showUnlearned) then
 		return false
 	end
-	-- A linked or guild window lists someone else's recipes; the gamepad interface navigates the client's rows.
-	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
+	-- A linked or guild window lists someone else's recipes.
+	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild())
 end
 
 -- The client's recipe search is a case-insensitive name filter it applies to its own rows. A bundled recipe the

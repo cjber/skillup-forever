@@ -1,8 +1,18 @@
 -- luacheck: read globals scenario ADDON
 local ForeverCore = dofile("tests/forever_core.lua")
 
-for _, input in ipairs({ "mouse", "gamepad", "switch to gamepad" }) do
-	scenario(input .. " closes the native recipe list", { addons = ForeverCore.addons() }, function(sim)
+-- Each input closes the window with the client's own order, then with SkillUp's sorted list over it (#1083).
+for _, case in ipairs({
+	{ input = "mouse" },
+	{ input = "gamepad" },
+	{ input = "switch to gamepad" },
+	{ input = "mouse", sorted = true },
+	{ input = "gamepad", sorted = true },
+	{ input = "switch to gamepad", sorted = true },
+}) do
+	local input = case.input
+	local name = input .. " closes the " .. (case.sorted and "sorted" or "native") .. " recipe list"
+	scenario(name, { addons = ForeverCore.addons() }, function(sim)
 		sim.world.professions = {
 			{
 				skillLineID = 185,
@@ -17,7 +27,20 @@ for _, input in ipairs({ "mouse", "gamepad", "switch to gamepad" }) do
 			},
 		}
 		sim:setGamepad(input == "gamepad")
-		sim:login()
+		if case.sorted then
+			-- The client names every spell; the simulator names only the recipes above.
+			local spellName = sim.impl["C_Spell.GetSpellName"]
+			sim.impl["C_Spell.GetSpellName"] = function(spellID)
+				return spellName(spellID) or ("Recipe " .. spellID)
+			end
+		end
+		sim:login(
+			case.sorted and { savedVariables = { SkillUpForeverDB = { sortMode = "chance", showUnlearned = true } } }
+				or nil
+		)
+		if case.sorted then
+			sim:event("ADDON_LOADED", "Blizzard_TokenUI")
+		end
 		sim:openProfessions(185)
 		sim:advance(0.2)
 		if input == "switch to gamepad" then
@@ -33,7 +56,26 @@ for _, input in ipairs({ "mouse", "gamepad", "switch to gamepad" }) do
 			end
 		end
 		assert(learned and unlearned, "both recipes remain visible")
-		if input ~= "mouse" then
+		if case.sorted then
+			-- The press lands on SkillUp's line for the learned recipe, which finds it through the client's search.
+			local line
+			local function Walk(frame)
+				for _, child in ipairs({ frame:GetChildren() }) do
+					if
+						child.click
+						and child.Text
+						and child:IsVisible()
+						and (child.Text:GetText() or ""):find("Charred Wolf Meat", 1, true) == 1
+					then
+						line = child
+					end
+					Walk(child)
+				end
+			end
+			Walk(sim.G.ProfessionsFrame.CraftingPage.RecipeList)
+			sim:click(assert(line, "SkillUp's list covers the client's rows"))
+			sim:advance(0.1)
+		elseif input ~= "mouse" then
 			sim:click(learned)
 			sim:advance(0.1)
 		end

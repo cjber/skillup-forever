@@ -932,6 +932,12 @@ local function FirstRecipeID(recipeInfo)
 	return recipeInfo and recipeInfo.recipeID
 end
 
+-- The first recipe of the chain the crafting page shows: the client's list rows are first ranks.
+---@return integer?
+function ns.ShownRecipeID()
+	return FirstRecipeID(ShownRecipe())
+end
+
 -- Whether the crafting page shows the route's recipe, rank chains included. The player selects it: a click on
 -- the recipe's name finds it in the client's list (ns.ShowRecipe), and nothing here selects for them.
 ---@param recipeID integer
@@ -1560,6 +1566,7 @@ function ns.ShowRecipe(recipeID, anyProfession)
 	if shown and FirstRecipeID(shown) == FirstRecipeID(info) then
 		return
 	end
+	ns.FindingRecipe(info.name, FirstRecipeID(info))
 	craftingPage.RecipeList.SearchBox:SetText(info.name)
 end
 

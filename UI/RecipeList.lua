@@ -159,6 +159,8 @@ local overlayList
 ---@type SkillUpTreeProvider?
 local readProvider
 local dirty = true
+-- Whether the last build succeeded: a failed one leaves the client's own list uncovered until a change builds again.
+local built = false
 -- The recipe name ns.ShowRecipe typed into the client's search box, and the recipe it is finding. The client
 -- keeps its old selection when a search hides it, so the player selects the one row the search leaves: the
 -- overlay steps aside until they have, and keeps the list it drew before the search narrowed the client's.
@@ -166,6 +168,9 @@ local dirty = true
 local findName
 ---@type integer?
 local findRecipe
+-- What the search box held before, put back once the found row is selected.
+---@type string?
+local priorSearch
 local shownRecipe
 local warned = false
 ---@type table<integer, true>
@@ -177,8 +182,9 @@ local function OverlayWanted()
 	if not (db.sortMode ~= "blizzard" or db.buffsOnly or db.showUnlearned) then
 		return false
 	end
-	-- A linked or guild window lists someone else's recipes.
-	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild())
+	-- A linked or guild window lists someone else's recipes. Gamepad navigation focuses every visible button, the
+	-- client's rows under the overlay included, and keeping them out would write the client's frames (#1083).
+	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
 end
 
 -- The client's recipe search is a case-insensitive name filter it applies to its own rows. A bundled recipe the
@@ -318,7 +324,11 @@ local function Entry(recipeInfo, ctx, selected)
 			ns.ShowRecipeTooltip(ns, line --[[@as SkillUpRecipeRow]], { recipeInfo = recipeInfo })
 		end,
 		click = function()
-			ns.ShowRecipe(recipeInfo.recipeID, true)
+			if IsModifiedClick() then
+				ns.HandleRecipeShortcut(recipeInfo)
+			else
+				ns.ShowRecipe(recipeInfo.recipeID, true)
+			end
 		end,
 	}
 	if not recipeInfo.learned then
@@ -327,6 +337,13 @@ local function Entry(recipeInfo, ctx, selected)
 			entry.detail = ns.LearnSourceText(unlearned)
 		end
 		return entry
+	end
+	-- The client's own right-click on a learned row: favourite or unfavourite it.
+	entry.menu = function(_, root)
+		local favorite = C_TradeSkillUI.IsRecipeFavorite(recipeInfo.recipeID)
+		root:CreateButton(favorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE, function()
+			C_TradeSkillUI.SetRecipeFavorite(recipeInfo.recipeID, not favorite)
+		end)
 	end
 	local count = CraftableCount(info.recipeID)
 	if count > 0 then
@@ -440,6 +457,17 @@ local function CreateOverlay()
 	overlayList = ns.CreateList(overlay)
 end
 
+---@param err unknown
+local function ReportBuildFailure(err)
+	if ns.db.sortMode ~= "blizzard" then
+		ns.SetSortMode("blizzard")
+		ns.Print(string.format(L["sorting failed and has been turned off: %s"], tostring(err)))
+	elseif not warned then
+		warned = true
+		ns.Print(string.format(L["listing unlearned recipes failed: %s"], tostring(err)))
+	end
+end
+
 -- Called every frame the client's list is on screen. The client builds a new data provider from several of its
 -- own paths, and its callback registries are off limits (a registration there runs in the client's dispatch as
 -- addon code), so the overlay reads what changed: a few field reads when nothing has.
@@ -448,6 +476,8 @@ local function Sync()
 		if overlay then
 			overlay:Hide()
 		end
+		-- Nothing below runs while the overlay is off: start afresh from the client's list when it is next wanted.
+		findName, findRecipe, priorSearch, readProvider, dirty, built = nil, nil, nil, nil, true, false
 		return
 	end
 	if not overlay then
@@ -455,11 +485,15 @@ local function Sync()
 	end
 	local search = recipeList.SearchBox:GetText()
 	if findName and search ~= findName then
-		findName, findRecipe = nil, nil
+		findName, findRecipe, priorSearch = nil, nil, nil
 	end
 	local shown = ns.ShownRecipeID()
 	if findRecipe and shown == findRecipe then
-		findRecipe = nil
+		-- Found: give the player back their own search, and the client rebuilds its full list from it.
+		local prior = priorSearch or ""
+		findName, findRecipe, priorSearch = nil, nil, nil
+		ns.SetRecipeSearch(prior)
+		return
 	end
 	-- Step aside while the client's search has found the recipe and the player has still to select it.
 	if findRecipe then
@@ -472,32 +506,31 @@ local function Sync()
 		dirty = true
 	end
 	-- The client's list narrowed to the found recipe: keep drawing the list from before the search.
-	if provider ~= readProvider and not findName then
+	if provider ~= readProvider and not (findName and readProvider) then
 		readProvider = provider
 		dirty = true
 	end
-	overlay:Show()
-	if not dirty or not (readProvider and readProvider.GetRootNode) then
-		return
+	if dirty and readProvider and readProvider.GetRootNode then
+		dirty = false
+		-- The client's name filter, not the box: a level search such as "10-20" is an item level range to it.
+		local nameFilter = (not findName) and C_TradeSkillUI.GetRecipeItemNameFilter() or nil
+		local ok, err = pcall(Build, readProvider, nameFilter)
+		built = ok
+		if not ok then
+			ReportBuildFailure(err)
+		end
 	end
-	dirty = false
-	local ok, err = pcall(Build, readProvider, (not findName) and search or nil)
-	if ok then
-		return
-	end
-	if ns.db.sortMode ~= "blizzard" then
-		ns.SetSortMode("blizzard")
-		ns.Print(string.format(L["sorting failed and has been turned off: %s"], tostring(err)))
-	elseif not warned then
-		warned = true
-		ns.Print(string.format(L["listing unlearned recipes failed: %s"], tostring(err)))
-	end
+	overlay:SetShown(built)
 end
 
 -- ns.ShowRecipe typed this recipe's name into the client's search box to find its row.
 ---@param name string
 ---@param recipeID integer
 function ns.FindingRecipe(name, recipeID)
+	-- A second find before the first is selected keeps the player's search from before the first.
+	if not findName then
+		priorSearch = recipeList.SearchBox:GetText()
+	end
 	findName, findRecipe = name, recipeID
 end
 

@@ -1561,13 +1561,21 @@ function ns.ShowRecipe(recipeID, anyProfession)
 	ForeverCore.ProfessionTabs.ShowNative()
 	-- ShowNative gives the client its own crafting page back; showing the page from here would run its OnShow
 	-- as addon code (#350).
-	local craftingPage = ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]]
 	local shown = ShownRecipe()
 	if shown and FirstRecipeID(shown) == FirstRecipeID(info) then
+		-- No row is clicked and the client raises no selection change, so nothing else closes a preview over it.
+		ns.CloseRecipePreview()
 		return
 	end
 	ns.FindingRecipe(info.name, FirstRecipeID(info))
-	craftingPage.RecipeList.SearchBox:SetText(info.name)
+	ns.SetRecipeSearch(info.name)
+end
+
+-- The one place SkillUp writes the client's recipe search: finding a recipe's row, and putting the player's
+-- own search back once it is selected.
+---@param text string
+function ns.SetRecipeSearch(text)
+	ProfessionsFrame.CraftingPage.RecipeList.SearchBox:SetText(text)
 end
 
 -- The route can show any of the player's professions inside an open Professions window.

@@ -101,6 +101,8 @@ guarded("Sorted list with unlearned recipes selects through the client's search"
 		now = frame.CraftingPage.SchematicForm:GetRecipeInfo()
 	end
 	assert(now and now.recipeID == 2660, "Rough Sharpening Stone is selected")
+	sim:advance(0.1)
+	assert(recipeList.SearchBox:GetText() == "", "the player's own empty search comes back once the row is selected")
 	local after = OverlayLines(recipeList)
 	assert(Find(after, "Coarse Weightstone"), "the overlay draws the full list again, not the search result")
 	local violations = stopWatching()
@@ -134,4 +136,132 @@ guarded("Default settings leave the client's list uncovered", {
 }, function(sim)
 	local frame = OpenBlacksmithing(sim, {})
 	assert(#OverlayLines(frame.CraftingPage.RecipeList) == 0, "no overlay with Blizzard order and no filter")
+end)
+
+local function Namespace(sim)
+	for _, addon in ipairs(sim.loader.addons) do
+		if addon.name == ADDON then
+			return addon.ns
+		end
+	end
+end
+
+guarded("Sorted lines keep the client's shift-click link and favourite menu", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local frame = OpenBlacksmithing(sim, { sortMode = "newest" })
+	local recipeList = frame.CraftingPage.RecipeList
+	local stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "the stone is listed")
+	local G = sim.G
+	local pasted
+	G.IsModifiedClick = function(action)
+		return action == nil or action == "CHATLINK"
+	end
+	G.C_TradeSkillUI.GetRecipeLink = function(recipeID)
+		return "recipe:" .. recipeID
+	end
+	G.HandleModifiedItemClick = function(link)
+		pasted = link
+		return true
+	end
+	sim:click(stone.frame, "LeftButton")
+	sim:advance(0.1)
+	assert(pasted == "recipe:2660", "a shift-click links the recipe")
+	assert(recipeList.SearchBox:GetText() == "", "a shift-click searches for nothing")
+	G.IsModifiedClick = function()
+		return false
+	end
+
+	local favorites = {}
+	sim.impl["C_TradeSkillUI.IsRecipeFavorite"] = function(recipeID)
+		return favorites[recipeID] or false
+	end
+	sim.impl["C_TradeSkillUI.SetRecipeFavorite"] = function(recipeID, favorite)
+		favorites[recipeID] = favorite
+	end
+	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "the stone is still listed")
+	sim:click(stone.frame, "RightButton")
+	local entry
+	for _, row in ipairs(G.ForeverCoreContextMenu.rows) do
+		if row:IsShown() and row:GetText() == G.BATTLE_PET_FAVORITE then
+			entry = row
+		end
+	end
+	sim:click(assert(entry, "a right-click offers the client's favourite toggle"), "LeftButton")
+	assert(favorites[2660] == true, "the menu favourites the recipe")
+end)
+
+guarded("A failed build uncovers the client's list", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local frame = OpenBlacksmithing(sim, { showUnlearned = true })
+	local recipeList = frame.CraftingPage.RecipeList
+	assert(#OverlayLines(recipeList) > 0, "the overlay lists unlearned recipes")
+	local ns = Namespace(sim)
+	local unlearned = ns.UnlearnedRecipes
+	ns.UnlearnedRecipes = function()
+		error("bundle unreadable")
+	end
+	sim:closeProfessions()
+	sim:openProfessions(164)
+	sim:tick(0.3)
+	assert(#OverlayLines(recipeList) == 0, "the overlay stays hidden after its build fails")
+	ns.UnlearnedRecipes = unlearned
+end)
+
+local function FindText(frame, excluded, text)
+	if frame == excluded or not frame:IsShown() or frame:GetAlpha() == 0 then
+		return nil
+	end
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region:IsObjectType("FontString") and region:IsShown() and (region:GetText() or ""):find(text, 1, true) then
+			return region
+		end
+	end
+	for _, child in ipairs({ frame:GetChildren() }) do
+		local result = FindText(child, excluded, text)
+		if result then
+			return result
+		end
+	end
+end
+
+guarded("Selecting the shown recipe from the overlay closes an unlearned preview", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local frame = OpenBlacksmithing(sim, { sortMode = "newest", showUnlearned = true })
+	local page = frame.CraftingPage
+	local recipeList = page.RecipeList
+	local first = assert(page.SchematicForm:GetRecipeInfo(), "the client selects a recipe")
+	local lines = OverlayLines(recipeList)
+	local unlearned = lines[#lines]
+	local name = unlearned.text
+	sim:click(unlearned.frame, "LeftButton")
+	sim:advance(0.1)
+	assert(FindText(page, recipeList, name), "the unlearned recipe is previewed")
+	local shown = assert(Find(OverlayLines(recipeList), first.name), "the selected recipe is listed")
+	sim:click(shown.frame, "LeftButton")
+	sim:advance(0.1)
+	assert(not FindText(page, recipeList, name), "selecting the shown recipe closes the preview")
+	assert(page.SchematicForm:GetRecipeInfo().recipeID == first.recipeID, "the shown recipe stays selected")
+end)
+
+guarded("A level search keeps bundled recipes to the client's name filter", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local frame = OpenBlacksmithing(sim, { showUnlearned = true })
+	local recipeList = frame.CraftingPage.RecipeList
+	local before = #OverlayLines(recipeList)
+	-- The client reads "10-20" as an item level range and sets no name filter; the range is off in this fixture.
+	sim.impl["C_TradeSkillUI.GetRecipeItemNameFilter"] = function()
+		return ""
+	end
+	sim.impl["C_TradeSkillUI.GetRecipeItemLevelFilter"] = function()
+		return 0, 0
+	end
+	recipeList.SearchBox:SetText("10-20")
+	-- The client rebuilds its list for the new range.
+	sim:event("TRADE_SKILL_LIST_UPDATE")
+	sim:tick(0.3)
+	assert(#OverlayLines(recipeList) == before, "no bundled recipe is hidden by the range's text")
 end)

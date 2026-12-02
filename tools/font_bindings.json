@@ -21,7 +21,7 @@
     },
     {
       "source": "UI/Route.lua",
-      "sha256": "f9c05cfc20ad0bd65ac5ae9d16bb195bbc9cf800fdb38b4bd4893f4ba8d2384f",
+      "sha256": "12c82f1895e3a9456fdcf5b8e69e8120a2199c7cb9daa1046eae6d65c631794c",
       "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change. Reviewed #1061: the route menu adds a Preview recipe button through the existing menu, and ShowRecipe opens the unlearned preview for a recipe not learned. No widget, FontObject or phrase binding changes.",
       "bindings": [
         {
@@ -730,13 +730,13 @@
     },
     {
       "source": "UI/RecipeList.lua",
-      "sha256": "e262b7c07cc1de8b7b78448e77e9a352f355531dbaefc992837f880aba478223",
+      "sha256": "926c069910db46e98ffbac99653ede76df6f3bbb09ac928788c5e9823c2581b3",
       "review": "Reviewed DecorateRow, UnlearnedText, AttachRecipeList and preview callback. rowTexts FontString explicitly uses GameFontHighlight_NoShadow and never changes font. Bound UnlearnedText wording only. ns.FormatRow and ns.LearnSourceText output, recipe names, native Count text, menus and chat are excluded. Preview callback operates its own widgets and does not set this FontString font. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #854: UnlearnedText now returns only ns.LearnSourceText output on the same rowTexts FontString, so the Not learned binding is dropped; no font change. Reviewed #967: switching the recipe provider reuses the existing row text widgets and font setup. Reviewed #979: FitLabel now bounds the row value FontString's width (SetWidth capped, 0 for auto) so a wide value truncates instead of drawing under the name, and measures with GetUnboundedStringWidth so a capped value is not re-read as short on a recycled row; the FontString keeps GameFontHighlight_NoShadow and no font, binding or phrase changes. Reviewed #1061: sorting, buff filtering, injected unlearned rows, UnlearnedText and the measure FontString are deleted. rowTexts keeps GameFontHighlight_NoShadow; no font, binding or phrase changes.",
       "bindings": []
     },
     {
       "source": "UI/RecipePreview.lua",
-      "sha256": "934170d3be31702a68ee24a16aa9a8b2cfba0646a1f8577af2581afc29c1bc1a",
+      "sha256": "e5d40da6ac9d914be179c929b768215c859f62578a3b65f2aab11b5293080a70",
       "review": "Reviewed Label, MatchFont, ItemRow and preview construction/render paths. MatchFont copies both live FontObject and font face from client widgets, including skin overrides; creation templates cannot establish a fixed final font for those labels. Those phrases, dynamic item names, descriptions and helper results are excluded. Close uses SharedButtonSmallTemplate but is passed to the optional EllesmereUI skin.Button callback, so its final font is also uncertain and excluded. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #1061: the injected unlearned row path is deleted and OpenPreview reuses the existing preview widgets and MatchFont setup. No font or binding changes.",
       "bindings": []
     },

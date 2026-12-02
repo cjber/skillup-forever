@@ -115,6 +115,8 @@
 ---@field RangeThresholds fun(profession: SkillUpContext?, recipeID: integer, thresholds?: number[]): number[]? The thresholds with the range start at the skill the recipe can be learned at
 ---@field ShownRecipeID fun(): integer?
 ---@field FindingRecipe fun(name: string, recipeID: integer?)
+---@field SetRecipeSearch fun(text: string)
+---@field HandleRecipeShortcut fun(recipe: TradeSkillRecipeInfo)
 ---@field UnlearnedRecipes fun(profession: SkillUpContext): SkillUpUnlearnedRecipe[]
 ---@field RecipeNPC fun(profession: SkillUpContext, recipeID: integer, byTravel?: boolean): integer?
 ---@field BestTraining fun(profession: SkillUpContext, known: table<integer, boolean>, offers: {recipeID: integer, fee: number}[]): integer?

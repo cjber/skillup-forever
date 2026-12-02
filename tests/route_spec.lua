@@ -316,6 +316,10 @@ page = {
 	GamepadUI = function()
 		return gamepadUI
 	end,
+	-- The unlearned preview, in UI/RecipePreview.lua, which this spec leaves out.
+	CloseRecipePreview = function()
+		page.previewClosed = true
+	end,
 	-- Recipes this character said Not this recipe to: none until a spec skips one.
 	PinPreference = function(id)
 		return page.pins and page.pins[id] or 0
@@ -1669,6 +1673,7 @@ searched = nil
 shownRecipeID = 3275
 page.ShowRecipe(3275, true)
 equal(searched, nil, "a recipe already shown leaves the player's search alone")
+equal(page.previewClosed, true, "and closes a preview drawn over it")
 -- A closed window: the tracker menu's Craft entry tells the player to open the profession, never a silent no-op.
 local shown = pageEnv.ProfessionsFrame.IsShown
 pageEnv.ProfessionsFrame.IsShown = function()

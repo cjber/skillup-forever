@@ -369,6 +369,9 @@ equal(after.crafts[1].recipeID, HEAVY, "the route takes the newly priced recipe 
 equal(#ns.UnpricedReagents(after), 0, "the replan uses the reported live prices")
 equal(listWrites, writesBefore, "replanning on the search results leaves persistent lists alone")
 equal(#c.auctionSearches, 1, "arriving prices do not start another search")
+c.Fire("AUCTION_HOUSE_CLOSED")
+c.Advance(0)
+equal(listWrites > writesBefore, true, "closing the auction house updates the kept route list the replan changed")
 
 c = Load({})
 c.bags[LINEN] = 1000

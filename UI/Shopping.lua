@@ -818,9 +818,11 @@ end
 -- lays it out once, and the merchant tab is rebuilt once too, after the burst, so each event is not a
 -- replan of every tracked route. A closed merchant takes the immediate path, since there is nothing to draw.
 local merchantPending = false
+-- Price route writes only its own temporary list while its search runs; the kept lists catch up once the house closes.
+local keptListsDeferred = false
 local function RefreshTracker()
-	-- Price route uses only its own temporary list, including when its results change the route.
-	if not ns.RoutePriceUpdateSkillLine() then
+	keptListsDeferred = ns.RoutePriceUpdateSkillLine() ~= nil
+	if not keptListsDeferred then
 		ns.SyncAuctionShoppingLists()
 	end
 	-- The switch turned off lays the section out too: its empty layout is what hides it.
@@ -1168,4 +1170,10 @@ end
 function ns.InitShopping()
 	CreateModule()
 	ns.WhenStale("tracker", RefreshTracker)
+	ns.WhenEvent("AUCTION_HOUSE_CLOSED", function()
+		if keptListsDeferred then
+			keptListsDeferred = false
+			ns.SyncAuctionShoppingLists()
+		end
+	end)
 end

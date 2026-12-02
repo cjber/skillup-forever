@@ -733,8 +733,8 @@
     },
     {
       "source": "UI/Shopping.lua",
-      "sha256": "d628ed2172770aa9e8ab3341790f1e998ecaef1d3eeff0ddcf557053db088027",
-      "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template. Reviewed #561: temporary list ownership has no text widget bindings.",
+      "sha256": "8b5829becf928ef956da3f359e759614f47595529913730dc92e14e2b958397f",
+      "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template. Reviewed #561: temporary list ownership has no text widget bindings. A kept-list sync deferred during a Price route search runs when the auction house closes; no widget or font change.",
       "bindings": [
         {
           "font": "GameFontHighlight",

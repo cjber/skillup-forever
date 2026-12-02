@@ -239,7 +239,6 @@ L["SkillUp report"] = "Rapport SkillUp" -- mt
 L["Skipped (%d)"] = "Ignorées (%d)" -- mt
 L["Skipped (%d):"] = "Ignorées (%d) :" -- mt
 L["Sold by"] = "Vendu par" -- mt
-L["Sort by"] = "Trier par" -- mt
 L["Sort recipes"] = "Trier les recettes" -- mt
 L["Source"] = "Source" -- mt
 L["Source unknown"] = "Source inconnue" -- mt

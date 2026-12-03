@@ -596,3 +596,4 @@ L["Price route requires Auctionator."] = "경로 가격을 확인하려면 Aucti
 L["Wait for Auctionator to finish searching."] = "Auctionator가 검색을 마칠 때까지 기다리세요." -- mt
 L["No missing or old reagent prices."] = "모든 재료 가격이 최신입니다." -- mt
 L["Auctionator could not start the route search."] = "Auctionator가 경로 검색을 시작하지 못했습니다." -- mt
+L["Farm gathered materials in Gathering Guide"] = "Gathering Guide에서 채집 재료 파밍" -- mt

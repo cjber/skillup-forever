@@ -584,3 +584,4 @@ L["Price route requires Auctionator."] = "Für Routenpreise wird Auctionator ben
 L["Wait for Auctionator to finish searching."] = "Warte, bis Auctionator die Suche abgeschlossen hat." -- mt
 L["No missing or old reagent prices."] = "Alle Reagenzienpreise sind aktuell." -- mt
 L["Auctionator could not start the route search."] = "Auctionator konnte die Routensuche nicht starten." -- mt
+L["Farm gathered materials in Gathering Guide"] = "Gesammelte Materialien im Gathering Guide farmen" -- mt

@@ -580,3 +580,4 @@ L["Price route requires Auctionator."] = "查詢路線價格需要 Auctionator�
 L["Wait for Auctionator to finish searching."] = "請等待 Auctionator 完成搜尋。" -- mt
 L["No missing or old reagent prices."] = "所有材料價格皆為最新。" -- mt
 L["Auctionator could not start the route search."] = "Auctionator 無法開始搜尋路線材料。" -- mt
+L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中採集材料" -- mt

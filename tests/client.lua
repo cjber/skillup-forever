@@ -215,6 +215,8 @@ local OPTIONAL_GLOBALS = {
 	TomTom = true,
 	-- Shortest Path Forever: its addon table, present only when that Forever addon is installed.
 	ShortestPathForever = true,
+	-- Gathering Guide Forever: its addon table, present only when that Forever addon is installed.
+	GatheringGuideForever = true,
 	-- Syndicator: its addon table, present only when Syndicator is installed and enabled.
 	Syndicator = true,
 	-- AuctionHouseFrame: Blizzard's auction house frame, present once Blizzard_AuctionHouseUI loads.

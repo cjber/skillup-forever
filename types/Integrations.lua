@@ -137,3 +137,11 @@ NaowhForever = nil
 ---@field GetLastFullScan fun(): number?
 ---@type SkillUpForeverLedgerAPI?
 ForeverLedgerAPI = nil
+
+-- Gathering Guide Forever's hand-off API (cjber/gathering-guide-forever Core/API.lua).
+---@class GatheringGuideForeverAPI
+---@field version integer
+---@field Farm fun(items: table<string, integer>): changed: integer|false, unknown: string[]|string
+---@field Rank fun(profession: string, targetSkill: integer): opened: boolean, reason: string?
+---@type {API: GatheringGuideForeverAPI?}?
+GatheringGuideForever = nil

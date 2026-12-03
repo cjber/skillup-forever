@@ -623,4 +623,5 @@ L["Wait for Auctionator to finish searching."] = "Дождитесь оконч�
 L["No missing or old reagent prices."] = "Все цены на реагенты актуальны." -- mt
 L["Auctionator could not start the route search."] =
 	"Auctionator не удалось начать поиск по маршруту." -- mt
-L["Farm gathered materials in Gathering Guide"] = "Фармить собираемые материалы в Gathering Guide" -- mt
+L["Farm gathered materials in Gathering Guide"] =
+	"Фармить собираемые материалы в Gathering Guide" -- mt

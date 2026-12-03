@@ -482,12 +482,14 @@ local function VendorTraining(recipeID, targetBase)
 	end
 	local observed = ns.db.vendor[item]
 	local side = ns.VendorPatternSides and ns.VendorPatternSides[item]
-	local bundled = side ~= nil and ns.SourceFactionUsable(side) and ns.VendorPrices and ns.VendorPrices[item]
+	-- A pattern only the other side's vendors sell is never a vendor purchase, whoever lists the vendor.
+	local sideUsable = side == nil or ns.SourceFactionUsable(side)
+	local bundled = side ~= nil and sideUsable and ns.VendorPrices and ns.VendorPrices[item]
 	---@type number?
 	local fee = observed or bundled
 	local purchaseSource = fee and "vendor" or nil
 	local source = ns.Catalogue and type(ns.Catalogue.Recipe) == "function" and ns.Catalogue.Recipe(recipeID)
-	local catalogueVendor = source and (#source.vendors > 0 or source.bundled)
+	local catalogueVendor = sideUsable and source and (#source.vendors > 0 or source.bundled)
 	if not fee and catalogueVendor then
 		fee, purchaseSource = ns.VendorPrices and ns.VendorPrices[item], "vendor"
 	end

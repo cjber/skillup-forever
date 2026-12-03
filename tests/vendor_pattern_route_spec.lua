@@ -5,8 +5,9 @@ local equal = Client.equal
 
 local RECIPE, PATTERN = 101, 200
 
-local function client(faction)
+local function client(faction, questie)
 	local c = Client.load({
+		questie = questie,
 		data = {
 			Thresholds = { [100] = { 1, 5, 8, 10 }, [RECIPE] = { 1, 10, 20, 30 } },
 			RecipeData = {
@@ -54,5 +55,20 @@ local horde = client("A")
 horde.player.faction = "Horde"
 local hordePlan = horde.ns.PlanRoute(horde.ns.RouteProfessions()[185])
 equal(#hordePlan.training, 0, "an Alliance-only pattern is not planned for Horde")
+
+-- Questie listing the Alliance vendor does not make the pattern a Horde purchase (the review of #1095).
+local listed = client("A", {
+	items = { [PATTERN] = { vendors = { 400 }, teaches = RECIPE } },
+	npcs = { [400] = { name = "Alliance seller", side = "A", spawns = { [10] = { { 50, 50 } } } } },
+	areas = { [10] = 10 },
+})
+listed.player.faction = "Horde"
+local listedProfession = listed.ns.RouteProfessions()[185]
+listed.ns.Catalogue.EnsureProfession(185)
+for _ = 1, 30 do
+	listed.Advance(0)
+end
+equal(#listed.ns.Catalogue.Recipe(RECIPE).vendors, 1, "Questie lists the Alliance seller")
+equal(#listed.ns.PlanRoute(listedProfession).training, 0, "and the Horde route still does not buy the pattern")
 
 Client.report("vendor_pattern_route_spec")

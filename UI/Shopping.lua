@@ -1070,7 +1070,11 @@ local function TrainingSteps(plan)
 				end
 				steps[#steps + 1] = {
 					text = string.format(L["Buy %s at %d"], scrollName, training.usedAt),
+					-- An auction house pattern has no NPC to go to.
 					nearest = function(byTravel)
+						if training.source == "auction" then
+							return nil, L["Auction house"]
+						end
 						return ns.NearestScrollVendor(training.recipeID, byTravel), L["Nearest vendor"]
 					end,
 				}

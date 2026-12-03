@@ -44,6 +44,7 @@
 ---@field SellerFresh fun(seller: SkillUpSeller): boolean
 ---@field CollectMode fun(): SkillUpCollectMode
 ---@field SetCollectMode fun(mode: SkillUpCollectMode)
+---@field VendorPatternSides table<integer, ''|'A'|'H'> Bundled recipe item sellers, filtered by the player's faction.
 ---@field ShowAllGear fun(): boolean
 ---@field SetShowAllGear fun(show: boolean)
 ---@field PinPreference fun(recipeID: integer): integer
@@ -516,6 +517,7 @@ SkillUpForeverDB = nil
 ---@field reqSkill number What the trainer or scroll wants for it.
 ---@field cap number The cap a trainer must teach to for it.
 ---@field scroll? integer The scroll a vendor sells that teaches it, when no trainer does.
+---@field source? 'vendor'|'auction' How the plan buys a scroll with no trainer.
 
 -- One of a rank to train, a recipe to train or a craft, in the order they are walked.
 ---@class SkillUpRouteStep
@@ -1110,6 +1112,7 @@ SkillUpForeverDB = nil
 ---@field quests integer[]
 ---@field drops number[][] { npc, chance % }, likeliest first.
 ---@field world boolean
+---@field bundled? boolean The bundled vendor pattern fallback, without external NPC data.
 
 ---@class SkillUpMerchantEvidence
 ---@field unitCopper? number Money quote absent for extended costs or missing quantities.

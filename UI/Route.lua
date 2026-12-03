@@ -235,13 +235,15 @@ local function TrainTooltip(tooltip, profession, step)
 		RecipeTitle(tooltip, step.recipeID, string.format(L["Train %s"], RecipeName(step.recipeID)))
 		GameTooltip_AddHighlightLine(tooltip, string.format(L["Taught by %s trainers."], profession.name))
 	end
-	AddLine(tooltip, step.scroll and L["Price"] or L["Fee"], Money(step.fee))
+	local priceLabel = step.source == "auction" and L["Auction house"] or step.scroll and L["Price"] or L["Fee"]
+	AddLine(tooltip, priceLabel, Money(step.fee))
 	RequiresLine(tooltip, profession, step.reqSkill)
 	AddLine(tooltip, L["First used at"], tostring(step.usedAt))
 	AddBands(tooltip, profession, step.recipeID)
-	if step.scroll then
+	-- An auction house pattern has no NPC to point at.
+	if step.scroll and step.source ~= "auction" then
 		ns.AddNearest(tooltip, L["Nearest vendor"], ns.NearestScrollVendor(step.recipeID, true))
-	else
+	elseif not step.scroll then
 		ns.AddRecipeTrainer(tooltip, profession, step.recipeID)
 	end
 	AddSkipHint(tooltip)
@@ -299,6 +301,17 @@ local function ScrollClick(recipeID)
 			ns.SetWaypoint(npcID)
 		end
 	end
+end
+
+-- Where a recipe is got: an auction house pattern has no NPC to go to.
+---@param profession SkillUpProfession
+---@param training SkillUpPlanTraining
+---@return fun()?
+local function TrainingClick(profession, training)
+	if training.source == "auction" then
+		return nil
+	end
+	return training.scroll and ScrollClick(training.recipeID) or TrainerClick(profession, training.recipeID)
 end
 
 -- A waypoint to where a rank is got: its book's vendor, its quest's giver, or a trainer.
@@ -573,7 +586,7 @@ local function RenderRoute(list, plan)
 				tooltip = function(tooltip)
 					TrainTooltip(tooltip, profession, training)
 				end,
-				click = scroll and ScrollClick(training.recipeID) or TrainerClick(profession, training.recipeID),
+				click = TrainingClick(profession, training),
 				menu = RecipeMenu(training.recipeID),
 			})
 		elseif craft then

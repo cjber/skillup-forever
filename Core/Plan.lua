@@ -468,9 +468,9 @@ function ns.TrainingFor(profession, recipeID)
 	end
 end
 
--- { fee, required base skill }: a recipe's scroll sold by a vendor, whose price is the fee, nil for a
--- recipe with no such scroll. A price seen at a merchant proves the vendor sells it; else the catalogue
--- must name a vendor, so a drop nobody sells is never planned as a purchase (#358).
+-- { fee, required base skill, source }: a recipe's scroll purchase, whose price is the fee, nil for a
+-- recipe with no known purchase. A price seen at a merchant proves the vendor sells it; bundled pattern
+-- prices are side-filtered, and a current auction price can buy a drop pattern (#358, #1095, #1096).
 ---@param recipeID integer
 ---@param targetBase? number Only candidate searches supply a target; existing steps resolve their source directly.
 ---@return number[]?
@@ -480,20 +480,30 @@ local function VendorTraining(recipeID, targetBase)
 	if not item or not ns.CanUseRecipeItem(item) or (targetBase and scroll[2] >= targetBase) then
 		return nil
 	end
+	local observed = ns.db.vendor[item]
+	local side = ns.VendorPatternSides and ns.VendorPatternSides[item]
+	local bundled = side ~= nil and ns.SourceFactionUsable(side) and ns.VendorPrices and ns.VendorPrices[item]
 	---@type number?
-	local fee = ns.db.vendor[item] or (ns.VendorPrices and ns.VendorPrices[item])
+	local fee = observed or bundled
+	local purchaseSource = fee and "vendor" or nil
 	local source = ns.Catalogue and type(ns.Catalogue.Recipe) == "function" and ns.Catalogue.Recipe(recipeID)
-	if not fee and not (source and #source.vendors > 0) then
-		return nil
+	local catalogueVendor = source and (#source.vendors > 0 or source.bundled)
+	if not fee and catalogueVendor then
+		fee, purchaseSource = ns.VendorPrices and ns.VendorPrices[item], "vendor"
 	end
 	if not fee then
 		local price = ns.Price(item)
-		fee = price and price.source == "vendor" and price.copper or nil
+		if price and not price.unknown and price.source == "vendor" and catalogueVendor then
+			fee, purchaseSource = price.copper, "vendor"
+		elseif price and not price.unknown and price.source ~= "vendor" and price.source ~= "gather" then
+			-- Every other source is an auction house price: the scan or an auction addon's.
+			fee, purchaseSource = price.copper, "auction"
+		end
 	end
 	if not fee then
 		return nil
 	end
-	return { fee, scroll[2] }
+	return { fee, scroll[2], source = purchaseSource }
 end
 
 -- Trainer-taught or vendor-sold recipes of this profession not yet learned that could skill up
@@ -1358,6 +1368,7 @@ local function Finish(profession, target, route)
 			and ns.RecipeScrolls
 			and ns.RecipeScrolls[step.recipeID]
 			and ns.RecipeScrolls[step.recipeID][1]
+		local purchase = scroll and VendorTraining(step.recipeID)
 		training[index] = {
 			recipeID = step.recipeID,
 			fee = step.fee,
@@ -1366,6 +1377,7 @@ local function Finish(profession, target, route)
 			-- A trainer or scroll teaches recipes needing less than the cap they train to.
 			cap = reqSkill + 1,
 			scroll = scroll or nil,
+			source = purchase and purchase.source or nil,
 		}
 	end
 	-- What the steps ask for, after any rank split them: the crafts and their cost.

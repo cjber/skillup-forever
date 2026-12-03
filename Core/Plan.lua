@@ -473,7 +473,7 @@ end
 -- prices are side-filtered, and a current auction price can buy a drop pattern (#358, #1095, #1096).
 ---@param recipeID integer
 ---@param targetBase? number Only candidate searches supply a target; existing steps resolve their source directly.
----@return number[]?
+---@return SkillUpPurchase?
 local function VendorTraining(recipeID, targetBase)
 	local scroll = ns.RecipeScrolls and ns.RecipeScrolls[recipeID]
 	local item = scroll and scroll[1]
@@ -484,20 +484,22 @@ local function VendorTraining(recipeID, targetBase)
 	-- A pattern only the other side's vendors sell is never a vendor purchase, whoever lists the vendor or saw
 	-- its price: the saved prices are account-wide, so another character's sighting proves nothing here.
 	local sideUsable = side == nil or ns.SourceFactionUsable(side)
-	local observed = sideUsable and ns.db.vendor[item]
-	local bundled = side ~= nil and sideUsable and ns.VendorPrices and ns.VendorPrices[item]
 	---@type number?
-	local fee = observed or bundled
-	local purchaseSource = fee and "vendor" or nil
+	local fee = nil
+	if sideUsable then
+		fee = ns.db.vendor[item] or (side ~= nil and ns.VendorPrices and ns.VendorPrices[item] or nil)
+	end
+	---@type 'vendor'|'auction'
+	local purchaseSource = "vendor"
 	local source = ns.Catalogue and type(ns.Catalogue.Recipe) == "function" and ns.Catalogue.Recipe(recipeID)
 	local catalogueVendor = sideUsable and source and (#source.vendors > 0 or source.bundled)
 	if not fee and catalogueVendor then
-		fee, purchaseSource = ns.VendorPrices and ns.VendorPrices[item], "vendor"
+		fee = ns.VendorPrices and ns.VendorPrices[item]
 	end
 	if not fee then
 		local price = ns.Price(item)
 		if price and not price.unknown and price.source == "vendor" and catalogueVendor then
-			fee, purchaseSource = price.copper, "vendor"
+			fee = price.copper
 		elseif price and not price.unknown and price.source ~= "vendor" and price.source ~= "gather" then
 			-- Every other source is an auction house price: the scan or an auction addon's.
 			fee, purchaseSource = price.copper, "auction"

@@ -138,7 +138,7 @@ NaowhForever = nil
 ---@type SkillUpForeverLedgerAPI?
 ForeverLedgerAPI = nil
 
--- Gathering Guide Forever's hand-off API (cjber/gathering-guide-forever Core/API.lua).
+-- Gathering Guide's public hand-off API (cjber/gathering-guide-forever).
 ---@class GatheringGuideForeverAPI
 ---@field version integer
 ---@field Farm fun(items: table<string, integer>): changed: integer|false, unknown: string[]|string

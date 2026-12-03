@@ -510,6 +510,12 @@ SkillUpForeverDB = nil
 ---@field subcrafts SkillUpSubCraft[] The recipes that make its reagents, deepest first.
 ---@field held? boolean Whether the step uses materials the bags or bank already hold.
 
+-- A recipe's scroll purchase: { fee, required base skill, source }.
+---@class SkillUpPurchase
+---@field [1] number
+---@field [2] number
+---@field source 'vendor'|'auction'
+
 ---@class SkillUpPlanTraining
 ---@field recipeID integer
 ---@field fee number

@@ -2127,8 +2127,8 @@ def window_layers(ui, bags=BAGS):
     return [(professions_frame(ui, bags), 0, 0), (recipe_tooltip(ui, HOVERED), *beside_window(ui))]
 
 
-# UI/RecipeList.lua's OptionsMenu at its defaults, matching the list drawn under it, with Sort recipes open: ForeverCore.ContextMenu opens
-# at the cursor, which rests on the button, and the submenu cascades beside its row.
+# UI/RecipeList.lua's OptionsMenu at its defaults, matching the list drawn under it, with Sort recipes open.
+# ForeverCore.ContextMenu opens at the cursor, which rests on the button, and the submenu cascades beside its row.
 SORT_LABELS = (
     "Default",
     "Skill range start",

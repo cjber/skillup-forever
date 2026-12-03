@@ -491,9 +491,12 @@ local function VendorTraining(recipeID, targetBase)
 	end
 	---@type 'vendor'|'auction'
 	local purchaseSource = "vendor"
+	if fee then
+		return { fee, scroll[2], source = purchaseSource }
+	end
 	local source = ns.Catalogue and type(ns.Catalogue.Recipe) == "function" and ns.Catalogue.Recipe(recipeID)
 	local catalogueVendor = sideUsable and source and (#source.vendors > 0 or source.bundled)
-	if not fee and catalogueVendor then
+	if catalogueVendor then
 		fee = ns.VendorPrices and ns.VendorPrices[item]
 	end
 	if not fee then

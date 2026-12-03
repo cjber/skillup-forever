@@ -432,12 +432,12 @@ function ns.Price(itemID)
 		if not professions and ns.PlayerProfessions then
 			professions = ns.PlayerProfessions()
 		end
-		local observedVendor = ns.db.vendor[itemID]
-		local vendor = observedVendor or ns.VendorPrices[itemID]
+		-- A pattern only the other side's vendors sell has no vendor price here, even one another character on
+		-- the account saw.
 		local patternSide = ns.VendorPatternSides and ns.VendorPatternSides[itemID]
-		if patternSide ~= nil and not observedVendor and not ns.SourceFactionUsable(patternSide) then
-			vendor = nil
-		end
+		local sideUsable = patternSide == nil or ns.SourceFactionUsable(patternSide)
+		local observedVendor = sideUsable and ns.db.vendor[itemID] or nil
+		local vendor = sideUsable and (observedVendor or ns.VendorPrices[itemID]) or nil
 		local ah = AuctionPrice(itemID)
 		if ns.CollectMode() == "gather" then
 			cached = Gathered(itemID)

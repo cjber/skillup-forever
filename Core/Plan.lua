@@ -480,10 +480,11 @@ local function VendorTraining(recipeID, targetBase)
 	if not item or not ns.CanUseRecipeItem(item) or (targetBase and scroll[2] >= targetBase) then
 		return nil
 	end
-	local observed = ns.db.vendor[item]
 	local side = ns.VendorPatternSides and ns.VendorPatternSides[item]
-	-- A pattern only the other side's vendors sell is never a vendor purchase, whoever lists the vendor.
+	-- A pattern only the other side's vendors sell is never a vendor purchase, whoever lists the vendor or saw
+	-- its price: the saved prices are account-wide, so another character's sighting proves nothing here.
 	local sideUsable = side == nil or ns.SourceFactionUsable(side)
+	local observed = sideUsable and ns.db.vendor[item]
 	local bundled = side ~= nil and sideUsable and ns.VendorPrices and ns.VendorPrices[item]
 	---@type number?
 	local fee = observed or bundled

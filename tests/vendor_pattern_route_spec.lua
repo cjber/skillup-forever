@@ -56,6 +56,14 @@ horde.player.faction = "Horde"
 local hordePlan = horde.ns.PlanRoute(horde.ns.RouteProfessions()[185])
 equal(#hordePlan.training, 0, "an Alliance-only pattern is not planned for Horde")
 
+-- An Alliance character's sighting of the price, saved account-wide, does not either (the review of #1095).
+local seen = client("A")
+seen.player.faction = "Horde"
+seen.ns.db.vendor[PATTERN] = 10
+seen.ns.Changed("prices")
+equal(#seen.ns.PlanRoute(seen.ns.RouteProfessions()[185]).training, 0, "a saved Alliance price is not a Horde purchase")
+equal(seen.ns.Price(PATTERN), nil, "and is no Horde price")
+
 -- Questie listing the Alliance vendor does not make the pattern a Horde purchase (the review of #1095).
 local listed = client("A", {
 	items = { [PATTERN] = { vendors = { 400 }, teaches = RECIPE } },

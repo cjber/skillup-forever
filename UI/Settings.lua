@@ -447,8 +447,6 @@ function ns.RegisterSettings()
 end
 -- luacheck: pop
 
--- Through the setting, so the settings panel and its change callback stay in step.
----@param mode string
 -- Writes a saved option through its setting, so the options panel, the saved value and every view stay in step. The
 -- write starts untainted, as a press in the options panel does: the settings callback registry keeps per-setting
 -- dispatch state that addon code would otherwise write.

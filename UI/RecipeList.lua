@@ -474,8 +474,7 @@ local function ReportBuildFailure(err)
 	end
 end
 
--- The list options beside the client's list, as its filter menu held them before Forever's window. Every choice is
--- written through its setting, so the options panel shows the same values.
+-- The recipe list options, each written through its setting so the options panel shows the same values.
 ---@param _ Region
 ---@param root ForeverMenuDescription
 local function OptionsMenu(_, root)

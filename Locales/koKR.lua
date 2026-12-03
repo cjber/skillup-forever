@@ -281,6 +281,8 @@ L["Where the tooltip goes when you hover a recipe. Beside the window, it stays c
 L["Window scale"] = "창 배율" -- mt
 L["Routes plan vendor and auction house recipes on their own."] =
 	"경로가 상인과 경매장 제조법을 스스로 계획합니다." -- mt
+L["Recipe list options beside the recipe list."] =
+	"제조법 목록 옆에 제조법 목록 옵션이 있습니다." -- mt
 L["World drop"] = "무작위 전리품"
 L["Wrist"] = "손목"
 L["You have it"] = "보유 중"

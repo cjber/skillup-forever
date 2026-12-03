@@ -276,6 +276,8 @@ L["Where the tooltip goes when you hover a recipe. Beside the window, it stays c
 L["Window scale"] = "視窗縮放" -- mt
 L["Routes plan vendor and auction house recipes on their own."] =
 	"路線會自行規劃商人與拍賣場出售的配方。" -- mt
+L["Recipe list options beside the recipe list."] =
+	"配方列表旁的配方列表選項。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已擁有"

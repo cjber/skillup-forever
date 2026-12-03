@@ -296,6 +296,8 @@ L["Where the tooltip goes when you hover a recipe. Beside the window, it stays c
 L["Window scale"] = "Масштаб окна" -- mt
 L["Routes plan vendor and auction house recipes on their own."] =
 	"Маршруты сами учитывают рецепты у торговцев и на аукционе." -- mt
+L["Recipe list options beside the recipe list."] =
+	"Настройки списка рецептов рядом со списком рецептов." -- mt
 L["World drop"] = "Случайная добыча"
 L["Wrist"] = "Запястья"
 L["You have it"] = "У вас есть"

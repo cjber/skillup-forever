@@ -305,6 +305,14 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	local searchShield = assert(ClickableAt(sim, Center(sim, search)), "the search box position has a top frame")
 	assert(sim.widgets.state[searchShield].creator == ADDON, "the header dim covers the search box")
 	assert(searchShield ~= search, "the search box itself is not under the pointer")
+	local filter = recipeList.FilterDropdown
+	local filterRect = assert(sim.widgets.rect(filter), "the filter dropdown has a rect")
+	local filterShield = assert(
+		ClickableAt(sim, filterRect[1] + filterRect[3] - 4, filterRect[2] + filterRect[4] / 2),
+		"the filter button's right edge has a top frame"
+	)
+	assert(sim.widgets.state[filterShield].creator == ADDON, "the header shield covers the filter button's right edge")
+	assert(filterShield ~= filter, "the filter button itself is not under the pointer")
 	local keptSearch = search:GetText()
 	Press(sim, searchShield)
 	assert(search:GetText() == keptSearch, "the header click leaves the search text alone")

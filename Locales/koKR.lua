@@ -94,6 +94,7 @@ L["Craft %d× %s"] = "제작 %d× %s"
 L["Craft %s"] = "%s 제작"
 L["Craft"] = "제작"
 L["Craft next"] = "다음 제작"
+L["Only show gear from my professions"] = "내 전문 기술로 제작하는 장비만 표시"
 L["Crafted gear"] = "제작 장비"
 L["Crafting cost: %s / Auctionator sale: %s"] = "제작 비용: %s / Auctionator 판매가: %s" -- mt
 L["Crafts"] = "제작 횟수"

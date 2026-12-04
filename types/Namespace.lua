@@ -335,6 +335,7 @@
 ---@field showRouteTab boolean
 ---@field showTracker boolean
 ---@field showGearTab boolean
+---@field ownProfessionsOnly boolean
 ---@field showBuffsTab boolean
 ---@field lastSkillUpPage table<string, SkillUpPageID>
 ---@field buffProfession table<string, integer>
@@ -833,6 +834,7 @@ SkillUpForeverDB = nil
 ---@field level number
 ---@field classID integer
 ---@field showAll boolean List rows the character cannot make yet too.
+---@field ownProfessionsOnly? boolean Limit rows to the character's professions.
 ---@field learned fun(recipeID: integer): boolean
 ---@field locked fun(recipeID: integer): boolean Whether a specialisation keeps the character from it.
 ---@field professions table<integer, SkillUpProfession> The character's, by skill line.
@@ -843,6 +845,7 @@ SkillUpForeverDB = nil
 
 ---@class SkillUpGearPage : Frame
 ---@field ShowAll CheckButton
+---@field ShowAllLabel FontString
 ---@field Slots SkillUpGearSlotButton[]
 ---@field Detail SkillUpGearDetail
 

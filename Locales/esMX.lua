@@ -94,6 +94,7 @@ L["Craft %d× %s"] = "Crear %d× %s"
 L["Craft %s"] = "Crear %s"
 L["Craft"] = "Crear"
 L["Craft next"] = "Crear la siguiente"
+L["Only show gear from my professions"] = "Mostrar solo equipo de mis profesiones"
 L["Crafted gear"] = "Equipo creado"
 L["Crafting cost: %s / Auctionator sale: %s"] = "Costo de fabricación: %s / Venta según Auctionator: %s" -- mt
 L["Crafts"] = "Creaciones"

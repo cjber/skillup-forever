@@ -51,6 +51,7 @@ local DEFAULTS = {
 	showTracker = true,
 	windowScale = 100,
 	showGearTab = false,
+	ownProfessionsOnly = false, -- the crafted gear tab lists only items this character's professions make
 	showBuffsTab = true,
 	lastSkillUpPage = {}, -- ["Name-Realm"] = "route" | "gear" | "buffs": the SkillUp page the side tab reopens
 	buffProfession = {}, -- ["Name-Realm"] = skill line: the profession the Buffs page shows

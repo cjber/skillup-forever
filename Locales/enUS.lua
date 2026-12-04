@@ -11,6 +11,9 @@ local L = setmetatable({}, {
 L["Unlearned recipe order"] = "Unlearned recipe order"
 L["How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."] =
 	"How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."
+L["Only show gear from my professions"] = "Only show gear from my professions"
+L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
+L["Go back"] = "Go back"
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."

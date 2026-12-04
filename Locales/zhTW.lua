@@ -93,6 +93,7 @@ L["Craft %d× %s"] = "製造%d× %s"
 L["Craft %s"] = "製造%s"
 L["Craft"] = "製造"
 L["Craft next"] = "製造下一個"
+L["Only show gear from my professions"] = "只顯示我的專業技能製作的裝備"
 L["Crafted gear"] = "製造裝備"
 L["Crafting cost: %s / Auctionator sale: %s"] = "製作成本：%s / Auctionator售價：%s" -- mt
 L["Crafts"] = "製造次數"

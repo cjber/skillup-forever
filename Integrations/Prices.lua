@@ -90,7 +90,7 @@ function ns.ExpectRoutePrices(items, skillLine)
 	end
 end
 
-local function AuctionatorPricesChanged()
+local function ConsumeRouteQuotes()
 	local skillLine = routeQuoteSkillLine
 	local replan = false
 	for itemID, before in pairs(routeQuotes) do
@@ -103,9 +103,7 @@ local function AuctionatorPricesChanged()
 	if not next(routeQuotes) then
 		routeQuoteSkillLine = nil
 	end
-	routePriceUpdateSkillLine = skillLine
-	ns.Changed("prices", replan and "replan" or nil)
-	routePriceUpdateSkillLine = nil
+	return skillLine, replan
 end
 
 -- AuctionDB's market value of the latest snapshot, which one underpriced listing does not move; the snapshot's
@@ -248,7 +246,7 @@ end
 -- The chosen observation wins; every other installed provider fills gaps in a fixed order.
 ---@param itemID integer
 ---@return SkillUpPrice?
-local function AuctionPrice(itemID)
+local function ReadAuctionPrice(itemID)
 	local selected = ns.db.priceSource
 	local chosen = PROVIDERS[selected]
 	local price = chosen and chosen(itemID)
@@ -264,6 +262,39 @@ local function AuctionPrice(itemID)
 		end
 	end
 	return nil
+end
+
+-- Keep the last observation even when vendor or inventory inputs drop the derived costs. Providers
+-- report that their database was updated without naming the items, including previously unpriced items.
+---@type table<integer, SkillUpPrice|false>
+local auctionQuotes = {}
+
+---@param itemID integer
+---@return SkillUpPrice?
+local function AuctionPrice(itemID)
+	local quote = auctionQuotes[itemID]
+	if quote == nil then
+		quote = ReadAuctionPrice(itemID) or false
+		auctionQuotes[itemID] = quote
+	end
+	return quote or nil
+end
+
+local function CompareAuctionPrices()
+	local changed, refresh = {}, false
+	for itemID, before in pairs(auctionQuotes) do
+		local now = ReadAuctionPrice(itemID) or false
+		if before ~= now then
+			if not before or not now or before.copper ~= now.copper or before.source ~= now.source then
+				changed[itemID] = true
+				refresh = true
+			elseif before.days ~= now.days or before.ageUnavailable ~= now.ageUnavailable then
+				refresh = true
+			end
+		end
+		auctionQuotes[itemID] = now
+	end
+	return changed, refresh
 end
 
 -- TradeSkillMaster's regional sale average, from the sale and purchase accounting its desktop app collects in the
@@ -1255,6 +1286,7 @@ end
 ---@return SkillUpMakerChoice?
 ---@return table<integer, number>? after
 ObtainCost = function(itemID, count, depth, stack, remaining, take, forPurchases, stableQuotes)
+	ns.PlanCheckpoint()
 	if stack and stack[itemID] then
 		return nil
 	end
@@ -1589,7 +1621,7 @@ function ns.CraftSaleValues(recipeID)
 			and sell > 0
 			and { copper = sell * output.quantity, source = "vendor", quantity = output.quantity }
 		or nil
-	local ah = AuctionPrice(output.itemID)
+	local ah = ReadAuctionPrice(output.itemID)
 	local auction = ah
 			and {
 				copper = ah.copper * (1 - AUCTION_CUT) * output.quantity,
@@ -1714,6 +1746,7 @@ end
 -- unit price isn't known, so the last one seen stays. The vendor is noted as a seller of what it shows, and
 -- as the latest word on its stock: what the window says replaces the bundled limit for that vendor.
 ---@return SkillUpChange?
+---@return table<integer, true>?
 local function RecordMerchant()
 	local npcID = MerchantNPC()
 	-- MERCHANT_UPDATE arrives for what this addon does not read too (another tab, a restock elsewhere). A
@@ -1721,8 +1754,10 @@ local function RecordMerchant()
 	if ns.MerchantOffers.Unchanged(npcID) then
 		return nil
 	end
-	local changed, stocked, evidence, availabilityChanged, sold = false, false, false, false, {}
+	local changed, sold = {}, {}
+	local evidence = false
 	local offers, lastByItem = {}, {}
+	local previousSeller = npcID and ns.db.sellers[npcID]
 	for index = 1, GetMerchantNumItems() do
 		local itemID = GetMerchantItemID(index)
 		local info = ns.MerchantOffers.Read(index, itemID, npcID)
@@ -1731,12 +1766,12 @@ local function RecordMerchant()
 		if itemID and info.infoPresent then
 			lastByItem[itemID] = info.rawInfo
 			if npcID and Integral(info.numAvailable, -1) and RecordStock(itemID, npcID, info.numAvailable) then
-				stocked = true
+				changed[itemID] = true
 			end
 			local each = MoneyQuote(info.rawInfo)
 			if each and each > 0 and ns.db.vendor[itemID] ~= each then
 				ns.db.vendor[itemID] = each
-				changed = true
+				changed[itemID] = true
 			end
 		end
 	end
@@ -1752,7 +1787,7 @@ local function RecordMerchant()
 						or (previous and previous.unitCopper or nil) ~= MoneyQuote(info)
 					) and (MarketGood(itemID) and ns.db.stock[itemID] ~= nil)
 				then
-					availabilityChanged = true
+					changed[itemID] = true
 				end
 			end
 		end
@@ -1762,11 +1797,43 @@ local function RecordMerchant()
 	if evidence then
 		ns.Changed("sourceEvidence")
 	end
-	return (changed or stocked or availabilityChanged) and "prices" or seen and "sources" or nil
+	local change = next(changed) and "prices" or seen and "sources" or nil
+	if seen then
+		for _, itemID in ipairs(sold) do
+			changed[itemID] = true
+		end
+		for itemID in pairs(previousSeller and previousSeller.items or {}) do
+			changed[itemID] = true
+		end
+	end
+	if change then
+		return change, changed
+	end
+end
+
+local auctionPending, entered = false, false
+local function PublishAuctionPrices()
+	auctionPending = false
+	local changed, refresh = CompareAuctionPrices()
+	local skillLine, replan = ConsumeRouteQuotes()
+	if refresh or replan then
+		routePriceUpdateSkillLine = skillLine
+		ns.Changed("prices", replan and "replan" or nil, changed)
+		routePriceUpdateSkillLine = nil
+	end
 end
 
 local function PricesChanged()
-	ns.Changed("prices")
+	if not entered then
+		PublishAuctionPrices()
+	elseif not auctionPending then
+		auctionPending = true
+		C_Timer.After(0, function()
+			if auctionPending then
+				PublishAuctionPrices()
+			end
+		end)
+	end
 end
 
 function ns.InitPrices()
@@ -1792,7 +1859,10 @@ function ns.InitPrices()
 		stockVendors, limitedQuotes = {}, {}
 		ResetCraftCosts()
 	end)
-	ns.WhenStale("prices", function()
+	ns.WhenStale("prices", function(priceItems)
+		if not priceItems then
+			auctionQuotes = {}
+		end
 		priceCache, linearCosts, stockVendors, limitedQuotes = {}, {}, {}, {}
 		professions = nil
 		ResetCraftCosts()
@@ -1831,9 +1901,12 @@ function ns.InitPrices()
 	-- A sell price a price was made without arrived. It changes prices only when it differs from the value used
 	-- meanwhile, and every arrival in a frame shares one change.
 	local repricing = false
+	local repricedItems = {}
 	local function Reprice()
 		repricing = false
-		PricesChanged()
+		local items = repricedItems
+		repricedItems = {}
+		ns.Changed("prices", nil, items)
 	end
 	ns.WhenEvent("GET_ITEM_INFO_RECEIVED", function(itemID, success)
 		local used = awaitingSell[itemID]
@@ -1842,17 +1915,23 @@ function ns.InitPrices()
 		end
 		awaitingSell[itemID] = nil
 		local sell = success and ns.Readable((select(11, C_Item.GetItemInfo(itemID))))
-		if sell == nil or sell == used or repricing then
+		if sell == nil or sell == used then
 			return nil
 		end
-		repricing = true
-		C_Timer.After(0, Reprice)
+		repricedItems[itemID] = true
+		if not repricing then
+			repricing = true
+			C_Timer.After(0, Reprice)
+		end
 	end)
 	-- On this client Auctionator fires this after a search or a full scan has filed its prices.
 	local api = AuctionatorAPI()
 	if api and api.RegisterForDBUpdate then
-		api.RegisterForDBUpdate(addonName, AuctionatorPricesChanged)
+		api.RegisterForDBUpdate(addonName, PricesChanged)
 		ns.WhenEvent("AUCTION_HOUSE_CLOSED", function()
+			if auctionPending then
+				PublishAuctionPrices()
+			end
 			ns.ExpectRoutePrices({})
 		end)
 	end
@@ -1868,7 +1947,6 @@ function ns.InitPrices()
 		end)
 	end
 	if api or ns.HasTradeSkillMaster() or ns.HasAHDB() or ns.HasNaowhForever() or ns.HasForeverLedger() then
-		local entered = false
 		ns.WhenEvent("PLAYER_ENTERING_WORLD", function()
 			if entered then
 				return nil

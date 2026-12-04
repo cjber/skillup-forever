@@ -357,8 +357,12 @@ function ns.SyncAuctionShoppingLists()
 		end
 		return
 	end
+	local tracked, planning = ns.TrackedNeeds()
+	if planning then
+		return
+	end
 	local active = {}
-	for _, entry in ipairs(ns.TrackedNeeds()) do
+	for _, entry in ipairs(tracked) do
 		local name = ns.AuctionListName(entry.plan.profession.name)
 		if name then
 			active[name] = true
@@ -433,6 +437,7 @@ end)
 -- The plan of every tracked profession of this character with the reagents it
 -- still needs, so it follows skill, target and prices.
 ---@return SkillUpTracked[]
+---@return boolean pending
 function ns.TrackedNeeds()
 	local professions = ns.RouteProfessions()
 	local tracked, key = {}, {}
@@ -444,20 +449,25 @@ function ns.TrackedNeeds()
 	table.sort(tracked, function(a, b)
 		return a.name < b.name
 	end)
-	for index, profession in ipairs(tracked) do
-		local plan = ns.PlanRoute(profession)
-		tracked[index] = { plan = plan }
-		key[#key + 1] = tostring(plan)
-		-- A followed route kept across a bag change can take new sub-crafts in place (#858).
-		key[#key + 1] = tostring(plan.revision or 0)
-		key[#key + 1] = table.concat(ns.MissingToolItems(plan), ",")
+	local pending, ready = false, {}
+	for _, profession in ipairs(tracked) do
+		local plan = ns.TrackedPlan(profession)
+		if plan then
+			ready[#ready + 1] = { plan = plan }
+			key[#key + 1] = tostring(plan)
+			-- A followed route kept across a bag change can take new sub-crafts in place (#858).
+			key[#key + 1] = tostring(plan.revision or 0)
+			key[#key + 1] = table.concat(ns.MissingToolItems(plan), ",")
+		else
+			pending = true
+		end
 	end
 	local signature = table.concat(key, ";")
 	if trackedNeeds and trackedNeeds.key == signature then
-		return trackedNeeds.tracked
+		return trackedNeeds.tracked, pending
 	end
 	local hasLimitedReagents = false
-	for _, entry in ipairs(tracked) do
+	for _, entry in ipairs(ready) do
 		entry.items = ns.RouteReagents(entry.plan)
 		for _, item in ipairs(entry.items) do
 			if item.allocatedPrice then
@@ -465,14 +475,18 @@ function ns.TrackedNeeds()
 			end
 		end
 	end
-	trackedNeeds = { key = signature, tracked = tracked, hasLimitedReagents = hasLimitedReagents }
-	return tracked
+	trackedNeeds = { key = signature, tracked = ready, hasLimitedReagents = hasLimitedReagents }
+	return ready, pending
 end
 
 -- What the open merchant sells for gold of the tracked reagents still missing.
 -- Two professions sharing a reagent need both amounts.
 local function MerchantPurchases()
-	local missing = ns.RouteDemand.Shortfalls(ns.TrackedNeeds())
+	local tracked, pending = ns.TrackedNeeds()
+	if pending then
+		return nil
+	end
+	local missing = ns.RouteDemand.Shortfalls(tracked)
 	local purchases = {}
 	for index = 1, GetMerchantNumItems() do
 		local itemID = GetMerchantItemID(index)
@@ -785,7 +799,17 @@ end
 
 local function RefreshMerchant()
 	local shown = MerchantFrame ~= nil and MerchantFrame:IsShown()
-	local purchases = ns.db.merchantButton and shown and MerchantPurchases() or {}
+	local purchases = {}
+	if ns.db.merchantButton and shown then
+		purchases = MerchantPurchases()
+		if not purchases then
+			merchantPurchases = {}
+			if merchantSelected then
+				RenderMerchantPage()
+			end
+			return
+		end
+	end
 	merchantPurchases = purchases
 	if #purchases == 0 then
 		SelectMerchantTab(false)
@@ -821,7 +845,7 @@ local merchantPending = false
 -- Price route writes only its own temporary list while its search runs; the kept lists catch up once the house closes.
 local keptListsDeferred = false
 local function RefreshTracker()
-	keptListsDeferred = ns.RoutePriceUpdateSkillLine() ~= nil
+	keptListsDeferred = keptListsDeferred or ns.RoutePriceUpdateSkillLine() ~= nil
 	if not keptListsDeferred then
 		ns.SyncAuctionShoppingLists()
 	end

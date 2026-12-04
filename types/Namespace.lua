@@ -24,7 +24,7 @@
 ---@field Print fun(msg: string)
 ---@field GamepadUI fun(): boolean Whether the client is in its gamepad interface.
 ---@field StepDropdownUnderGamepad fun(dropdown: DropdownButton) Makes a press on the dropdown step to its next choice under the gamepad interface instead of opening a menu.
----@field Changed fun(kind: SkillUpChange, also: SkillUpChange?)
+---@field Changed fun(kind: SkillUpChange, also: SkillUpChange?, priceItems?: table<integer, true>)
 ---@field NoteItemCount fun(itemID: integer) Records an item whose bag count SkillUp read, so the next bag event checks whether it moved.
 ---@field Dyadic SkillUpDyadicProducer
 ---@field Demand SkillUpJointDemandProducer
@@ -33,9 +33,9 @@
 ---@field MerchantOffers SkillUpMerchantOffers
 ---@field SupplySummaryText fun(summary: SkillUpSupplySummary): string
 ---@field RouteDemand SkillUpRouteDemandProducer
----@field WhenStale fun(name: SkillUpStale, handler: fun()?)
+---@field WhenStale fun(name: SkillUpStale, handler: (fun(priceItems?: table<integer, true>))?)
 ---@field WhenStaleObserver fun(name: SkillUpStale, observer: fun())
----@field WhenEvent fun(event: WowEvent, watcher: fun(...): SkillUpChange?)
+---@field WhenEvent fun(event: WowEvent, watcher: fun(...): SkillUpChange?, table<integer, true>?)
 ---@field RequestItemData fun(itemID: integer)
 ---@field ProfessionSkillLine fun(name?: string, reported?: integer): integer?
 ---@field CharacterKey fun(): string?
@@ -125,6 +125,9 @@
 ---@field UnpricedReagents fun(plan: SkillUpPlan): integer[]
 ---@field DominantReagent fun(plan: SkillUpPlan): { itemID: integer, need: integer, share: number }?
 ---@field RouteNotice fun(plan: SkillUpPlan): { itemID: integer, need: integer, recipes: integer }?
+---@field PlanCheckpoint fun()
+---@field RoutePlansPending fun(): boolean
+---@field TrackedPlan fun(profession: SkillUpProfession): SkillUpPlan?
 ---@field PlanRoute fun(profession: SkillUpProfession): SkillUpPlan
 ---@field RouteFollowable fun(plan: SkillUpPlan): boolean Whether every step of a route can still be walked
 ---@field TargetChanged fun(skillLine: integer, value: number): boolean Whether committing a route target would change it
@@ -215,7 +218,7 @@
 ---@field MakersOf fun(itemID: integer): integer[] The recipes that make the item, lowest recipe ID first.
 ---@field UsableMaker fun(recipeID: integer): boolean learned, not skipped, with an output and reagents: may make an intermediate
 ---@field IsTracked fun(skillLine?: integer): boolean
----@field TrackedNeeds fun(): SkillUpTracked[]
+---@field TrackedNeeds fun(): SkillUpTracked[], boolean
 ---@field ShoppingList fun(skillLineID?: integer): SkillUpAPIShoppingProfession[]
 ---@field ShoppingText fun(skillLineID?: integer): string
 ---@field ShoppingTrip fun(skillLineID?: integer): boolean
@@ -594,7 +597,7 @@ SkillUpForeverDB = nil
 ---@field count number
 
 -- What a writer or a game event says changed, and the caches and views Core/Changes.lua keeps fresh.
----@alias SkillUpChange 'recipeFilter'|'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
+---@alias SkillUpChange 'planReady'|'recipeFilter'|'preview'|'sourceEvidence'|'recipes'|'window'|'skill'|'talents'|'professions'|'prices'|'bags'|'items'|'trackerNames'|'names'|'level'|'zone'|'merchant'|'fees'|'sources'|'places'|'target'|'tracking'|'settings'|'windowScale'|'replan'
 ---@alias SkillUpStale 'craftCosts'|'sourceEvidence'|'schematics'|'prices'|'plans'|'replan'|'bags'|'trackedNeeds'|'tooltipRoute'|'tooltipRouteTools'|'api'|'route'|'recipeList'|'tracker'|'trainer'|'routeTab'|'pages'|'gear'|'buffs'|'tooltipCache'|'tooltip'|'auctionSearch'|'detailsBar'|'recipePreview'|'shoppingList'|'windowScale'
 ---@alias SkillUpPriceSource 'vendor'|'auctionator'|'tsm'|'ahdb'|'naowh'|'foreverledger'|'gather'|'auction'
 ---@alias SkillUpCollectMode 'gather'|'auction'
@@ -840,7 +843,6 @@ SkillUpForeverDB = nil
 
 ---@class SkillUpGearPage : Frame
 ---@field ShowAll CheckButton
----@field ShowAllLabel FontString
 ---@field Slots SkillUpGearSlotButton[]
 ---@field Detail SkillUpGearDetail
 

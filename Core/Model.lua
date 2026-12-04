@@ -392,6 +392,9 @@ function Model.CoveredCrafts(thresholds, from, to, skillUps, confidence)
 	local odds = { [0] = 1 }
 	local crafts = 0
 	while (odds[needed] or 0) < target and crafts < MAX_CRAFTS do
+		if ns.PlanCheckpoint then
+			ns.PlanCheckpoint()
+		end
 		crafts = crafts + 1
 		for points = needed - 1, 0, -1 do
 			local inHand = odds[points]
@@ -489,6 +492,9 @@ local function NewLeg(thresholds, from, to, skillUps)
 		p = 0,
 	}
 	while leg.p <= 0 and leg.crafts < MAX_CRAFTS do
+		if ns.PlanCheckpoint then
+			ns.PlanCheckpoint()
+		end
 		Peek(leg)
 		Commit(leg)
 	end
@@ -528,6 +534,9 @@ function Model.BudgetSegments(segments, confidence, restockCost)
 		end
 	end
 	while completion < target do
+		if ns.PlanCheckpoint then
+			ns.PlanCheckpoint()
+		end
 		local bestIndex, bestScore
 		for index = 1, count do
 			local leg = legs[index]
@@ -937,6 +946,9 @@ local function Planner(snapshot)
 		stockQuotes = {}
 		local stock
 		while route.reachedSkill < target do
+			if ns.PlanCheckpoint then
+				ns.PlanCheckpoint()
+			end
 			local skill = route.reachedSkill
 			picked[#picked + 1] = skill
 			-- Recipes with no held reagent keep the list's static ranking; the others are priced from the pool
@@ -1087,6 +1099,9 @@ local function Recommend(planner, services)
 	local baseWaiting = planner.Waiting(baseline)
 	local best, bestPreference, bestWaiting
 	for _, service in ipairs(services) do
+		if ns.PlanCheckpoint then
+			ns.PlanCheckpoint()
+		end
 		local route = planner.Changes(service, picked) and planner.Route(service) or baseline
 		local preference = 0
 		for _, segment in ipairs(route.segments) do

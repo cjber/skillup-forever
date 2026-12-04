@@ -208,6 +208,13 @@ page = {
 		return id == 3275
 	end,
 	NetCost = function() end,
+	-- The price fixture uses bundled outputs and buys its inputs directly, with no subcrafts.
+	RecipeOutput = function(recipeID)
+		return page.RecipeData[recipeID].output
+	end,
+	ItemCostDependencies = function(itemID)
+		return { itemID }
+	end,
 	Reagents = function()
 		return { { itemID = 2589, quantity = 1 } }
 	end,
@@ -217,6 +224,7 @@ page = {
 		return { { recipeID = 3276, source = { item = 6454 }, reach = 115, kindText = "vendor" } }
 	end,
 	ScrollPrice = function() end,
+	RoutePriceUpdateSkillLine = function() end,
 	-- No Questie or AtlasLoot: the one line saying what to install.
 	Catalogue = {
 		RecipeTrainersUnusable = function()

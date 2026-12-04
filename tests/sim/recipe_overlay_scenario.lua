@@ -129,8 +129,8 @@ guarded("Sorted list with unlearned recipes preserves the search", {
 	local highlight = assert(HighlightFor(assert(DrawnTarget())), "the requested row has an addon-owned highlight")
 	assert(not highlight:IsMouseClickEnabled(), "the highlight leaves native rows clickable")
 	sim:click(assert(OptionsButton(frame)))
-	sim:click(assert(MenuRow(sim.G.ForeverCoreContextMenu, "Back"), "the reveal can be cancelled"))
-	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "Back restores the overlay")
+	sim:click(assert(MenuRow(sim.G.ForeverCoreContextMenu, "Go back"), "the reveal can be cancelled"))
+	stone = assert(Find(OverlayLines(recipeList), "Rough Sharpening Stone"), "Go back restores the overlay")
 	-- A short native viewport keeps the recipe offscreen while SkillUp's list still draws it.
 	local scrollBox = recipeList.ScrollBox
 	sim:input(function()

@@ -194,12 +194,11 @@ local shieldBelow
 -- The row the shields are anchored around; false until they are anchored at all, so a first offscreen reveal anchors.
 ---@type SkillUpRecipeRow|false?
 local shieldRow = false
--- The cue that explains the two clicks, on the shield above the marked row or below it when that leaves no room.
+-- The cue that explains the two clicks, in the list's header band above the rows.
 ---@type FontString?
 local nativeCue
 ---@type string?
 local cueText
-local cueAbove
 -- The client's own node for the requested recipe and the data provider it was found in: a collapsed category hides
 -- its row, and only that category's header can be uncovered for the player to open.
 local targetNode
@@ -237,7 +236,7 @@ local function RevealNativeRecipe(recipeID)
 end
 
 -- A plain addon frame over the client's rows, never a Blizzard frame: dimming is the whole of what a shield does,
--- and the only click it takes is the one that gives up the reveal.
+-- and the only click it takes is the one that gives up the reveal. Its caller gives it the dim textures it needs.
 ---@return Frame
 local function CreateShield()
 	local frame = CreateFrame("Frame", nil, recipeList)
@@ -247,22 +246,39 @@ local function CreateShield()
 	-- The wheel stays with the client's list underneath, so an offscreen row can still be scrolled to.
 	frame:EnableMouseWheel(false)
 	frame:SetScript("OnMouseDown", ClearNativeTarget)
-	local dim = frame:CreateTexture(nil, "BACKGROUND")
-	dim:SetAllPoints(frame)
-	dim:SetColorTexture(0, 0, 0, 0.55)
 	return frame
 end
 
--- Leaves the marked row's band uncovered, or the whole viewport while that row is offscreen. The pieces span the
--- viewport and are anchored to the row, so they follow it as the list scrolls; re-anchor only when the row changes.
+-- Leaves the marked row's band uncovered, or the whole viewport while that row is offscreen. The pieces are
+-- anchored to the row and the ScrollBox, so they follow it as the list scrolls; re-anchor only when the row changes.
+-- The above shield reaches the list's top, and the cue lives in that header band, so it never covers a recipe row.
 ---@param row SkillUpRecipeRow?
 ---@param text string what the cue asks for
 local function ShieldNativeTarget(row, text)
 	if not shieldAbove then
 		shieldAbove, shieldBelow = CreateShield(), CreateShield()
-		nativeCue = shieldAbove:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		-- The viewport part keeps the ScrollBox's width, leaving the ScrollBar right of it uncovered.
+		local viewport = shieldAbove:CreateTexture(nil, "BACKGROUND")
+		viewport:SetColorTexture(0, 0, 0, 0.55)
+		viewport:SetPoint("TOPLEFT", recipeList.ScrollBox, "TOPLEFT", 0, 0)
+		viewport:SetPoint("BOTTOMRIGHT", shieldAbove, "BOTTOMRIGHT", 0, 0)
+		-- The header band, dark enough for the cue over the search box and filter button. It spans the shield's own
+		-- width, so everything dimmed is also what the shield's click covers.
+		local header = shieldAbove:CreateTexture(nil, "BACKGROUND")
+		header:SetColorTexture(0, 0, 0, 0.85)
+		header:SetPoint("TOPLEFT", shieldAbove, "TOPLEFT", 0, 0)
+		header:SetPoint("TOPRIGHT", shieldAbove, "TOPRIGHT", 0, 0)
+		header:SetPoint("BOTTOM", recipeList.ScrollBox, "TOP", 0, 0)
+		local belowDim = shieldBelow:CreateTexture(nil, "BACKGROUND")
+		belowDim:SetColorTexture(0, 0, 0, 0.55)
+		belowDim:SetAllPoints(shieldBelow)
+		nativeCue = shieldAbove:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		nativeCue:SetJustifyH("CENTER")
 		nativeCue:SetWordWrap(true)
+		nativeCue:SetPoint("LEFT", shieldAbove, "LEFT", 8, 0)
+		nativeCue:SetPoint("RIGHT", shieldAbove, "RIGHT", -8, 0)
+		nativeCue:SetPoint("TOP", recipeList, "TOP", 0, 0)
+		nativeCue:SetPoint("BOTTOM", recipeList.ScrollBox, "TOP", 0, 0)
 	end
 	local below = shieldBelow --[[@as Frame]]
 	local scrollBox = recipeList.ScrollBox
@@ -271,15 +287,20 @@ local function ShieldNativeTarget(row, text)
 		shieldRow = row
 		shieldAbove:ClearAllPoints()
 		below:ClearAllPoints()
+		-- Header to the list's top, width to the ScrollBox: the cue stays out of the rows, and the ScrollBar is
+		-- never under the shield's own click area.
+		shieldAbove:SetPoint("TOP", recipeList, "TOP", 0, 0)
+		shieldAbove:SetPoint("LEFT", scrollBox, "LEFT", 0, 0)
+		shieldAbove:SetPoint("RIGHT", scrollBox, "RIGHT", 0, 0)
 		if row then
-			shieldAbove:SetPoint("TOPLEFT", scrollBox, "TOPLEFT", 0, 0)
-			shieldAbove:SetPoint("TOPRIGHT", scrollBox, "TOPRIGHT", 0, 0)
 			shieldAbove:SetPoint("BOTTOM", row, "TOP", 0, 0)
-			below:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMLEFT", 0, 0)
-			below:SetPoint("BOTTOMRIGHT", scrollBox, "BOTTOMRIGHT", 0, 0)
-			below:SetPoint("TOP", row, "BOTTOM", 0, 0)
 		else
-			shieldAbove:SetAllPoints(scrollBox)
+			shieldAbove:SetPoint("BOTTOM", scrollBox, "BOTTOM", 0, 0)
+		end
+		below:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMLEFT", 0, 0)
+		below:SetPoint("BOTTOMRIGHT", scrollBox, "BOTTOMRIGHT", 0, 0)
+		if row then
+			below:SetPoint("TOP", row, "BOTTOM", 0, 0)
 		end
 	end
 	local cue = nativeCue --[[@as FontString]]
@@ -287,41 +308,13 @@ local function ShieldNativeTarget(row, text)
 		cueText = text
 		cue:SetText(text)
 	end
-	local above = false
-	if row then
-		local rowTop, boxTop = row:GetTop(), scrollBox:GetTop()
-		above = rowTop ~= nil and boxTop ~= nil and (boxTop - rowTop) >= cue:GetStringHeight() + 8
-	end
-	if rowChanged or above ~= cueAbove then
-		cueAbove = above
-		-- The cue moves to the shield it sits on, so that shield's own texture cannot cover it. Both edges are
-		-- anchored so a long translation wraps inside the list instead of running over the window.
-		local parent = shieldAbove --[[@as Frame]]
-		if row and not above then
-			parent = below
-		end
-		if cue:GetParent() ~= parent then
-			cue:SetParent(parent)
-		end
-		cue:ClearAllPoints()
-		if not row then
-			cue:SetPoint("LEFT", parent, "LEFT", 8, 0)
-			cue:SetPoint("RIGHT", parent, "RIGHT", -8, 0)
-		elseif above then
-			cue:SetPoint("BOTTOMLEFT", row, "TOPLEFT", 8, 4)
-			cue:SetPoint("BOTTOMRIGHT", row, "TOPRIGHT", -8, 4)
-		else
-			cue:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 8, -4)
-			cue:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", -8, -4)
-		end
-	end
 	cue:Show()
 	shieldAbove:Show()
 	below:SetShown(row ~= nil)
 end
 
--- A row clipped by the ScrollBox's top or bottom edge cannot be anchored around: the shield above it would have a
--- negative height. Treat it as offscreen until the list draws it whole. A row flush with an edge comes out of a
+-- A row clipped by the ScrollBox's top or bottom edge cannot be marked whole: its band would run into the header or
+-- past the viewport. Treat it as offscreen until the list draws it whole. A row flush with an edge comes out of a
 -- different anchor chain than the ScrollBox, so its edge can miss by float error: under a pixel is still inside.
 ---@param row SkillUpRecipeRow
 ---@param scrollBox Frame

@@ -209,6 +209,7 @@ L["Scan the auction house with Auctionator, or visit a vendor, to price reagents
 	"用Auctionator掃描拍賣場或造訪商人來取得材料價格。"
 L["Scroll"] = "配方"
 L["Scroll to the highlighted recipe, then click it."] = "捲動到醒目標示的配方，然後點選它。" -- mt
+L["Open the highlighted category, then click the recipe."] = "展開醒目標示的類別，然後點選配方。" -- mt
 L["Search"] = "搜尋"
 L["Sells for"] = "售價"
 L["Sells for x%g"] = "售價 x%g"

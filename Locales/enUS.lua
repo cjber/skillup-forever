@@ -16,6 +16,7 @@ L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
 L["Go back"] = "Go back"
 L["Click the highlighted recipe to select it."] = "Click the highlighted recipe to select it."
 L["Scroll to the highlighted recipe, then click it."] = "Scroll to the highlighted recipe, then click it."
+L["Open the highlighted category, then click the recipe."] = "Open the highlighted category, then click the recipe."
 L["A stray click in the sorted recipe list no longer selects the wrong recipe."] =
 	"A stray click in the sorted recipe list no longer selects the wrong recipe."
 ns.L = L

@@ -227,6 +227,8 @@ L["Scan the auction house with Auctionator, or visit a vendor, to price reagents
 L["Scroll"] = "Рецепт"
 L["Scroll to the highlighted recipe, then click it."] =
 	"Прокрутите к выделенному рецепту и нажмите на него." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"Откройте выделенную категорию, затем щёлкните по рецепту." -- mt
 L["Search"] = "Поиск"
 L["Sells for"] = "Продается за"
 L["Sells for x%g"] = "Продается за x%g"

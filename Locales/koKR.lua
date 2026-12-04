@@ -214,6 +214,8 @@ L["Scan the auction house with Auctionator, or visit a vendor, to price reagents
 L["Scroll"] = "제조법"
 L["Scroll to the highlighted recipe, then click it."] =
 	"강조 표시된 제조법으로 스크롤한 다음 클릭하십시오." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"강조 표시된 분류를 연 다음 제조법을 클릭하십시오." -- mt
 L["Search"] = "검색"
 L["Sells for"] = "판매 가격"
 L["Sells for x%g"] = "판매 가격 x%g"

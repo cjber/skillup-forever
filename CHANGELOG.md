@@ -14,7 +14,7 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 ### Fixed
 
-- **A stray click in the sorted recipe list no longer selects the wrong recipe.** Clicking a recipe in SkillUp's sorted list shows the game's own list with that recipe marked and everything else dimmed, with a line saying to click it (or to scroll to it). A click on the dimmed rows returns to SkillUp's list instead of selecting whatever recipe sat under the pointer. Thanks to makubob for the report and video.
+- **A stray click in the sorted recipe list no longer selects the wrong recipe.** Clicking a recipe in SkillUp's sorted list shows the game's own list with that recipe marked and everything else dimmed, with a line saying to click it, or to scroll to it or open its category first. A click on the dimmed rows returns to SkillUp's list instead of selecting whatever recipe sat under the pointer. Thanks to makubob for the report and video.
 
 ## [1.19.1] - 2026-12-04
 

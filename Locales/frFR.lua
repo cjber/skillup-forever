@@ -215,6 +215,8 @@ L["Scan the auction house with Auctionator, or visit a vendor, to price reagents
 L["Scroll"] = "Recette" -- mt
 L["Scroll to the highlighted recipe, then click it."] =
 	"Faites défiler jusqu'à la recette en surbrillance, puis cliquez dessus." -- mt
+L["Open the highlighted category, then click the recipe."] =
+	"Ouvrez la catégorie en surbrillance, puis cliquez sur la recette." -- mt
 L["Search"] = "Recherche" -- mt
 L["Sells for"] = "Se vend" -- mt
 L["Sells for x%g"] = "Se vend x%g" -- mt

@@ -350,6 +350,26 @@ function ns.PriceSourceText(price)
 	error("unknown price source: " .. tostring(price.source))
 end
 
+-- An unpriced reagent can still have a recipe this player can learn.
+---@param itemID integer
+---@return string?
+local function ReagentLearnSource(itemID)
+	local makers = ns.MakersOf(itemID)
+	if #makers == 0 then
+		return nil
+	end
+	local professions = ns.PlayerProfessions()
+	for _, recipeID in ipairs(makers) do
+		local profession = professions[ns.RecipeData[recipeID].skillLine]
+		if profession and not ns.IsLearned(recipeID) and not ns.SpecialisationLocked(recipeID) then
+			local source = ns.LearnSource(profession, recipeID)
+			if source then
+				return ns.LearnSourceText(source)
+			end
+		end
+	end
+end
+
 -- One line per reagent with its price and source, then the craft and per-skill-up totals.
 ---@param tooltip GameTooltip
 ---@param recipeID integer
@@ -384,7 +404,9 @@ local function AddCost(tooltip, recipeID, d)
 				1
 			)
 		else
-			tooltip:AddDoubleLine(left, L["no price"], 1, 1, 1, 0.5, 0.5, 0.5)
+			local source = ReagentLearnSource(reagent.itemID)
+			local detail = source and string.format(L["%s (%s)"], L["no price"], source) or L["no price"]
+			tooltip:AddDoubleLine(left, detail, 1, 1, 1, 0.5, 0.5, 0.5)
 		end
 	end
 	if not d.cost then

@@ -10,13 +10,16 @@ local L = ns.L
 -- what its reagents still lack for that many (#142). It only searches; buying stays the player's.
 
 local CALLER = "SkillUp Forever"
--- How many of a recipe to search reagents for, once its route is ready.
+-- How many of a recipe to search reagents for. Wait only if there is a route to plan.
 ---@param recipeID integer
 ---@return integer?
 function ns.PlannedCrafts(recipeID)
 	local recipe = ns.RecipeData[recipeID]
 	local profession = recipe and ns.RouteProfessions()[recipe.skillLine]
-	local plan = profession and ns.TrackedPlan(profession)
+	if not profession then
+		return 1
+	end
+	local plan = ns.TrackedPlan(profession)
 	if not plan then
 		return nil
 	end

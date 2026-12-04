@@ -226,6 +226,12 @@ local function AttachBar(client)
 	return assert(row), page
 end
 
+local noRoute = Load({})
+noRoute.professions = {}
+equal(noRoute.ns.RouteProfessions()[129], nil, "First Aid is absent from the character's route professions")
+local noRouteBar = AttachBar(noRoute)
+equal(noRouteBar.Count:GetText(), "1", "a recipe without a route displays one craft immediately")
+
 -- Opening the auction house cold leaves the count blank until the planner publishes its result.
 for _, typed in ipairs({ false, true }) do
 	local pending = Load({})

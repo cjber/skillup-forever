@@ -279,6 +279,7 @@ local function ShieldNativeTarget(row, text)
 		nativeCue:SetPoint("BOTTOM", shieldHeader, "BOTTOM", 0, 0)
 	end
 	local below = shieldBelow --[[@as Frame]]
+	local header = shieldHeader --[[@as Frame]]
 	local scrollBox = recipeList.ScrollBox
 	local rowChanged = shieldRow ~= row
 	if rowChanged then
@@ -303,7 +304,7 @@ local function ShieldNativeTarget(row, text)
 	end
 	cue:Show()
 	shieldAbove:Show()
-	shieldHeader:Show()
+	header:Show()
 	below:SetShown(row ~= nil)
 end
 

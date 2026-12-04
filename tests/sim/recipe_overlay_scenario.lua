@@ -33,6 +33,18 @@ local function OpenBlacksmithing(sim, settings)
 	})
 end
 
+-- The one Mining recipe: a plain craft, never a buff.
+local Mining = {
+	skillLineID = 186,
+	name = "Mining",
+	skill = 70,
+	max = 75,
+	categories = { { id = 1, name = "Smelting" } },
+	recipes = {
+		{ id = 2657, name = "Smelt Copper", category = 1, itemID = 2840 },
+	},
+}
+
 local function Namespace(sim)
 	for _, addon in ipairs(sim.loader.addons) do
 		if addon.name == ADDON then
@@ -204,16 +216,7 @@ guarded("Buffs-only leaves a profession without buff recipes whole", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local stopWatching = Watch(sim, ADDON)
-	local frame = OpenProfession(sim, { buffsOnly = true }, {
-		skillLineID = 186,
-		name = "Mining",
-		skill = 70,
-		max = 75,
-		categories = { { id = 1, name = "Smelting" } },
-		recipes = {
-			{ id = 2657, name = "Smelt Copper", category = 1, itemID = 2840 },
-		},
-	})
+	local frame = OpenProfession(sim, { buffsOnly = true }, Mining)
 	local ns = Namespace(sim)
 	assert(ns.db.buffsOnly == true, "the buffs filter is on")
 	assert(not ns.BuffProfessionLines()[186], "Mining has no buff recipe")
@@ -226,6 +229,21 @@ guarded("Buffs-only leaves a profession without buff recipes whole", {
 		end
 	end
 	assert(smelt and smelt:IsVisible(), "the client's own Smelt Copper row stays visible")
+	local violations = stopWatching()
+	assert(violations == "", violations)
+end)
+
+guarded("A sort still draws the whole list for a profession without buff recipes", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local stopWatching = Watch(sim, ADDON)
+	local frame = OpenProfession(sim, { buffsOnly = true, sortMode = "newest" }, Mining)
+	local ns = Namespace(sim)
+	assert(ns.db.buffsOnly == true, "the buffs filter is on")
+	assert(not ns.BuffProfessionLines()[186], "Mining has no buff recipe")
+	local recipeList = frame.CraftingPage.RecipeList
+	assert(OverlayShown(sim, recipeList), "the sort draws the overlay")
+	assert(Find(OverlayLines(recipeList), "Smelt Copper"), "the whole list is drawn, not only buffs")
 	local violations = stopWatching()
 	assert(violations == "", violations)
 end)

@@ -5,30 +5,40 @@ local guarded = dofile("tests/sim/guarded_scenario.lua")(scenario, ADDON)
 local ForeverCore = dofile("tests/forever_core.lua")
 local Watch = dofile("tests/sim/frame_mutation_guard.lua")
 
-local function OpenBlacksmithing(sim, settings)
-	sim.world.professions = {
-		{
-			skillLineID = 164,
-			name = "Blacksmithing",
-			skill = 70,
-			max = 75,
-			categories = { { id = 1, name = "Materials" } },
-			recipes = {
-				{ id = 2660, name = "Rough Sharpening Stone", category = 1, itemID = 2862, reagents = { { 2835, 1 } } },
-				{ id = 3116, name = "Coarse Weightstone", category = 1, itemID = 3240, reagents = { { 2836, 1 } } },
-			},
-		},
-	}
-	-- The client names every spell; the simulator names only the recipes above.
+local function OpenProfession(sim, settings, profession)
+	sim.world.professions = { profession }
+	-- The client names every spell; the simulator names only the fixture's recipes.
 	local spellName = sim.impl["C_Spell.GetSpellName"]
 	sim.impl["C_Spell.GetSpellName"] = function(spellID)
 		return spellName(spellID) or ("Recipe " .. spellID)
 	end
 	sim:login({ savedVariables = { SkillUpForeverDB = settings } })
 	sim:event("ADDON_LOADED", "Blizzard_TokenUI")
-	local frame = sim:openProfessions(164)
+	local frame = sim:openProfessions(profession.skillLineID)
 	sim:tick(0.3)
 	return frame
+end
+
+local function OpenBlacksmithing(sim, settings)
+	return OpenProfession(sim, settings, {
+		skillLineID = 164,
+		name = "Blacksmithing",
+		skill = 70,
+		max = 75,
+		categories = { { id = 1, name = "Materials" } },
+		recipes = {
+			{ id = 2660, name = "Rough Sharpening Stone", category = 1, itemID = 2862, reagents = { { 2835, 1 } } },
+			{ id = 3116, name = "Coarse Weightstone", category = 1, itemID = 3240, reagents = { { 2836, 1 } } },
+		},
+	})
+end
+
+local function Namespace(sim)
+	for _, addon in ipairs(sim.loader.addons) do
+		if addon.name == ADDON then
+			return addon.ns
+		end
+	end
 end
 
 -- SkillUp's lines over the client's list, in drawn order.
@@ -58,6 +68,18 @@ local function Find(lines, text)
 			return line, index
 		end
 	end
+end
+
+-- Whether SkillUp's own overlay frame is shown over the client's rows, empty or not.
+local function OverlayShown(sim, recipeList)
+	for _, child in ipairs({ recipeList:GetChildren() }) do
+		local state = sim.widgets.state[child]
+		local _, relativeTo = child:GetPoint(1)
+		if state and state.creator == ADDON and relativeTo == recipeList.ScrollBox and child:IsShown() then
+			return true
+		end
+	end
+	return false
 end
 
 local function OptionsButton(frame)
@@ -166,12 +188,7 @@ guarded("Buffs-only list shows only buffs this level can use", {
 }, function(sim)
 	local stopWatching = Watch(sim, ADDON)
 	local frame = OpenBlacksmithing(sim, { buffsOnly = true })
-	local ns
-	for _, addon in ipairs(sim.loader.addons) do
-		if addon.name == ADDON then
-			ns = addon.ns
-		end
-	end
+	local ns = Namespace(sim)
 	local level = sim.G.UnitLevel("player")
 	local lines = OverlayLines(frame.CraftingPage.RecipeList)
 	for recipeID, name in pairs({ [2660] = "Rough Sharpening Stone", [3116] = "Coarse Weightstone" }) do
@@ -183,20 +200,42 @@ guarded("Buffs-only list shows only buffs this level can use", {
 	assert(violations == "", violations)
 end)
 
+guarded("Buffs-only leaves a profession without buff recipes whole", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local stopWatching = Watch(sim, ADDON)
+	local frame = OpenProfession(sim, { buffsOnly = true }, {
+		skillLineID = 186,
+		name = "Mining",
+		skill = 70,
+		max = 75,
+		categories = { { id = 1, name = "Smelting" } },
+		recipes = {
+			{ id = 2657, name = "Smelt Copper", category = 1, itemID = 2840 },
+		},
+	})
+	local ns = Namespace(sim)
+	assert(ns.db.buffsOnly == true, "the buffs filter is on")
+	assert(not ns.HasBuffRecipes(186), "Mining has no buff recipe")
+	local recipeList = frame.CraftingPage.RecipeList
+	assert(not OverlayShown(sim, recipeList), "no overlay covers the client's list")
+	local smelt
+	for _, row in ipairs(sim:recipeRows()) do
+		if row.recipeInfo.recipeID == 2657 then
+			smelt = row.frame
+		end
+	end
+	assert(smelt and smelt:IsVisible(), "the client's own Smelt Copper row stays visible")
+	local violations = stopWatching()
+	assert(violations == "", violations)
+end)
+
 guarded("Default settings leave the client's list uncovered", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	local frame = OpenBlacksmithing(sim, {})
 	assert(#OverlayLines(frame.CraftingPage.RecipeList) == 0, "no overlay with Blizzard order and no filter")
 end)
-
-local function Namespace(sim)
-	for _, addon in ipairs(sim.loader.addons) do
-		if addon.name == ADDON then
-			return addon.ns
-		end
-	end
-end
 
 guarded("Sorted lines keep the client's shift-click link and favourite menu", {
 	addons = ForeverCore.addons(),

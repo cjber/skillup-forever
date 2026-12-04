@@ -189,6 +189,30 @@ function ns.UsableBuff(recipeID, level)
 	return ns.UsableBuffs(level)[recipeID] == true
 end
 
+-- The skill lines with at least one recipe whose product is a buff, at any level: the recipe list's buff
+-- filter narrows only a profession that has buffs to show, so one without keeps its full list (#1118).
+-- Kept until the bundled data is replaced.
+---@type table<integer, true>?
+local buffSkillLines
+---@type table?
+local buffSkillLinesData
+---@param skillLine integer?
+---@return boolean
+function ns.HasBuffRecipes(skillLine)
+	if not skillLine then
+		return false
+	end
+	if not buffSkillLines or buffSkillLinesData ~= ns.RecipeData then
+		buffSkillLines, buffSkillLinesData = {}, ns.RecipeData
+		for recipeID, recipe in pairs(ns.RecipeData) do
+			if recipe.skillLine and ns.BuffLevel(recipeID) ~= nil then
+				buffSkillLines[recipe.skillLine] = true
+			end
+		end
+	end
+	return buffSkillLines[skillLine] == true
+end
+
 -- [spellID] = true while its description is on the way, so one redraw covers every tooltip that showed its name.
 ---@type table<integer, true>
 local pendingText = {}

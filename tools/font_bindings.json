@@ -733,7 +733,7 @@
     },
     {
       "source": "UI/Shopping.lua",
-      "sha256": "0df6c754510a7e03d7f073b6b384a6051a9876c417c98f37a5db46397a71cdaf",
+      "sha256": "5c033e9ec5f7f2648cb373a48fe33b89241f11930b1d3152af4fc122c55d6c07",
       "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template. Reviewed #561: temporary list ownership has no text widget bindings. A kept-list sync deferred during a Price route search runs when the auction house closes; no widget or font change. Reviewed #1106: shopping list sync waits for sliced plans; no font, binding or phrase changes.",
       "bindings": [
         {

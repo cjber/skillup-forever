@@ -2036,6 +2036,7 @@ function ns.TrackedPlan(profession)
 	end
 	local skillLine = profession.skillLine
 	local intent = Intent(profession)
+	---@type SkillUpFollowedRoute?
 	local kept = committed[skillLine]
 	if kept and kept.intent ~= intent then
 		kept = nil

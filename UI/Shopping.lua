@@ -511,6 +511,7 @@ end
 
 -- What the open merchant sells for gold of the tracked reagents still missing.
 -- Two professions sharing a reagent need both amounts.
+---@return {index: integer, count: integer, cost: number}[]?
 local function MerchantPurchases()
 	local tracked, _, waiting = ns.TrackedNeeds()
 	if waiting and #tracked == 0 then
@@ -831,14 +832,15 @@ local function RefreshMerchant()
 	local shown = MerchantFrame ~= nil and MerchantFrame:IsShown()
 	local purchases = {}
 	if ns.db.merchantButton and shown then
-		purchases = MerchantPurchases()
-		if not purchases then
+		local available = MerchantPurchases()
+		if not available then
 			merchantPurchases = {}
 			if merchantSelected then
 				RenderMerchantPage()
 			end
 			return
 		end
+		purchases = available
 	end
 	merchantPurchases = purchases
 	if #purchases == 0 then

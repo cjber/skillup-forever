@@ -216,7 +216,7 @@ guarded("Buffs-only leaves a profession without buff recipes whole", {
 	})
 	local ns = Namespace(sim)
 	assert(ns.db.buffsOnly == true, "the buffs filter is on")
-	assert(not ns.HasBuffRecipes(186), "Mining has no buff recipe")
+	assert(not ns.BuffProfessionLines()[186], "Mining has no buff recipe")
 	local recipeList = frame.CraftingPage.RecipeList
 	assert(not OverlayShown(sim, recipeList), "no overlay covers the client's list")
 	local smelt

@@ -112,15 +112,14 @@ local profession = ns.PlayerProfessions()[185]
 
 -- Which professions have a buff recipe at all, whatever level its buff asks for (#1118): the recipe list's
 -- buff filter narrows only these.
-equal(ns.HasBuffRecipes(171), true, "Alchemy has a buff recipe")
-equal(ns.HasBuffRecipes(164), true, "Blacksmithing has buff recipes")
-equal(ns.HasBuffRecipes(186), false, "Mining has none")
-equal(ns.HasBuffRecipes(nil), false, "no profession has none")
+equal(ns.BuffProfessionLines()[171], true, "Alchemy has a buff recipe")
+equal(ns.BuffProfessionLines()[164], true, "Blacksmithing has buff recipes")
+equal(ns.BuffProfessionLines()[186], nil, "Mining has none")
 local recipeData = ns.RecipeData
 ns.RecipeData = { [99] = { skillLine = 186, reagents = {}, output = { itemID = 100, quantity = 1 } } }
-equal(ns.HasBuffRecipes(186), true, "a replaced recipe table rebuilds the buff professions")
+equal(ns.BuffProfessionLines()[186], true, "a replaced recipe table rebuilds the buff professions")
 ns.RecipeData = recipeData
-equal(ns.HasBuffRecipes(171), true, "and the restored one rebuilds them again")
+equal(ns.BuffProfessionLines()[171], true, "and the restored one rebuilds them again")
 
 ---@param label string
 ---@return SkillUpBuffRow?

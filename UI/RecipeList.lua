@@ -242,6 +242,12 @@ local function OwnList()
 	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
 end
 
+-- The client's data provider the buff filter last answered for, and that answer: Sync asks every frame, and
+-- GetBaseProfessionInfo allocates a table, so the provider (new on each profession switch) is the cache key.
+---@type SkillUpTreeProvider?
+local buffProvider
+local buffApplies = false
+
 -- Whether the buff filter narrows the open list. Only a profession with buff recipes is narrowed: one with
 -- none keeps its full list, and with no other list option on the client's own list stays uncovered (#1118).
 ---@return boolean
@@ -250,8 +256,15 @@ local function BuffFilter()
 	if not db.buffsOnly then
 		return false
 	end
+	local provider = recipeList.ScrollBox:GetDataProvider()
+	if provider == buffProvider then
+		return buffApplies
+	end
 	local base = C_TradeSkillUI.GetBaseProfessionInfo()
-	return base ~= nil and ns.HasBuffRecipes(ns.ProfessionSkillLine(base.professionName, base.professionID))
+	buffProvider = provider
+	buffApplies = base ~= nil
+		and ns.BuffProfessionLines()[ns.ProfessionSkillLine(base.professionName, base.professionID)] == true
+	return buffApplies
 end
 
 ---@return boolean

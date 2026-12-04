@@ -178,7 +178,7 @@
 ---@field AuctionProvider fun(): "auctionator"|"tsm"|"ahdb"|"naowh"|"foreverledger"|nil
 ---@field HasTradeSkillMaster fun(): boolean
 ---@field WithItemNames fun(items: SkillUpShoppingItem[], callback: fun())
----@field PlannedCrafts fun(recipeID: integer): integer
+---@field PlannedCrafts fun(recipeID: integer): integer?
 ---@field ReagentShortfall fun(recipeID: integer, count: integer): SkillUpShoppingItem[], integer
 ---@field SearchReagents fun(recipeID: integer, count: integer): 'auctionator'|'pending'|'game'|'loading'|'unfilled'|'elsewhere'|'none', SkillUpShoppingItem?
 ---@field AttachAuctionSearch fun()

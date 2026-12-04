@@ -543,7 +543,7 @@ local function OptionsMenu(_, root)
 		if info then
 			root:CreateTitle(string.format(L["Select %s in the recipe list first."], info.name))
 		end
-		root:CreateButton(L["Back"], ClearNativeTarget)
+		root:CreateButton(L["Go back"], ClearNativeTarget)
 	end
 	for _, toggle in ipairs({
 		{ "showUnlearned", L["List unlearned recipes"] },

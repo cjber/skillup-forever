@@ -355,6 +355,20 @@ local function SellPrice(itemID)
 	return sell
 end
 
+-- Keep the sell input used by derived costs so a scan can detect a changed fallback.
+---@type table<integer, number|false>
+local sellQuotes = {}
+
+---@param itemID integer
+---@return number?
+local function ObservedSellPrice(itemID)
+	local sell = SellPrice(itemID)
+	if sellQuotes[itemID] == nil then
+		sellQuotes[itemID] = sell or false
+	end
+	return sell
+end
+
 -- Auction value is net of the house's 5% cut and only counts when it beats the vendor.
 local AUCTION_CUT = 0.05
 
@@ -375,7 +389,7 @@ end
 local function SaleValue(itemID)
 	local ah = AuctionPrice(itemID)
 	local resale = ah and ah.copper * (1 - AUCTION_CUT)
-	local sell = SellPrice(itemID)
+	local sell = ObservedSellPrice(itemID)
 	if ah and resale and (not sell or resale > sell) then
 		return resale, "auction", ah.source
 	end
@@ -1585,7 +1599,7 @@ local function CraftValue(recipeID)
 	if mode == "none" then
 		return nil
 	end
-	local sell = SellPrice(output.itemID)
+	local sell = ObservedSellPrice(output.itemID)
 	---@type number?
 	local market = nil
 	---@type 'auction'|'sale'?
@@ -1815,6 +1829,11 @@ local auctionPending, entered = false, false
 local function PublishAuctionPrices()
 	auctionPending = false
 	local changed, refresh = CompareAuctionPrices()
+	for itemID, before in pairs(sellQuotes) do
+		if (SellPrice(itemID) or false) ~= before then
+			changed[itemID], refresh = true, true
+		end
+	end
 	local skillLine, replan = ConsumeRouteQuotes()
 	if refresh or replan then
 		routePriceUpdateSkillLine = skillLine
@@ -1863,7 +1882,7 @@ function ns.InitPrices()
 		if not priceItems then
 			auctionQuotes = {}
 		end
-		priceCache, linearCosts, stockVendors, limitedQuotes = {}, {}, {}, {}
+		priceCache, linearCosts, stockVendors, limitedQuotes, sellQuotes = {}, {}, {}, {}, {}
 		professions = nil
 		ResetCraftCosts()
 	end)
@@ -1937,8 +1956,10 @@ function ns.InitPrices()
 	end
 	-- Installed price addons finish loading their databases at login. Drop any early misses once on entering the world.
 	if ns.HasAHDB() and type(AuctionDB.Listen) == "function" then
-		pcall(AuctionDB.Listen, AuctionDB, "SCAN_DATA", PricesChanged)
-		pcall(AuctionDB.Listen, AuctionDB, "HISTORY_MERGED", PricesChanged)
+		-- AHDB publishes completed scans and merged snapshots. Price readers can use them
+		-- immediately, while tracked plans still run in the planner's frame queue.
+		pcall(AuctionDB.Listen, AuctionDB, "SCAN_DATA", PublishAuctionPrices)
+		pcall(AuctionDB.Listen, AuctionDB, "HISTORY_MERGED", PublishAuctionPrices)
 	end
 	-- These providers expose quotes without a database update callback.
 	if ns.HasTradeSkillMaster() or ns.HasNaowhForever() or ns.HasForeverLedger() then

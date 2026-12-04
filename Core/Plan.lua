@@ -11,13 +11,6 @@ local L = ns.L
 local SLICE_MS = 2
 ---@type thread?
 local planningThread
-local deadline = 0
-
-function ns.PlanCheckpoint()
-	if planningThread and coroutine.running() == planningThread and debugprofilestop() >= deadline then
-		coroutine.yield()
-	end
-end
 
 -- The levelling plan: from a profession, the recipes this character knows, prices and trainer
 -- data to the steps a player walks. Everything it returns is in base skill, the number the
@@ -2093,8 +2086,7 @@ workFrame:SetScript("OnUpdate", function(self)
 		ns.Changed("planReady")
 		return
 	end
-	deadline = debugprofilestop() + SLICE_MS
-	local ok, failure = coroutine.resume(thread)
+	local ok, failure = ns.Model.ResumePlan(thread, debugprofilestop() + SLICE_MS)
 	if not ok or coroutine.status(thread) == "dead" then
 		queued[profession.skillLine] = nil
 		activeProfession, planningThread = nil, nil

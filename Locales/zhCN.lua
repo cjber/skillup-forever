@@ -4,6 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"登录、访问商人和扫描拍卖行时更加流畅。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt
@@ -275,7 +277,6 @@ L["What's new after an update"] = "更新后的新内容"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"鼠标指向配方时提示显示的位置。放在窗口旁边就不会挡住材料。"
 L["Window scale"] = "窗口缩放" -- mt
-L["Recipe list options beside the recipe list."] = "配方列表旁边的配方列表选项。" -- mt
 L["World drop"] = "世界掉落"
 L["Wrist"] = "手腕"
 L["You have it"] = "已拥有"

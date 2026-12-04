@@ -4,6 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
+L["Less stutter when logging in, visiting merchants and scanning auctions."] =
+	"접속하거나 상인을 방문하거나 경매장을 스캔할 때 끊김이 줄어듭니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt
@@ -280,7 +282,6 @@ L["What's new after an update"] = "업데이트 후 새로운 점"
 L["Where the tooltip goes when you hover a recipe. Beside the window, it stays clear of the reagents."] =
 	"제조법에 마우스를 올렸을 때 툴팁이 나타나는 위치입니다. 창 옆에 두면 재료를 가리지 않습니다."
 L["Window scale"] = "창 배율" -- mt
-L["Recipe list options beside the recipe list."] = "제조법 목록 옆에 제조법 목록 옵션이 있습니다." -- mt
 L["World drop"] = "무작위 전리품"
 L["Wrist"] = "손목"
 L["You have it"] = "보유 중"

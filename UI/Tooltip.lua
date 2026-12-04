@@ -354,12 +354,9 @@ end
 ---@param itemID integer
 ---@return string?
 local function ReagentLearnSource(itemID)
-	local makers = ns.MakersOf(itemID)
-	if #makers == 0 then
-		return nil
-	end
-	local professions = ns.PlayerProfessions()
-	for _, recipeID in ipairs(makers) do
+	local professions
+	for _, recipeID in ipairs(ns.MakersOf(itemID)) do
+		professions = professions or ns.PlayerProfessions()
 		local profession = professions[ns.RecipeData[recipeID].skillLine]
 		if profession and not ns.IsLearned(recipeID) and not ns.SpecialisationLocked(recipeID) then
 			local source = ns.LearnSource(profession, recipeID)

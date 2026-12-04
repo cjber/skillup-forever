@@ -353,8 +353,7 @@ local function Apply(kinds, priceItems)
 		end
 	end
 	for _, name in ipairs(ORDER) do
-		-- These views read a plan synchronously. Once the price or explicit replan jobs
-		-- finish, planReady redraws them from the finished cache.
+		-- Batch these views' redraws until the queued price or replan jobs finish.
 		if
 			(name == "route" or name == "auctionSearch")
 			and (priceItems or kinds.replan or kinds.planReady)
@@ -365,11 +364,7 @@ local function Apply(kinds, priceItems)
 		local handler = stale[name] and handlers[name]
 		if handler then
 			-- One failing cache or view doesn't stop the rest; the error is kept for /skillup report.
-			if name == "plans" or name == "prices" then
-				ns.core.SafeCall(LABELS[name], handler, priceItems)
-			else
-				ns.core.SafeCall(LABELS[name], handler)
-			end
+			ns.core.SafeCall(LABELS[name], handler, priceItems)
 		end
 		local notified = stale[name] and observers[name]
 		if notified then

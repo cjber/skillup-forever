@@ -127,7 +127,7 @@
 ---@field RouteNotice fun(plan: SkillUpPlan): { itemID: integer, need: integer, recipes: integer }?
 ---@field PlanCheckpoint fun()
 ---@field RoutePlansPending fun(): boolean
----@field TrackedPlan fun(profession: SkillUpProfession): SkillUpPlan?
+---@field TrackedPlan fun(profession: SkillUpProfession): SkillUpPlan?, boolean
 ---@field PlanRoute fun(profession: SkillUpProfession): SkillUpPlan
 ---@field RouteFollowable fun(plan: SkillUpPlan): boolean Whether every step of a route can still be walked
 ---@field TargetChanged fun(skillLine: integer, value: number): boolean Whether committing a route target would change it
@@ -218,7 +218,7 @@
 ---@field MakersOf fun(itemID: integer): integer[] The recipes that make the item, lowest recipe ID first.
 ---@field UsableMaker fun(recipeID: integer): boolean learned, not skipped, with an output and reagents: may make an intermediate
 ---@field IsTracked fun(skillLine?: integer): boolean
----@field TrackedNeeds fun(): SkillUpTracked[], boolean
+---@field TrackedNeeds fun(): SkillUpTracked[], boolean, boolean
 ---@field ShoppingList fun(skillLineID?: integer): SkillUpAPIShoppingProfession[]
 ---@field ShoppingText fun(skillLineID?: integer): string
 ---@field ShoppingTrip fun(skillLineID?: integer): boolean

@@ -357,8 +357,8 @@ function ns.SyncAuctionShoppingLists()
 		end
 		return
 	end
-	local tracked, planning = ns.TrackedNeeds()
-	if planning then
+	local tracked, _, waiting = ns.TrackedNeeds()
+	if waiting then
 		return
 	end
 	local active = {}
@@ -420,17 +420,28 @@ end
 -- price (Integrations/Prices.lua's SellPrice), which reports `prices` when it arrives. A bag change is the
 -- one input whose effect the key can tell apart: it reads each plan and the tools the bags still lack, so a
 -- tool picked up rebuilds the list while a bag of unrelated loot leaves it alone. The tracker, the merchant
--- tab, the public API and the tooltip index share one build.
----@type { key: string, tracked: SkillUpTracked[], hasLimitedReagents: boolean }?
-local trackedNeeds
+-- tab and the tooltip index share one build.
+---@class SkillUpTrackedMaterials
+---@field entry SkillUpTracked
+---@field revision integer
+---@field tools string
+---@field epoch integer
+---@field limited boolean
+
+---@type table<SkillUpPlan, SkillUpTrackedMaterials>
+local trackedMaterials = {}
+---@type SkillUpTracked[]
+local trackedNeeds = {}
+local materialsEpoch = 0
+local hasLimitedReagents = false
 
 ns.WhenStale("trackedNeeds", function()
-	trackedNeeds = nil
+	materialsEpoch = materialsEpoch + 1
 end)
 
 ns.WhenStaleObserver("bags", function()
-	if trackedNeeds and trackedNeeds.hasLimitedReagents then
-		trackedNeeds = nil
+	if hasLimitedReagents then
+		materialsEpoch = materialsEpoch + 1
 	end
 end)
 
@@ -438,9 +449,10 @@ end)
 -- still needs, so it follows skill, target and prices.
 ---@return SkillUpTracked[]
 ---@return boolean pending
+---@return boolean waitingForFirstPlan
 function ns.TrackedNeeds()
 	local professions = ns.RouteProfessions()
-	local tracked, key = {}, {}
+	local tracked = {}
 	for skillLine, profession in pairs(professions) do
 		if ns.IsTracked(skillLine) then
 			tracked[#tracked + 1] = profession
@@ -449,41 +461,59 @@ function ns.TrackedNeeds()
 	table.sort(tracked, function(a, b)
 		return a.name < b.name
 	end)
-	local pending, ready = false, {}
+	local pending, waiting, changed = false, false, false
+	local ready, materials = {}, {}
+	hasLimitedReagents = false
 	for _, profession in ipairs(tracked) do
-		local plan = ns.TrackedPlan(profession)
+		local plan, refreshing = ns.TrackedPlan(profession)
+		pending = pending or refreshing
 		if plan then
-			ready[#ready + 1] = { plan = plan }
-			key[#key + 1] = tostring(plan)
-			-- A followed route kept across a bag change can take new sub-crafts in place (#858).
-			key[#key + 1] = tostring(plan.revision or 0)
-			key[#key + 1] = table.concat(ns.MissingToolItems(plan), ",")
-		else
-			pending = true
-		end
-	end
-	local signature = table.concat(key, ";")
-	if trackedNeeds and trackedNeeds.key == signature then
-		return trackedNeeds.tracked, pending
-	end
-	local hasLimitedReagents = false
-	for _, entry in ipairs(ready) do
-		entry.items = ns.RouteReagents(entry.plan)
-		for _, item in ipairs(entry.items) do
-			if item.allocatedPrice then
-				hasLimitedReagents = true
+			local cached = trackedMaterials[plan]
+			local revision = plan.revision or 0
+			local tools = table.concat(ns.MissingToolItems(plan), ",")
+			-- Keep the committed materials during a refresh. Re-expanding stale routes here would
+			-- price their subcrafts on the UI's frame before the planner gets its first slice.
+			if
+				not cached
+				or cached.revision ~= revision
+				or cached.tools ~= tools
+				or (cached.epoch ~= materialsEpoch and not refreshing)
+			then
+				local items = ns.RouteReagents(plan)
+				local limited = false
+				for _, item in ipairs(items) do
+					if item.allocatedPrice then
+						limited = true
+						break
+					end
+				end
+				cached = {
+					entry = { plan = plan, items = items },
+					revision = revision,
+					tools = tools,
+					epoch = materialsEpoch,
+					limited = limited,
+				}
 			end
+			materials[plan] = cached
+			ready[#ready + 1] = cached.entry
+			changed = changed or trackedNeeds[#ready] ~= cached.entry
+			hasLimitedReagents = hasLimitedReagents or cached.limited
+		else
+			waiting = waiting or refreshing
 		end
 	end
-	trackedNeeds = { key = signature, tracked = ready, hasLimitedReagents = hasLimitedReagents }
-	return ready, pending
+	if changed or #ready ~= #trackedNeeds then
+		trackedNeeds, trackedMaterials = ready, materials
+	end
+	return trackedNeeds, pending, waiting
 end
 
 -- What the open merchant sells for gold of the tracked reagents still missing.
 -- Two professions sharing a reagent need both amounts.
 local function MerchantPurchases()
-	local tracked, pending = ns.TrackedNeeds()
-	if pending then
+	local tracked, _, waiting = ns.TrackedNeeds()
+	if waiting and #tracked == 0 then
 		return nil
 	end
 	local missing = ns.RouteDemand.Shortfalls(tracked)

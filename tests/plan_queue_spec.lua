@@ -1,6 +1,7 @@
 local Client = dofile("tests/client.lua")
 local equal = Client.equal
 local SKILL, RECIPE, REAGENT = 197, 12345, 2589
+local UNREACHABLE = 12346
 
 local function Fixture(tracked)
 	local c = Client.load({
@@ -8,7 +9,10 @@ local function Fixture(tracked)
 		saved = { routeTargets = { [SKILL] = 10 }, trackedProfessions = tracked and { [SKILL] = true } or {} },
 		auctionator = true,
 		data = {
-			RecipeData = { [RECIPE] = { skillLine = SKILL, reagents = { { itemID = REAGENT, quantity = 1 } } } },
+			RecipeData = {
+				[RECIPE] = { skillLine = SKILL, reagents = { { itemID = REAGENT, quantity = 1 } } },
+				[UNREACHABLE] = { skillLine = SKILL, reagents = {} },
+			},
 			Thresholds = { [RECIPE] = { 1, 25, 30, 35 } },
 			VendorPrices = { [REAGENT] = 5 },
 		},
@@ -144,6 +148,20 @@ Case("E1 complete public shopping read", function()
 	local entries = c.G.SkillUpForever.API.ShoppingList(SKILL)
 	equal(#entries, 1, "the public read finishes the queued route")
 	equal(entries[1].items[1].itemID, REAGENT, "the public list contains the planned reagent")
+end)
+
+Case("cold plan reads only candidate schematics", function()
+	local c = Fixture(false)
+	local read = c.G.C_TradeSkillUI.GetRecipeSchematic
+	local unrelatedReads = 0
+	c.G.C_TradeSkillUI.GetRecipeSchematic = function(recipeID)
+		if recipeID == UNREACHABLE then
+			unrelatedReads = unrelatedReads + 1
+		end
+		return read(recipeID)
+	end
+	assert(c.ns.PlanRoute(c.ns.RouteProfessions()[SKILL]).reached == 10, "the route reaches its target")
+	equal(unrelatedReads, 0, "planning does not read an unrelated schematic to index its prices")
 end)
 
 assert(#failures == 0, table.concat(failures, "\n"))

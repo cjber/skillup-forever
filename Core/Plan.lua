@@ -1470,8 +1470,6 @@ local plans = {}
 ---@type table<integer, SkillUpFollowedRoute>
 local committed = {}
 
----@type table<integer, table<integer, true>>
-local priceDependencies = {}
 ---@type table<integer, true>
 local queued = {}
 ---@type table<integer, string>
@@ -1517,40 +1515,13 @@ local function DropPlan(skillLine, profession)
 	end
 end
 
----@param skillLine integer
-local function IndexPrices(skillLine)
-	local items = {}
-	-- A different saved target can make another recipe or rank relevant. Include all candidates
-	-- of this skill line, and the usable makers the price solver can reach through each reagent.
-	for _, recipeID in ipairs(RecipesOf(skillLine)) do
-		ns.PlanCheckpoint()
-		local output = ns.RecipeOutput(recipeID)
-		local scroll = ns.RecipeScrolls[recipeID]
-		if output then
-			items[output.itemID] = true
-		end
-		if scroll then
-			items[scroll[1]] = true
-		end
-		for _, reagent in ipairs(ns.Reagents(recipeID) or {}) do
-			for _, itemID in ipairs(ns.ItemCostDependencies(reagent.itemID, MAX_SUB_DEPTH)) do
-				items[itemID] = true
-			end
-		end
-	end
-	for _, rank in ipairs(ns.RankBooks[skillLine] or {}) do
-		items[rank[2]] = true
-	end
-	priceDependencies[skillLine] = items
-end
-
 -- Counts the times the plans were dropped: a route committed under another count was planned from inputs that
 -- have since moved.
 local planEpoch = 0
 
 ns.WhenStale("plans", function(priceItems)
 	if not priceItems then
-		plans, priceDependencies, failed = {}, {}, {}
+		plans, failed = {}, {}
 		RestartPlan()
 		planEpoch = planEpoch + 1
 		return
@@ -1558,23 +1529,15 @@ ns.WhenStale("plans", function(priceItems)
 	if not next(priceItems) then
 		return
 	end
-	-- An unfinished dependency index cannot rule out a price reaching the active slice.
-	if activeSkillLine and not priceDependencies[activeSkillLine] then
-		RestartPlan()
-	end
-	for skillLine in pairs(failed) do
-		if not priceDependencies[skillLine] then
-			failed[skillLine] = nil
-		end
-	end
 	local professions = ns.RouteProfessions()
-	for skillLine, dependencies in pairs(priceDependencies) do
-		for itemID in pairs(priceItems) do
-			if dependencies[itemID] then
-				DropPlan(skillLine, professions[skillLine])
-				break
-			end
+	local wanted = {}
+	for _, state in ipairs({ plans, committed, queued, failed }) do
+		for skillLine in pairs(state) do
+			wanted[skillLine] = true
 		end
+	end
+	for skillLine in pairs(ns.PriceAffectedSkillLines(priceItems, wanted)) do
+		DropPlan(skillLine, professions[skillLine])
 	end
 end)
 
@@ -1946,9 +1909,6 @@ function ns.PlanRoute(profession)
 	end
 	local target = RouteTarget(profession)
 	local intent = Intent(profession)
-	if not priceDependencies[skillLine] then
-		IndexPrices(skillLine)
-	end
 	local cache = plans[skillLine]
 	if not cache then
 		cache = { plans = {}, order = {}, bags = {} }
@@ -2121,6 +2081,7 @@ workFrame:SetScript("OnUpdate", function(self)
 	if not planningThread or activeInputs ~= inputs then
 		activeSkillLine, activeInputs = skillLine, inputs
 		planningThread = coroutine.create(function()
+			ns.PrepareRoutePriceIndex()
 			ns.PlanRoute(current)
 		end)
 	end

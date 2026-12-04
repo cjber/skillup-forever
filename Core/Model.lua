@@ -1249,6 +1249,7 @@ end
 function Model.BuildReagentIndex(recipeData)
 	local index = {}
 	for recipeID, recipe in pairs(recipeData) do
+		ns.PlanCheckpoint()
 		local seen = {}
 		for _, reagent in ipairs(recipe.reagents) do
 			local itemID = reagent.itemID
@@ -1261,6 +1262,7 @@ function Model.BuildReagentIndex(recipeData)
 		end
 	end
 	for _, recipes in pairs(index) do
+		ns.PlanCheckpoint()
 		table.sort(recipes)
 	end
 	return index

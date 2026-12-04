@@ -700,6 +700,25 @@ local function LiveRecipe(recipeID)
 	return recipe
 end
 
+-- Live schematics stay cached once read. Keep their reverse edges beside the bundle's index
+-- so a scoped price change finds them without scanning every profession's recipes.
+---@type table<integer, table<integer, true>>
+local liveReagents = {}
+---@type table<integer, table<integer, true>>
+local liveOutputs = {}
+
+---@param index table<integer, table<integer, true>>
+---@param itemID integer
+---@param recipeID integer
+local function IndexUser(index, itemID, recipeID)
+	local users = index[itemID]
+	if not users then
+		users = {}
+		index[itemID] = users
+	end
+	users[recipeID] = true
+end
+
 ---@param recipeID integer
 ---@return SkillUpSchematic?
 local function Recipe(recipeID)
@@ -707,9 +726,15 @@ local function Recipe(recipeID)
 	local recipe = recipes[recipeID]
 	if recipe == nil then
 		recipe = LiveRecipe(recipeID)
-		-- An empty live schematic is what a recipe outside the open profession can
-		-- look like: use the bundled reagents, or leave the cost unknown, never free.
-		if not recipe then
+		if recipe then
+			for _, reagent in ipairs(recipe.reagents) do
+				IndexUser(liveReagents, reagent.itemID, recipeID)
+			end
+			if recipe.output then
+				IndexUser(liveOutputs, recipe.output.itemID, recipeID)
+			end
+		else
+			-- A closed profession can give an empty schematic. Fall back to the bundle.
 			recipe = ns.RecipeData and ns.RecipeData[recipeID] or false
 			fromBundle[recipeID] = true
 		end
@@ -745,13 +770,19 @@ function ns.RecipeOutput(recipeID)
 	return recipe and recipe.output or nil
 end
 
+local function ReagentIndex()
+	if not reagentIndex and ns.RecipeData then
+		local built = ns.Model.BuildReagentIndex(ns.RecipeData)
+		reagentIndex = reagentIndex or built
+	end
+	return reagentIndex
+end
+
 ---@param itemID integer
 ---@return integer[]
 function ns.UsedIn(itemID)
-	if not reagentIndex and ns.RecipeData then
-		reagentIndex = ns.Model.BuildReagentIndex(ns.RecipeData)
-	end
-	return reagentIndex and reagentIndex[itemID] or {}
+	local index = ReagentIndex()
+	return index and index[itemID] or {}
 end
 
 -- Sub-crafting: a reagent a recipe this character knows can make is obtained by crafting it when
@@ -864,14 +895,125 @@ end
 -- and reagents the data names. Both the market choice here and the planner's held inputs (#858) ask this.
 ---@param recipeID integer
 ---@return boolean
+local function MakerKnown(recipeID)
+	return ns.IsLearned(recipeID) and not (ns.IsSkipped and ns.IsSkipped(recipeID))
+end
+
 local function UsableMaker(recipeID)
-	if not ns.IsLearned(recipeID) or (ns.IsSkipped and ns.IsSkipped(recipeID)) then
+	if not MakerKnown(recipeID) then
 		return false
 	end
 	local quantity, reagents = OutputQuantity(recipeID), ns.Reagents(recipeID)
 	return quantity ~= nil and quantity > 0 and reagents ~= nil and #reagents > 0
 end
 ns.UsableMaker = UsableMaker
+
+---@type table<integer, table<integer, true>>?
+local routePurchases
+
+-- Warm the shared reverse index within the first sliced plan's budget, so a market event
+-- does not have to build it. Publish the purchase index only once it is complete.
+function ns.PrepareRoutePriceIndex()
+	if routePurchases then
+		return routePurchases
+	end
+	ReagentIndex()
+	local purchases = {}
+	for recipeID, scroll in pairs(ns.RecipeScrolls) do
+		ns.PlanCheckpoint()
+		local recipe = ns.RecipeData[recipeID]
+		if recipe then
+			IndexUser(purchases, scroll[1], recipe.skillLine)
+		end
+	end
+	for skillLine, ranks in pairs(ns.RankBooks) do
+		for _, rank in ipairs(ranks) do
+			IndexUser(purchases, rank[2], skillLine)
+		end
+	end
+	routePurchases = purchases
+	return purchases
+end
+
+---@param items table<integer, true>
+---@param wanted table<integer, true> consumed as matching skills are found
+---@return table<integer, true>
+function ns.PriceAffectedSkillLines(items, wanted)
+	local affected = {}
+	if not next(wanted) then
+		return affected
+	end
+	local function Mark(skillLine)
+		if wanted[skillLine] then
+			affected[skillLine], wanted[skillLine] = true, nil
+		end
+	end
+	local purchases = ns.PrepareRoutePriceIndex()
+	local seen, frontier = {}, {}
+	for itemID in pairs(items) do
+		seen[itemID] = true
+		frontier[#frontier + 1] = itemID
+		for skillLine in pairs(purchases[itemID] or NO_MAKERS) do
+			Mark(skillLine)
+		end
+		for _, recipeID in ipairs(MakersOf(itemID)) do
+			if not recipes[recipeID] or fromBundle[recipeID] then
+				Mark(ns.RecipeData[recipeID].skillLine)
+			end
+		end
+		for recipeID in pairs(liveOutputs[itemID] or NO_MAKERS) do
+			local recipe = ns.RecipeData[recipeID]
+			if recipe then
+				Mark(recipe.skillLine)
+			end
+		end
+		if not next(wanted) then
+			return affected
+		end
+	end
+
+	-- Walk reagent edges backwards through usable subcrafts, with the same depth as ObtainCost.
+	-- Only a direct price change can affect a recipe's sale. Propagated items affect reagent costs.
+	local function ReagentUser(recipeID, depth)
+		local bundled = ns.RecipeData[recipeID]
+		if not bundled then
+			return
+		end
+		Mark(bundled.skillLine)
+		local output = bundled.output and bundled.output.itemID
+		if output and depth < MAX_SUB_DEPTH and not seen[output] then
+			local schematic = recipes[recipeID] or bundled
+			local quantity = schematic.output and schematic.output.quantity
+			if quantity and quantity > 0 and #schematic.reagents > 0 and MakerKnown(recipeID) then
+				seen[output] = true
+				frontier[#frontier + 1] = output
+			end
+		end
+	end
+	local first = 1
+	for depth = 0, MAX_SUB_DEPTH do
+		local last = #frontier
+		for index = first, last do
+			local itemID = frontier[index]
+			for _, recipeID in ipairs(ns.UsedIn(itemID)) do
+				if not recipes[recipeID] or fromBundle[recipeID] then
+					ReagentUser(recipeID, depth)
+				end
+			end
+			for recipeID in pairs(liveReagents[itemID] or NO_MAKERS) do
+				ReagentUser(recipeID, depth)
+			end
+			if not next(wanted) then
+				return affected
+			end
+		end
+		if last == #frontier then
+			break
+		end
+		first = last + 1
+	end
+	return affected
+end
 
 -- Only dependencies whose stock can be spent need an allocation ledger during pricing.
 local UsesStock

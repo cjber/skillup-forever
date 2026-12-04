@@ -213,7 +213,7 @@ local function ClearNativeTarget()
 	if nativeHighlight then
 		nativeHighlight:Hide()
 	end
-	if shieldAbove then
+	if shieldAbove and shieldBelow then
 		shieldAbove:Hide()
 		shieldBelow:Hide()
 	end
@@ -264,19 +264,20 @@ local function ShieldNativeTarget(row, text)
 		nativeCue:SetJustifyH("CENTER")
 		nativeCue:SetWordWrap(true)
 	end
+	local below = shieldBelow --[[@as Frame]]
 	local scrollBox = recipeList.ScrollBox
 	local rowChanged = shieldRow ~= row
 	if rowChanged then
 		shieldRow = row
 		shieldAbove:ClearAllPoints()
-		shieldBelow:ClearAllPoints()
+		below:ClearAllPoints()
 		if row then
 			shieldAbove:SetPoint("TOPLEFT", scrollBox, "TOPLEFT", 0, 0)
 			shieldAbove:SetPoint("TOPRIGHT", scrollBox, "TOPRIGHT", 0, 0)
 			shieldAbove:SetPoint("BOTTOM", row, "TOP", 0, 0)
-			shieldBelow:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMLEFT", 0, 0)
-			shieldBelow:SetPoint("BOTTOMRIGHT", scrollBox, "BOTTOMRIGHT", 0, 0)
-			shieldBelow:SetPoint("TOP", row, "BOTTOM", 0, 0)
+			below:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMLEFT", 0, 0)
+			below:SetPoint("BOTTOMRIGHT", scrollBox, "BOTTOMRIGHT", 0, 0)
+			below:SetPoint("TOP", row, "BOTTOM", 0, 0)
 		else
 			shieldAbove:SetAllPoints(scrollBox)
 		end
@@ -297,7 +298,7 @@ local function ShieldNativeTarget(row, text)
 		-- anchored so a long translation wraps inside the list instead of running over the window.
 		local parent = shieldAbove --[[@as Frame]]
 		if row and not above then
-			parent = shieldBelow --[[@as Frame]]
+			parent = below
 		end
 		if cue:GetParent() ~= parent then
 			cue:SetParent(parent)
@@ -316,7 +317,7 @@ local function ShieldNativeTarget(row, text)
 	end
 	cue:Show()
 	shieldAbove:Show()
-	shieldBelow:SetShown(row ~= nil)
+	below:SetShown(row ~= nil)
 end
 
 -- A row clipped by the ScrollBox's top or bottom edge cannot be anchored around: the shield above it would have a

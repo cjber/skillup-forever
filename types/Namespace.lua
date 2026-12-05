@@ -78,7 +78,6 @@
 ---@field StockFor fun(ledger: table<integer, number>, caps?: table<integer, number>): table<integer, number>
 ---@field SpendStock fun(ledger: table<integer, number>, stock: table<integer, number>, caps?: table<integer, number>)
 ---@field PriceRecipeReagent fun(reagent: SkillUpReagent, remaining?: table<integer, number>): number?, SkillUpMakerChoice?, SkillUpPrice?
----@field HeldCost fun(itemID: integer): number? what using one held unit gives up: the lesser of its sale value and ObtainCost
 ---@field LiveSchematicsArrived fun(recipeIDs: integer[]): boolean
 ---@field Reagents fun(recipeID: integer): SkillUpReagent[]?
 ---@field RecipeOutput fun(recipeID: integer): SkillUpRecipeOutput?

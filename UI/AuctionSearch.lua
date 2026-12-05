@@ -435,7 +435,6 @@ local function Refresh()
 	Redraw()
 end
 
----@param _ Frame
 ---@param info TradeSkillRecipeInfo?
 local function OnRecipeSelected(_, info)
 	-- The event's own recipe updates the row at once: the crafting page may hear the same event after us, so the

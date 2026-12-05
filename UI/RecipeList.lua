@@ -538,14 +538,14 @@ local function ApplyList(scrollBox)
 	if not builtProviders[source] then
 		nativeProvider = source
 	end
-	-- Not written at all while it may not be: putting the client's provider back is a write too, and the client
-	-- builds its own again on its next change (a search, a filter, another profession).
-	if not MayReorder() then
-		return
+	-- While the list may not be written, nothing is built: the client's own list stays, or, when ours is up (the
+	-- gamepad interface came on with the window open), the client's provider goes back once, as 1.15.8 did.
+	local ok, built = true, nil
+	if MayReorder() then
+		-- Rebuild from the client's own provider, so a redraw never sorts or copies our own rows.
+		local base = builtProviders[source] and nativeProvider or source
+		ok, built = pcall(BuildProvider, base, ns.SkillContext())
 	end
-	-- Rebuild from the client's own provider, so a redraw never sorts or copies our own rows.
-	local base = builtProviders[source] and nativeProvider or source
-	local ok, built = pcall(BuildProvider, base, ns.SkillContext())
 	if not ok then
 		ReportBuildFailure(built)
 		return

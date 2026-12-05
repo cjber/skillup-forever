@@ -27,7 +27,6 @@ local LINE_INSET = 8
 local BAND_HEIGHT = 30
 local BAND_BAR_WIDTH = 170
 local BAND_BAR_HEIGHT = 29
-local HEADING_HEIGHT = 26
 local MESSAGE_MIN_HEIGHT = 20
 -- Room kept on the right for the scroll bar, so the rows line up with or without it.
 local SCROLL_BAR_WIDTH = 18
@@ -35,7 +34,6 @@ local SCROLL_BAR_WIDTH = 18
 local MESSAGE_PADDING = 12
 
 local ROW_TEMPLATE = "SkillUpForeverListRowTemplate"
-local HEADING_TEMPLATE = "SkillUpForeverListHeadingTemplate"
 local MESSAGE_TEMPLATE = "SkillUpForeverListMessageTemplate"
 local BAND_TEMPLATE = "SkillUpForeverListBandTemplate"
 local LINE_TEMPLATE = "SkillUpForeverListLineTemplate"
@@ -246,19 +244,6 @@ local function InitializeRow(row, elementData)
 	row:EnableMouse(entry.tooltip ~= nil or entry.click ~= nil or entry.menu ~= nil)
 end
 
----@param heading SkillUpListHeading
----@param elementData SkillUpListElement
-local function InitializeHeading(heading, elementData)
-	if not built[heading] then
-		built[heading] = true
-		heading.kind = "heading"
-		heading.Text = heading:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		heading.Text:SetPoint("BOTTOMLEFT", heading, "BOTTOMLEFT", 6, 4)
-	end
-	heading.Text:SetText(elementData.text)
-	heading.Text:SetTextColor(NORMAL_FONT_COLOR:GetRGB())
-end
-
 ---@param message SkillUpListMessage
 ---@param elementData SkillUpListElement
 local function InitializeMessage(message, elementData)
@@ -400,8 +385,6 @@ function ns.CreateList(parent)
 			return BAND_HEIGHT
 		elseif elementData.kind == "line" then
 			return LINE_HEIGHT
-		elseif elementData.kind == "heading" then
-			return HEADING_HEIGHT
 		end
 		local width = scrollBox:GetWidth() - MESSAGE_PADDING
 		if width > 0 then
@@ -417,8 +400,6 @@ function ns.CreateList(parent)
 			factory(BAND_TEMPLATE, InitializeBand)
 		elseif elementData.kind == "line" then
 			factory(LINE_TEMPLATE, InitializeLine)
-		elseif elementData.kind == "heading" then
-			factory(HEADING_TEMPLATE, InitializeHeading)
 		else
 			factory(MESSAGE_TEMPLATE, InitializeMessage)
 		end
@@ -441,11 +422,6 @@ function ns.CreateList(parent)
 
 	function list:Begin()
 		self.rows = {}
-	end
-
-	---@param text string
-	function list:Heading(text)
-		self.rows[#self.rows + 1] = { kind = "heading", text = text }
 	end
 
 	---@param text string

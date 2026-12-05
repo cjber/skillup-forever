@@ -768,17 +768,13 @@ SkillUpForeverDB = nil
 ---@field menu? fun(owner: Region, root: ForeverMenuDescription)
 ---@field UpdateTooltip fun(self: SkillUpListLine) called by the tooltip this row owns, a few times a second
 
----@class SkillUpListHeading : Frame
----@field kind "heading"
----@field Text FontString
-
 ---@class SkillUpListMessage : Frame
 ---@field kind "message"
 ---@field Text FontString
 
 ---@class SkillUpListElement
----@field kind "row"|"band"|"line"|"heading"|"message"
----@field text? string The heading's or message's line.
+---@field kind "row"|"band"|"line"|"message"
+---@field text? string The message's line.
 ---@field color? ColorMixin The message's colour; the list's own grey when nil.
 ---@field entry? SkillUpListEntry The row's or line's item.
 ---@field name? string The band's rank name.
@@ -790,7 +786,6 @@ SkillUpForeverDB = nil
 ---@field rows SkillUpListElement[] The elements of the last render, in order.
 ---@field scrollBox SkillUpScrollBox
 ---@field Begin fun(self: SkillUpList)
----@field Heading fun(self: SkillUpList, text: string)
 ---@field Message fun(self: SkillUpList, text: string, color?: ColorMixin)
 ---@field Band fun(self: SkillUpList, name: string, from: number, cap: number, skill: number)
 ---@field Line fun(self: SkillUpList, entry: SkillUpListEntry)

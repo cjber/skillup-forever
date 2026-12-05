@@ -130,7 +130,7 @@ function frame:SetWidth(width)
 	self.width = width
 end
 
-local stale, decorate = {}, nil
+local stale, events, decorate = {}, {}, nil
 local gamepad = false
 local craftable = 0
 local ns = {
@@ -145,7 +145,9 @@ local ns = {
 	Readable = function(value)
 		return value
 	end,
-	WhenEvent = noop,
+	WhenEvent = function(event, callback)
+		events[event] = callback
+	end,
 	GamepadUI = function()
 		return gamepad
 	end,
@@ -307,7 +309,16 @@ ns.db.sortMode = "skill"
 gamepad = true
 box:SetDataProvider(native)
 assert(box:GetDataProvider() == native, "the gamepad interface keeps the client's own list")
+-- Switching to the gamepad interface with a sorted list up puts the client's own provider back, once.
 gamepad = false
+box:SetDataProvider(native)
+assert(box:GetDataProvider() ~= native, "mouse and keyboard sort the list")
+gamepad = true
+events.INPUT_DEVICE_INTERFACE_TRANSITION()
+assert(box:GetDataProvider() == native, "switching to the gamepad interface restores the client's own list")
+gamepad = false
+events.INPUT_DEVICE_INTERFACE_TRANSITION()
+assert(box:GetDataProvider() ~= native, "switching back sorts the list again")
 ns.db.sortMode = "blizzard"
 stale.recipeList()
 
@@ -322,4 +333,4 @@ assert(row.Count:IsShown() and row.Count:GetText() == " (3) ", "the rows redraw 
 assert(scripts.OnLeave == ns.HideOwnedTooltip, "leaving a row dismisses its addon tooltip")
 assert(scripts.OnHide == ns.HideOwnedTooltip, "hiding a row also dismisses its addon tooltip")
 
-print("recipe_list_taint_spec: 16 checks passed")
+print("recipe_list_taint_spec: 19 checks passed")

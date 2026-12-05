@@ -580,6 +580,5 @@ L["Wait for Auctionator to finish searching."] = "请等待 Auctionator 完成�
 L["No missing or old reagent prices."] = "所有材料价格均为最新。" -- mt
 L["Auctionator could not start the route search."] = "Auctionator 无法开始搜索路线材料。" -- mt
 L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中采集材料" -- mt
-L["The list keeps the game's own order while the gamepad interface is on, and until you buy your free first bank tab."] =
-	"启用手柄界面时，以及在购买免费的第一个银行标签之前，列表保持游戏自身的顺序。" -- mt
-L["Sorting starts once you buy your free first bank tab."] = "购买免费的第一个银行标签后即开始排序。" -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"启用手柄界面时，列表保持游戏自身的顺序。" -- mt

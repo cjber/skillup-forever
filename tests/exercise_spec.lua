@@ -196,8 +196,6 @@ local EVENT_ARGS = {
 	ADDON_ACTION_FORBIDDEN = { "SomeOtherAddon", "SomeFunction" },
 	-- The client's interface style did not change: both sides are the mouse and keyboard style.
 	INPUT_DEVICE_INTERFACE_TRANSITION = { 0, 0 },
-	-- A character bank tab was bought.
-	BANK_TABS_CHANGED = { 0 },
 	LUA_WARNING = { "a harmless warning" },
 }
 

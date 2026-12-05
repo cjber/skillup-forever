@@ -626,7 +626,5 @@ L["Auctionator could not start the route search."] =
 	"Auctionator не удалось начать поиск по маршруту." -- mt
 L["Farm gathered materials in Gathering Guide"] =
 	"Фармить собираемые материалы в Gathering Guide" -- mt
-L["The list keeps the game's own order while the gamepad interface is on, and until you buy your free first bank tab."] =
-	"Список сохраняет порядок игры, пока включён интерфейс геймпада и пока вы не купите бесплатную первую вкладку банка." -- mt
-L["Sorting starts once you buy your free first bank tab."] =
-	"Сортировка начнётся, когда вы купите бесплатную первую вкладку банка." -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"Список сохраняет порядок игры, пока включён интерфейс геймпада." -- mt

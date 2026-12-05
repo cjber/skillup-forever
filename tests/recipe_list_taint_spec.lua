@@ -132,8 +132,6 @@ end
 
 local stale, decorate = {}, nil
 local gamepad = false
--- The next character bank tab to buy: nil once none is left, { tabCost = 0 } while the free first one is not bought.
-local nextBankTab = nil
 local craftable = 0
 local ns = {
 	Art = { Fit = function() end, Icon = function() end },
@@ -185,12 +183,6 @@ function ns.RangeThresholds(_, recipeID)
 	return ns.Model.Get(recipeID)
 end
 local env = setmetatable({
-	C_Bank = {
-		FetchNextPurchasableBankTabData = function()
-			return nextBankTab
-		end,
-	},
-	Enum = { BankType = { Character = 0 } },
 	ProfessionsFrame = frame,
 	Professions = {
 		GetHighestLearnedRecipe = function(info)
@@ -310,22 +302,8 @@ stale.recipeList()
 assert(inits == 0, "a settings change never rebuilds Blizzard's crafting page")
 assert(box:GetDataProvider() == native, "Default restores the client's own provider")
 
--- While the free first bank tab is unbought, the bank's own purchase is a protected call that reads state a replaced
--- provider taints: the client's list stays as the client built it, and buying the tab sorts it.
-ns.db.sortMode = "skill"
-nextBankTab = { tabCost = 0 }
-box:SetDataProvider(native)
-assert(box:GetDataProvider() == native, "the free bank tab keeps the client's own list")
-nextBankTab = { tabCost = 1000 }
-stale.recipeList()
-assert(box:GetDataProvider() ~= native, "a paid next tab is not the free purchase, so the list sorts")
-nextBankTab = { tabCost = 0 }
-box:SetDataProvider(native)
-nextBankTab = nil
-stale.recipeList()
-assert(box:GetDataProvider() ~= native, "once the free tab is bought the list sorts")
-
 -- With the gamepad interface on, Create was refused after the list was replaced (#313): the client's list stays.
+ns.db.sortMode = "skill"
 gamepad = true
 box:SetDataProvider(native)
 assert(box:GetDataProvider() == native, "the gamepad interface keeps the client's own list")

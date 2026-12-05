@@ -501,33 +501,17 @@ local function SameRows(a, b)
 	return true
 end
 
--- Whether this character's free first character bank tab is still to be bought. Replacing the client's recipe list
--- provider (WFA-38 waiver in AGENTS.md) makes Professions fire ItemButtonUtil's ItemContextChanged from addon code, and
--- the bank frame reads that registry slot in ShowUIPanel(BankFrame). The read only matters to a protected call:
--- BankFrameMixin:SetTab calls PurchaseFirstSlot, which calls C_Bank.PurchaseBankTab only while exactly this holds
--- (BankFrame.lua:197), once per character (#1061). Until then the client's list keeps its own order. The taint cannot
--- be cleared afterwards: the client selects a recipe in every list it is given, so its schematic form fires the event
--- while walking SkillUp's rows, and CallbackRegistry:TriggerEvent reads executingEvents[event] before writing it, so
--- every later secure trigger (the window's close, a profession switch) inherits it, and putting the client's own
--- provider back before the window hides comes too late (bank_list_options_scenario).
----@return boolean
-local function FreeBankTabPending()
-	local data = C_Bank.FetchNextPurchasableBankTabData(Enum.BankType.Character)
-	return data ~= nil and data.tabCost == 0
-end
-
 -- Whether SkillUp may write the client's list now. A linked or guild window lists someone else's recipes. With the
 -- gamepad interface on, the client's Create button was refused as tainted after the list was replaced (#313), and
 -- replacing the provider refreshes the gamepad footer from addon execution, whose bindings then reach the global
 -- binding stack when Professions closes (#967): the gamepad keeps the client's own order.
+-- Sorting always runs otherwise, as in 1.15.8, with one known limitation: the client then selects a recipe while
+-- walking SkillUp's rows, ItemButtonUtil's ItemContextChanged registry slot is left written as SkillUp's, and the
+-- bank's free first tab purchase reads it (#1083, #1107). The README says to /reload and open the bank again;
+-- recipe_preview_input_scenario proves the block.
 ---@return boolean
 local function MayReorder()
-	return not (
-		C_TradeSkillUI.IsTradeSkillLinked()
-		or C_TradeSkillUI.IsTradeSkillGuild()
-		or ns.GamepadUI()
-		or FreeBankTabPending()
-	)
+	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
 end
 
 ---@param err unknown
@@ -611,9 +595,6 @@ local function AddFilterMenu(owner, rootDescription)
 		end)
 	end
 	rootDescription:CreateTitle(L["Sort recipes"])
-	if FreeBankTabPending() then
-		rootDescription:CreateTitle(L["Sorting starts once you buy your free first bank tab."])
-	end
 	for _, option in ipairs(ns.SORT_OPTIONS) do -- menu-scroll-ok: SORT_OPTIONS is six fixed sort modes
 		rootDescription:CreateRadio(option[2], function(mode)
 			return ns.db.sortMode == mode
@@ -658,10 +639,6 @@ function ns.AttachRecipeList()
 			pendingLevels[itemID] = nil
 			return "recipeFilter"
 		end
-	end)
-	-- The free bank tab was bought: the list may be sorted again.
-	ns.WhenEvent("BANK_TABS_CHANGED" --[[@as WowEvent]], function()
-		return "recipeFilter"
 	end)
 	ns.WhenEvent("INPUT_DEVICE_INTERFACE_TRANSITION" --[[@as WowEvent]], function()
 		if recipeList:IsVisible() then

@@ -11,7 +11,8 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - Some Demonsage may show no required skill, as one of the two game objects with that name lists none.
-- Sorting, unlearned recipes and the buff filter leave the game's own order while the gamepad interface is on, and until you buy your free first bank tab, as reordering the list then can block the game's own buttons.
+- Sorting, unlearned recipes and the buff filter leave the game's own order while the gamepad interface is on, as reordering the list then can block the game's own buttons.
+- Sorting the recipe list can stop the game buying your free first bank tab; if the bank says the action was blocked, /reload and open it again.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Working Overtime's bonus (4% per rank, 20% at 5/5) may be added points or a multiplier, so its estimate is off by default.

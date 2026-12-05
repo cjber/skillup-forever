@@ -269,9 +269,6 @@ function Client.load(options)
 		items = {}, -- [itemID] = { name, sell }; a missing field is item data the client has not loaded
 		bags = {}, -- [itemID] = count
 		bank = {}, -- [itemID] = count in the bank, counted only when the read includes it
-		-- The next character bank tab to buy, as C_Bank.FetchNextPurchasableBankTabData answers: nil when none is left,
-		-- { tabCost = 0 } while the free first tab is still to be bought.
-		nextBankTab = nil,
 		unreadable = {}, -- [itemID] = true: the client hands over no count for it
 		schematics = {}, -- [recipeID] = { reagents = { { itemID, quantity } }, output = itemID }: the open window's
 		-- [recipeID] = { info = { maxTrivialLevel, numSkillUps, learned, relativeDifficulty }, requirements = { ... } }:
@@ -1277,11 +1274,6 @@ function Client.load(options)
 			callback()
 		end
 	end
-	G.C_Bank = {
-		FetchNextPurchasableBankTabData = function()
-			return c.nextBankTab
-		end,
-	}
 	G.C_SpellBook = {
 		IsSpellKnown = function(id)
 			return c.known[id] == true
@@ -1766,7 +1758,6 @@ function Client.load(options)
 		TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
 		UIMapType = { Continent = 2, Zone = 3, Dungeon = 4, Micro = 5 },
 		TrainerType = { Tradeskills = 1 },
-		BankType = { Character = 0, Guild = 1, Account = 2 },
 	}
 	G.CreateColor = function(r, g, b)
 		return {

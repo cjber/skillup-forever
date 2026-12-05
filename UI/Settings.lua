@@ -424,7 +424,7 @@ function ns.RegisterSettings()
 			ns.SORT_OPTIONS,
 			L["Sort recipes in one list, learned first, then unlearned. Highest craft profit includes grey recipes. Default restores categories."]
 				.. " "
-				.. L["The list keeps the game's own order while the gamepad interface is on, and until you buy your free first bank tab."]
+				.. L["The list keeps the game's own order while the gamepad interface is on."]
 		)
 	end)
 

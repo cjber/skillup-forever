@@ -108,9 +108,6 @@ function frame:SetWidth(width)
 end
 local linkedView = false
 local env = setmetatable({
-	-- No free bank tab is waiting, so the list may be sorted.
-	C_Bank = { FetchNextPurchasableBankTabData = function() end },
-	Enum = { BankType = { Character = 0 } },
 	ProfessionsFrame = frame,
 	Professions = {
 		GetHighestLearnedRecipe = function(info)

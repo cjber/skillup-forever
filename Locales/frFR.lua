@@ -592,7 +592,5 @@ L["Wait for Auctionator to finish searching."] = "Attendez qu’Auctionator term
 L["No missing or old reagent prices."] = "Tous les prix des composants sont à jour." -- mt
 L["Auctionator could not start the route search."] = "Auctionator n’a pas pu lancer la recherche pour le parcours." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Farmer les matériaux récoltés dans Gathering Guide" -- mt
-L["The list keeps the game's own order while the gamepad interface is on, and until you buy your free first bank tab."] =
-	"La liste garde l'ordre du jeu tant que l'interface manette est active, et jusqu'à l'achat de votre premier onglet de banque gratuit." -- mt
-L["Sorting starts once you buy your free first bank tab."] =
-	"Le tri commence dès que vous achetez votre premier onglet de banque gratuit." -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"La liste garde l'ordre du jeu tant que l'interface manette est active." -- mt

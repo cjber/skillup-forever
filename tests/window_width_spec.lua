@@ -134,8 +134,6 @@ local env = setmetatable({
 			return info
 		end,
 	},
-	C_Bank = { FetchNextPurchasableBankTabData = function() end },
-	Enum = { BankType = { Character = 0 } },
 	C_TradeSkillUI = {
 		GetCraftableCount = function()
 			return 0

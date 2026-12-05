@@ -597,7 +597,5 @@ L["Wait for Auctionator to finish searching."] = "Auctionator가 검색을 마�
 L["No missing or old reagent prices."] = "모든 재료 가격이 최신입니다." -- mt
 L["Auctionator could not start the route search."] = "Auctionator가 경로 검색을 시작하지 못했습니다." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Gathering Guide에서 채집 재료 파밍" -- mt
-L["The list keeps the game's own order while the gamepad interface is on, and until you buy your free first bank tab."] =
-	"게임패드 인터페이스가 켜져 있는 동안, 그리고 무료 첫 은행 탭을 구매하기 전까지는 목록이 게임 기본 순서를 유지합니다." -- mt
-L["Sorting starts once you buy your free first bank tab."] =
-	"무료 첫 번째 은행 탭을 구입하면 정렬이 시작됩니다." -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"게임패드 인터페이스가 켜져 있는 동안에는 목록이 게임 기본 순서를 유지합니다." -- mt

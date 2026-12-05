@@ -585,7 +585,5 @@ L["Wait for Auctionator to finish searching."] = "Warte, bis Auctionator die Suc
 L["No missing or old reagent prices."] = "Alle Reagenzienpreise sind aktuell." -- mt
 L["Auctionator could not start the route search."] = "Auctionator konnte die Routensuche nicht starten." -- mt
 L["Farm gathered materials in Gathering Guide"] = "Gesammelte Materialien im Gathering Guide farmen" -- mt
-L["The list keeps the game's own order while the gamepad interface is on, and until you buy your free first bank tab."] =
-	"Die Liste behält die eigene Reihenfolge des Spiels, solange die Gamepad-Oberfläche aktiv ist und bis Ihr Euer kostenloses erstes Bankfach kauft." -- mt
-L["Sorting starts once you buy your free first bank tab."] =
-	"Die Sortierung beginnt, sobald Ihr Euer kostenloses erstes Bankfach kauft." -- mt
+L["The list keeps the game's own order while the gamepad interface is on."] =
+	"Die Liste behält die eigene Reihenfolge des Spiels, solange die Gamepad-Oberfläche aktiv ist." -- mt

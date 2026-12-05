@@ -1,8 +1,7 @@
 -- luacheck: read globals scenario ADDON Sim
 -- #1099: a player reported that turning List unlearned recipes on hid their learned recipes. The client's list keeps
 -- its learned rows first and gains the bundled unlearned recipes after them, as 1.15.8 did; these cases hold that with
--- several categories, a sorted list, and the setting turned on while the window is open. The free first bank tab is
--- bought here (the simulator reports none to buy); bank_list_options_scenario covers the list while it is not.
+-- several categories, a sorted list, and the setting turned on while the window is open.
 local ForeverCore = dofile("tests/forever_core.lua")
 
 local LEARNED = {

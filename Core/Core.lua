@@ -875,8 +875,9 @@ end
 -- The compact "skill · chance · cost" text of a recipe row or trainer service. The separator is the locale's, as
 -- for Detail (#692).
 ---@param d SkillUpDescription
+---@param chanceOnly? boolean
 ---@return string
-function ns.FormatRow(d)
+function ns.FormatRow(d, chanceOnly)
 	if not d.thresholds then
 		return "?"
 	end
@@ -884,11 +885,15 @@ function ns.FormatRow(d)
 	if not d.chance then
 		return tostring(d.thresholds[1])
 	end
+	local chance = string.format("%d%%", math.floor(d.chance * 100 + 0.5))
+	if chanceOnly then
+		return chance
+	end
 	local parts = {}
 	if ns.db.showSkill then
 		parts[#parts + 1] = tostring(d.thresholds[1])
 	end
-	parts[#parts + 1] = string.format("%d%%", math.floor(d.chance * 100 + 0.5))
+	parts[#parts + 1] = chance
 	-- A negative amount is a profit, a positive one a cost.
 	local mode = ns.db.rowCost
 	local amount = mode == "craft" and d.net or mode == "skillup" and d.perSkillUp or nil

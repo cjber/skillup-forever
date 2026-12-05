@@ -737,6 +737,9 @@ function Client.load(options)
 		-- Vanilla only: the Mainline MerchantFrame's MerchantFrameTab1/2 inherit PanelTabButtonTemplate (#437).
 		CharacterFrameTabButtonTemplate = true,
 	}
+	-- ForeverCore's API hub makes one hidden frame per Subscribe and runs its burst from that frame's OnUpdate; the
+	-- frames made while a Subscribe runs are listed here, and Advance runs their OnUpdate.
+	local hubFrames, subscribing = {}, false
 	G.CreateFrame = function(_, name, parent, template)
 		if type(template) == "string" then
 			for inherited in template:gmatch("[^,]+") do
@@ -752,8 +755,9 @@ function Client.load(options)
 		end
 		local frame = NewFrame(name, parent)
 		frame.template = template
-		-- ForeverCore's API hub makes one hidden frame per subscriber and runs its burst from that frame's OnUpdate.
-		frame.hub = debug.getinfo(2, "S").source:find("APIKit", 1, true) ~= nil
+		if subscribing then
+			hubFrames[#hubFrames + 1] = frame
+		end
 		-- NumericInputSpinnerTemplate's XML gives its box the two arrow buttons and their wheel catcher.
 		if template == "NumericInputSpinnerTemplate" then
 			frame.IncrementButton = NewFrame(nil, frame)
@@ -1098,9 +1102,9 @@ function Client.load(options)
 			end
 			table.remove(timers, due).fn()
 		end
-		for _, frame in ipairs({ unpack(c.frames) }) do
+		for _, frame in ipairs({ unpack(hubFrames) }) do
 			local update = frame:GetScript("OnUpdate")
-			if update and frame.hub and frame:IsShown() then
+			if update and frame:IsShown() then
 				update(frame, seconds)
 			end
 		end
@@ -1973,6 +1977,20 @@ function Client.load(options)
 	c.Fire("ADDON_LOADED", "ForeverCore")
 	-- Frames made so far belong to ForeverCore; the addon's own start at the next index.
 	c.coreFrames = #c.frames
+	local kit = G.ForeverCore.APIKit
+	local newHub = kit.Hub
+	function kit.Hub(...)
+		local hub = newHub(...)
+		local subscribe = hub.Subscribe
+		function hub.Subscribe(...)
+			subscribing = true
+			local ok, unsubscribe = pcall(subscribe, ...)
+			subscribing = false
+			assert(ok, unsubscribe)
+			return unsubscribe
+		end
+		return hub
+	end
 	c.host = G.ForeverCore.TrackerHost
 	if c.host then
 		local attach = c.host.Attach

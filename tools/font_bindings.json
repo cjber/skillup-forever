@@ -559,7 +559,7 @@
     },
     {
       "source": "UI/AuctionSearch.lua",
-      "sha256": "ec3746603e796cbabd0c4c74562fa2c8ad71c36c39f9e4bc6890fdc7ad4d4429",
+      "sha256": "7396bf3f9fd29d612b821fa3fb625d9ace9a7208272e5877fafbbc5e614a9067",
       "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler. Reviewed #561: the Price route button uses the same SharedButtonSmallTemplate with all three inherited font states bound. Its tooltip draws on SkillUp's own tooltip like Search; tooltip fonts stay excluded by policy. Reviewed #1108: the reagent row spans the schematic and truncates its labels; the count seeds from the sliced plan. Reviewed #1128: the row re-reads the schematic's GetRecipeInfo for Search, hover, Price route and redraws, and reseeds the count for the recipe it shows. Same FontObjects; no binding or phrase changes.",
       "bindings": [
         {

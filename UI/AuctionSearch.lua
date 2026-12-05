@@ -414,11 +414,10 @@ local function ShowSearchTooltip(button)
 end
 
 -- Fill the count from the ready route once per recipe and auction visit. A count the player types takes priority.
-local function Refresh()
+local function Redraw()
 	if not bar then
 		return
 	end
-	SyncRecipe(ShownRecipeID())
 	local atAuction = AuctionHouseFrame and AuctionHouseFrame:IsShown()
 	local reagents = recipeID and ns.Reagents(recipeID)
 	local shown = ns.db.auctionSearch and atAuction and reagents ~= nil and #reagents > 0 or false
@@ -431,12 +430,18 @@ local function Refresh()
 	bar:SetShown(shown and not ns.IsRecipePreviewShown())
 end
 
+local function Refresh()
+	SyncRecipe(ShownRecipeID())
+	Redraw()
+end
+
 ---@param _ Frame
 ---@param info TradeSkillRecipeInfo?
 local function OnRecipeSelected(_, info)
-	-- The event's own recipe updates the row at once; later reads ask the schematic again.
+	-- The event's own recipe updates the row at once: the crafting page may hear the same event after us, so the
+	-- schematic can still show the previous recipe here. Later reads ask the schematic again.
 	SyncRecipe(info and info.recipeID or ShownRecipeID())
-	Refresh()
+	Redraw()
 end
 
 local function OnSearch()

@@ -515,4 +515,33 @@ do
 	equal(searchBar.Count:GetText(), "1", "the count seeds for the recipe the schematic now shows")
 end
 
+-- The crafting page can hear the selection event after this row, while its schematic still shows the previous
+-- recipe: the event's recipe is the one the row seeds for.
+do
+	local other = Load({})
+	other.ns.SetCollectMode("gather")
+	local page = other.G.CreateFrame("Frame")
+	page:SetFrameStrata("HIGH")
+	page:SetFrameLevel(3)
+	local schematic = other.G.CreateFrame("Frame", nil, page)
+	schematic:SetWidth(360)
+	function schematic.GetRecipeInfo()
+		return { recipeID = BANDAGE }
+	end
+	page.SchematicForm = schematic
+	other.G.ProfessionsFrame = { CraftingPage = page }
+	other.ns.AttachAuctionSearch()
+	local searchBar
+	for _, child in ipairs(page.children) do
+		if child.Search then
+			searchBar = child
+		end
+	end
+	searchBar = assert(searchBar)
+	for _, callback in ipairs(other.callbacks["ProfessionsRecipeListMixin.Event.OnRecipeSelected"]) do
+		callback.callback(callback.owner, { recipeID = HEAVY })
+	end
+	equal(searchBar.Count:GetText(), "1", "the count seeds for the event's recipe, not the stale schematic's")
+end
+
 Client.report("auction_search_spec")

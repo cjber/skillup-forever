@@ -239,9 +239,13 @@ guarded("priced recipe tooltip leaves protected bag and bank actions secure", {
 	assert(not tooltip:IsShown(), "leaving the native recipe row dismissed SkillUp's tooltip")
 end)
 
+-- The free first tab is still to be bought from login, so the sort waits for it and the bank buys it securely.
 guarded("legacy recipe sort reaches the first bank-tab purchase securely", {
 	addons = ForeverCore.addons(),
 }, function(sim)
+	sim.impl["C_Bank.FetchNextPurchasableBankTabData"] = function(bankType)
+		return bankType == sim.G.Enum.BankType.Character and { tabCost = 0 } or nil
+	end
 	OpenBlacksmithing(sim, { sortMode = "skill" })
 	sim:closeProfessions()
 end)

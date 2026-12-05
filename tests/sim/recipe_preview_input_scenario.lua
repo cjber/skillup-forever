@@ -77,6 +77,11 @@ guarded("native recipe previews preserve selection and modified clicks", {
 	sim.impl["C_TradeSkillUI.GetRecipeSourceText"] = function(recipeID)
 		return recipeID == native and source or ""
 	end
+	-- The free first tab is still to be bought from login, as the guard's bank check expects, so the list keeps the
+	-- client's order (#1083) and the previews are checked on the client's own rows.
+	sim.impl["C_Bank.FetchNextPurchasableBankTabData"] = function(bankType)
+		return bankType == sim.G.Enum.BankType.Character and { tabCost = 0 } or nil
+	end
 	sim:login({ savedVariables = { SkillUpForeverDB = { showTooltip = false } } })
 	local page = sim:openProfessions(164).CraftingPage
 	local form = page.SchematicForm

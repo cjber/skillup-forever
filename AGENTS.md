@@ -72,6 +72,12 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
 
 ## Waivers
 
+WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list to sort and filter it,
+because only a click on the client's own row selects a recipe in one click without tainting the craft path (#350,
+#1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a linked
+or guild window, with the gamepad interface on (Create was refused as tainted there, #313), and while the free first
+character bank tab is unbought (the provider swap taints a registry slot the bank's protected tab purchase reads).
+
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:
 

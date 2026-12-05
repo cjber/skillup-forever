@@ -165,7 +165,8 @@ local STALE = {
 		tracker = true,
 		shoppingList = true,
 	},
-	-- An unlearned recipe's output level arrived for the recipe list's item level filter.
+	-- The recipe list's inputs changed outside its own data: an unlearned recipe's output level arrived for the item
+	-- level filter, or the free bank tab that holds the list in the client's order was bought.
 	recipeFilter = { recipeList = true },
 	-- Item data arrived; `names` when the public list was waiting on it. An item tooltip's lines hold no item
 	-- name, and a route's tooltip lines hold no shopping source, so `tooltipCache` and `tooltipRoute` stay.

@@ -11,6 +11,7 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - Some Demonsage may show no required skill, as one of the two game objects with that name lists none.
+- A click in the sorted list selects through the game's own list, as reordering that list would break the Create button.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Working Overtime's bonus (4% per rank, 20% at 5/5) may be added points or a multiplier, so its estimate is off by default.
@@ -48,7 +49,7 @@ These images are generated previews of the SkillUp UI.
 - **A sortable recipe list.** See how many your bags can make after each name. Sort by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first.
 - **Unlearned recipes.** An optional setting lists them greyed under the learned ones, with their trainer or recipe item and required skill, by skill or newest first. Click one to preview its reagents and cost. Your route shows where to learn them.
 - **Levelling routes.** Crafts, trainer visits, skill books and rank quests to your target skill, in the order you craft them, with fees, tools and stations. Cheaper crafted reagents become their own steps, Craft next makes missing intermediates first, and right-clicking a recipe and choosing *Not this recipe* plans without it.
-- **Shopping lists.** Reagents are counted against bags and bank. Buying is the default, so materials your professions gather are bought unless you choose to gather them; track the list beside quests, buy vendor stock and keep an Auctionator list up to date. At the auction house, click *Search* in Professions for missing reagents.
+- **Shopping lists.** Reagents are counted against bags and bank, and gathered materials are bought unless you choose to gather them; track the list beside quests, buy vendor stock and keep an Auctionator list up to date. At the auction house, click *Search* in Professions for missing reagents.
 - **Trainers, reagents and gathering.** Trainers mark the best recipe to train next. Reagent tooltips, enabled in settings, show what tracked routes need; hold Shift for every recipe that uses the item, and each line names its profession. Herb and ore nodes show the skill they need, coloured at yours.
 - **Crafted gear and buffs.** The gear tab, enabled in settings, shows the newest craft for each slot with its recipe, reagents and learning location. The buffs tab shows what each profession can make for your level on a skill timeline.
 
@@ -56,13 +57,11 @@ These images are generated previews of the SkillUp UI.
 
 Each reagent uses the cheapest known vendor or auction price; visiting a vendor records its prices and reputation discounts. *Value gathered materials at what they'd sell for* is on for new installs and costs them at their sale value; turn it off to count them as free. *Price self-supplied reagents at auction values* prices whatever you gather, loot or already own at its market value, and leaves it unpriced rather than free when there is none.
 
-Auction prices come from Auctionator, TradeSkillMaster's AuctionDB, AHDB, Naowh Forever's scans and nightly snapshot, or Forever Ledger's own scans. Naowh can price materials before your first auction house visit. *Auction prices from* picks the source; the others fill gaps.
+Auction prices come from Auctionator, TradeSkillMaster's AuctionDB, AHDB, Naowh Forever's scans and nightly snapshot, or Forever Ledger's own scans. *Auction prices from* picks the source; the others fill gaps.
 
 A craft's vendor sell value comes off its cost, or its auction value after the 5% cut if you choose. With TradeSkillMaster and its desktop app, *Region sale average if higher* values the craft from regional sales instead, with the vendor price as a floor. Profit shows a green `+`.
 
 ## Usage
-
-Open a profession and the numbers are already there.
 
 - `/skillup` opens the settings (also in Settings > AddOns and the addon compartment).
 - `/skillup skipped` lists the recipes you said *Not this recipe* to, and `/skillup unskip <ID>` (or `all`) brings them back.

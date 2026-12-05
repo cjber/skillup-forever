@@ -19,6 +19,7 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - Some Demonsage may show no required skill, as one of the two game objects with that name lists none.
+- A click in the sorted list selects through the game's own list, as reordering that list would break the Create button.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Working Overtime's bonus (4% per rank, 20% at 5/5) is not confirmed as added points or a multiplier, so the estimate is off by default; turn on Include Working Overtime estimate to see the additive reading.

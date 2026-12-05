@@ -752,6 +752,8 @@ function Client.load(options)
 		end
 		local frame = NewFrame(name, parent)
 		frame.template = template
+		-- ForeverCore's API hub makes one hidden frame per subscriber and runs its burst from that frame's OnUpdate.
+		frame.hub = debug.getinfo(2, "S").source:find("APIKit", 1, true) ~= nil
 		-- NumericInputSpinnerTemplate's XML gives its box the two arrow buttons and their wheel catcher.
 		if template == "NumericInputSpinnerTemplate" then
 			frame.IncrementButton = NewFrame(nil, frame)
@@ -1056,8 +1058,11 @@ function Client.load(options)
 	end
 
 	local timers = {}
+	-- The client caches GetTime per rendered frame, so it differs between frames even when no seconds passed:
+	-- ForeverCore's hub dispatches a burst from an OnUpdate once GetTime has moved.
+	local steps = 0
 	G.GetTime = function()
-		return c.now
+		return c.now + steps * 1e-6
 	end
 	-- The mouse cursor in physical pixels; a drag divides it by the dragged area's effective scale.
 	G.GetCursorPosition = function()
@@ -1076,9 +1081,11 @@ function Client.load(options)
 		end,
 	}
 
-	-- Moves the clock on and runs the timers that came due, earliest first; Advance(0) is the next frame.
+	-- Moves the clock on and runs the timers that came due, earliest first, then the OnUpdate of the shown
+	-- API hub frames; Advance(0) is the next frame.
 	function c.Advance(seconds)
 		c.now = c.now + seconds
+		steps = steps + 1
 		while true do
 			local due
 			for index, timer in ipairs(timers) do
@@ -1087,9 +1094,15 @@ function Client.load(options)
 				end
 			end
 			if not due then
-				return
+				break
 			end
 			table.remove(timers, due).fn()
+		end
+		for _, frame in ipairs({ unpack(c.frames) }) do
+			local update = frame:GetScript("OnUpdate")
+			if update and frame.hub and frame:IsShown() then
+				update(frame, seconds)
+			end
 		end
 	end
 

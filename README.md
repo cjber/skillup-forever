@@ -18,9 +18,9 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 - Trainer fees, requirements and drop chances come from Classic databases, as the game lists none until you visit.
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
-- Some Demonsage may show no required skill, as one of the two game objects with that name lists none.
-- Sorting, unlearned recipes and the buff filter leave the game's own order while the gamepad interface is on, as reordering the list then can block the game's own buttons.
-- Sorting the recipe list can stop the game buying your free first bank tab; if the bank says the action was blocked, /reload and open it again.
+- Some Demonsage may show no required skill, as one of its two game objects lists none.
+- With the gamepad interface on, the recipe list keeps the game's own order.
+- Sorting the recipe list can block buying your free first bank tab; /reload, then open the bank again.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Working Overtime's bonus (4% per rank, 20% at 5/5) is not confirmed as added points or a multiplier, so the estimate is off by default; turn on Include Working Overtime estimate to see the additive reading.

@@ -42,7 +42,7 @@ The thresholds on the game's own bar, then each reagent's price and cost per ski
 
 - **Recipe rows and tooltips** show skill-up chance, cost, colour thresholds and what your bags can make.
 - **Sorting and filters** order by skill range start, chance, cheapest skill-ups, craft profit or newest learned, or show buffs only. Find these options at the bottom of the Filter menu using a mouse or keyboard.
-- **Unlearned recipes** can appear greyed under learned recipes with their trainer or recipe item. Search and *Has skill up* narrow them. Click one for a read-only preview, or right-click its route step and choose **Preview recipe**.
+- **Unlearned recipes** can be shown, positioned relative to learned recipes and sorted separately. Their greyed rows show the trainer or recipe item. Search and *Has skill up* narrow them. Click one for a read-only preview, or right-click its route step and choose **Preview recipe**.
 - **Levelling routes** list the crafts, trainer visits, skill books and rank quests to your target skill, each with its amount and cost. [Route details](docs/route.md#levelling-route).
 - **Shopping lists** count reagents against bags and bank and update Auctionator. At the auction house, *Search* finds missing reagents. [Shopping details](docs/route.md#shopping-list).
 - **Trainer annotations** show chance and cost, with a green arrow on the best recipe for your route.
@@ -102,7 +102,7 @@ Settings cover rows and tooltips, prices, sort order, the tabs and trainer annot
 
 ## Prices
 
-Each reagent uses the cheapest known vendor or auction price. Visiting a vendor records prices and reputation discounts. *Buy reagents* is on by default, so gathered materials are bought. Choose gathering to supply them yourself. *Value gathered materials at what they'd sell for* costs them at their sale value. [Pricing details](docs/route.md#prices).
+Bought reagents use the cheapest known vendor or auction price. Visiting a vendor records prices and reputation discounts. *Buy reagents* is on by default, so gathered materials are bought. Choose gathering to supply them yourself. *Value gathered materials at what they'd sell for* costs them at their sale value. [Pricing details](docs/route.md#prices).
 
 Auction prices come from Auctionator, TradeSkillMaster's AuctionDB, AHDB, Naowh Forever or Forever Ledger. *Auction prices from* picks the source and the rest fill gaps.
 

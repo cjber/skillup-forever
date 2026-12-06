@@ -15,7 +15,7 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 - Sorting the recipe list can block buying your free first bank tab; /reload, then open the bank again.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
-- Working Overtime's estimate raises skill-up chances by 4% of the base chance per rank, up 20% at 5/5, from 408 crafts; lower ranks are extrapolated. Off by default.
+- Optional Working Overtime estimate adds 4% of the base chance per rank. Rank five fits 408 logged crafts; lower ranks are extrapolated.
 - Two tracked professions that share reagents can count the same bag items twice in the shopping list.
 
 ![Leatherworking levelling from 48 to 60](https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/demo.gif)

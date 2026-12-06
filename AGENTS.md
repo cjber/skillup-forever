@@ -81,7 +81,8 @@ how one behaves ships as a CurseForge beta first.
 - The levelling route page plans the steps to the target skill, and clicking a step opens its recipe on the crafting page: `tests/sim/show_recipe_scenario.lua`
 - The tracker's reagent shopping section lists what to buy and opens the target profession: `tests/sim/tracker_menu_scenario.lua`
 - Bag and bank items use and sell normally after SkillUp's tooltips and the free first bank tab purchase: `tests/sim/bag_item_use_scenario.lua`
-- With the gamepad interface on, the recipe list, menus and Create stay controller-navigable and untainted: `tests/sim/gamepad_menus_scenario.lua`
+- With the gamepad interface on, SkillUp's menus (the route's profession picker) leave focus to the game's gamepad frame manager, untainted: `tests/sim/gamepad_menus_scenario.lua`
+- With the gamepad interface on, Blizzard's own Filter menu is left to the game, without SkillUp's entries: `tests/sim/gamepad_filter_scenario.lua`
 
 ## Waivers
 

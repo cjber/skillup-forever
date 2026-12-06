@@ -123,8 +123,8 @@ returns `false`. It is a request for a player's click.
 `Open(pageID?)` selects SkillUp's side tab and returns `true`. Pass `"route"`, `"gear"` or `"buffs"` to select a
 page. Omit the ID to open the last page the player used, or the first enabled page if that page is unavailable.
 The caller must show Blizzard's Professions window first, since SkillUp never opens it. The function returns
-`false` in combat, when the window is unloaded or hidden, when the requested page is unknown or disabled, or
-when no page is enabled.
+`false` in combat, before SkillUp's saved variables load, when the window is unloaded or hidden, when the
+requested page is unknown or disabled, or when no page is enabled.
 
 In a button's `OnClick`, after showing the Professions window:
 

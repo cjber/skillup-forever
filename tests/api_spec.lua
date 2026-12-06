@@ -499,6 +499,11 @@ do
 	equal(window:IsShown(), false, "the API leaves the window hidden")
 	equal(tabs.Selected(), nil, "the hidden window leaves the tab unselected")
 	window:Show()
+	local db = client.ns.db
+	client.ns.db = nil
+	local opened = api.Open()
+	client.ns.db = db
+	equal(opened, false, "an open window refuses selection before saved variables load")
 	client.combat = true
 	equal(api.Open("route"), false, "combat refuses selection")
 	equal(tabs.Selected(), nil, "combat leaves the tab unselected")

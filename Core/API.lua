@@ -937,7 +937,7 @@ end
 ---@param pageID string?
 ---@return boolean
 function API.Open(pageID)
-	if InCombatLockdown() or not ProfessionsFrame or not ProfessionsFrame:IsShown() then
+	if InCombatLockdown() or not ns.db or not ProfessionsFrame or not ProfessionsFrame:IsShown() then
 		return false
 	end
 	return ns.Pages.Select(pageID)

@@ -4,6 +4,11 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "adamhl8", what = "Replanning keeps the route target and raw materials already bought" },
+		{
+			name = "MatthewSokol",
+			what = "API for live auction prices and on-demand replans; alt counts exclude current character with surnames",
+		},
 		{ name = "TheCyberKnight", what = "Recipe names stay readable beside the skill-up chance" },
 		{ name = "cursebandit", what = "Replan keeps using the materials already bought" },
 		{ name = "makubob", what = "A stray click in the sorted list no longer picks the wrong recipe" },

@@ -333,6 +333,55 @@ local function CountHeld(snapshot, reagents)
 	return held
 end
 
+-- Whether a usable recipe this character knows makes `itemID` from whole crafts of inputs the bags and bank
+-- hold. The shopping list buys the raw inputs of a sub-craft, not the intermediate it makes, so those inputs
+-- must stand in for the intermediate when a route is planned again (#1157).
+---@param snapshot SkillUpSnapshot
+---@param itemID integer
+---@return boolean
+local function HeldSubcraft(snapshot, itemID)
+	for _, makerID in ipairs(ns.MakersOf and ns.MakersOf(itemID) or {}) do
+		if ns.UsableMaker(makerID) then
+			local reagents = ns.Reagents and ns.Reagents(makerID) or {}
+			local held = CountHeld(snapshot, reagents)
+			-- A schematic can list one item in two slots, so a craft's need for each item is summed first.
+			local needed, covered = {}, false
+			for _, reagent in ipairs(reagents) do
+				needed[reagent.itemID] = (needed[reagent.itemID] or 0) + reagent.quantity
+				covered = true
+			end
+			for neededID, quantity in pairs(needed) do
+				if (held[neededID] or 0) < quantity then
+					covered = false
+					break
+				end
+			end
+			if covered then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Whether a priced recipe's held raw inputs can make one of its reagents, so the pool must price it through
+-- its sub-crafts. A recipe with no known cost keeps its ordinary path.
+---@param snapshot SkillUpSnapshot
+---@param reagents SkillUpReagent[]?
+---@param netCost number?
+---@return boolean
+local function UsesHeldSubcraft(snapshot, reagents, netCost)
+	if netCost == nil then
+		return false
+	end
+	for _, reagent in ipairs(reagents or {}) do
+		if HeldSubcraft(snapshot, reagent.itemID) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Whether a recipe with no known cost still plans, as an unknown-cost step ranked after every priced recipe, and
 -- why. Every unpriced input must have a source: "gather" when each is one this character gathers (a missing sale
 -- value does not prevent gathering), "auction" when any is an auction reagent with no listing seen yet. That
@@ -405,7 +454,7 @@ local function Snapshot(profession, target, known)
 			local held = CountHeld(snapshot, reagents)
 			local reagentCost, value, netCost = RecipeCosts(recipeID)
 			local unknown = netCost == nil and GatherableUnknown(reagents)
-			recipes[#recipes + 1] = {
+			local recipe = {
 				recipeID = recipeID,
 				thresholds = thresholds,
 				netCost = netCost,
@@ -417,6 +466,10 @@ local function Snapshot(profession, target, known)
 				preference = ns.PinPreference(recipeID),
 				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1,
 			}
+			if UsesHeldSubcraft(snapshot, reagents, netCost) then
+				ns.Model.MarkSubcraftHeld(recipe)
+			end
+			recipes[#recipes + 1] = recipe
 		end
 	end
 	snapshot.restockCost = ns.db and ns.db.restockCost or 0
@@ -550,7 +603,7 @@ local function Trainable(profession, snapshot)
 				local held = CountHeld(snapshot, reagents)
 				local reagentCost, value, netCost = RecipeCosts(recipeID)
 				local unknown = netCost == nil and GatherableUnknown(reagents)
-				services[#services + 1] = {
+				local service = {
 					recipeID = recipeID,
 					thresholds = taught,
 					netCost = netCost,
@@ -565,6 +618,10 @@ local function Trainable(profession, snapshot)
 					fee = training[1],
 					skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1,
 				}
+				if UsesHeldSubcraft(snapshot, reagents, netCost) then
+					ns.Model.MarkSubcraftHeld(service)
+				end
+				services[#services + 1] = service
 			end
 		end
 	end
@@ -1907,7 +1964,14 @@ function ns.PlanRoute(profession)
 	-- longer afford to craft is planned afresh, any other bag change keeps it (#621).
 	---@type SkillUpFollowedRoute?
 	local kept = committed[skillLine]
+	---@type number?
+	local replannedTarget
 	if kept and kept.replace then
+		-- A replan is a fresh choice of recipes, not a new shopping batch: while the player is still inside the
+		-- batch's own target, its raw materials and its target stay the ones they bought (#1157).
+		if kept.intent == intent and profession.base >= kept.base and profession.base < kept.plan.target then
+			replannedTarget = kept.plan.target
+		end
 		kept = nil
 	end
 	local advanced, fresh
@@ -1946,6 +2010,9 @@ function ns.PlanRoute(profession)
 		if advanced or sameProgress then
 			target = kept.plan.target
 		end
+	end
+	if replannedTarget then
+		target = replannedTarget
 	end
 	local key = table.concat({ profession.skill, profession.max, target, intent }, ":")
 	if not advanced and kept and kept.bags ~= bagEpoch then
@@ -2111,7 +2178,7 @@ function ns.BestTraining(profession, known, offers)
 			local reagents = ns.Reagents and ns.Reagents(offer.recipeID)
 			local held = CountHeld(snapshot, reagents)
 			local reagentCost, value, netCost = RecipeCosts(offer.recipeID)
-			services[#services + 1] = {
+			local service = {
 				recipeID = offer.recipeID,
 				thresholds = {
 					math.max(thresholds[1], ns.LearnSkill(profession, offer.recipeID)),
@@ -2129,6 +2196,10 @@ function ns.BestTraining(profession, known, offers)
 				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(offer.recipeID) or 1,
 				fee = offer.fee,
 			}
+			if UsesHeldSubcraft(snapshot, reagents, netCost) then
+				ns.Model.MarkSubcraftHeld(service)
+			end
+			services[#services + 1] = service
 		end
 	end
 	table.sort(services, function(a, b)

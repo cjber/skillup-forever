@@ -304,4 +304,87 @@ do
 	equal(CraftCounts(replannedLeg), LEG_RECIPE .. "x" .. budget, "with the budget the bought copies cover")
 end
 
+-- #1157: sub-craft pool draining keeps whole-batch surplus in bags across skill points, both on yellow legs with
+-- fractional expected crafts and on multi-output sub-crafts (quantity = 2), and inspects depth-2 sub-crafts.
+do
+	local SUB = 169
+	local MAKER, PARENT, MARKET = 7701, 7702, 7703
+	local RAW, BOLT, OTHER = 7801, 7802, 7803
+	local r = Client.load({
+		auctionator = false,
+		saved = { routeTargets = { [SUB] = 220 }, craftValue = "none" },
+		data = {
+			Thresholds = {
+				[MAKER] = { 100, 120, 130, 140 },
+				[PARENT] = { 180, 200, 215, 230 },
+				[MARKET] = { 180, 200, 215, 230 },
+			},
+			RecipeData = {
+				[MAKER] = {
+					skillLine = SUB,
+					reagents = { { itemID = RAW, quantity = 1 } },
+					output = { itemID = BOLT, quantity = 1 },
+				},
+				[PARENT] = { skillLine = SUB, reagents = { { itemID = BOLT, quantity = 1 } } },
+				[MARKET] = { skillLine = SUB, reagents = { { itemID = OTHER, quantity = 1 } } },
+			},
+			TrainerFees = {},
+			TrainerRanks = {},
+			RankBooks = {},
+			RankQuests = {},
+			ItemSellPrices = {},
+			GatheredBy = {},
+			ProfessionTrainers = {},
+			VendorPrices = {},
+		},
+	})
+	local rns = r.ns
+	r.professions = { { name = "Tailoring", id = SUB, rank = 4, max = 300 } }
+	r.known[MAKER], r.known[PARENT], r.known[MARKET] = true, true, true
+	r.items[RAW], r.items[BOLT], r.items[OTHER] = { sell = 1 }, { sell = 1 }, { sell = 1 }
+	rns.db.vendor[RAW], rns.db.vendor[BOLT], rns.db.vendor[OTHER] = 10, 50, 25
+	rns.Changed("prices")
+	local function Sub(skill)
+		return {
+			skillLine = SUB,
+			name = "Tailoring",
+			base = skill,
+			modifier = 0,
+			skill = skill,
+			max = 300,
+			capped = false,
+		}
+	end
+	local first = rns.PlanRoute(Sub(205))
+	equal(Crafts(first), tostring(PARENT), "yellow sub-craft leg starts on the cheaper sub-craft recipe")
+	r.bags[RAW] = first.crafts[1].crafts
+	r.Fire("BAG_UPDATE_DELAYED")
+	r.Advance(0)
+	rns.db.vendor[RAW], rns.db.vendor[BOLT] = 100, 200
+	r.items[RAW].sell, r.items[BOLT].sell = 100, 200
+	rns.Changed("prices")
+	rns.Changed("replan")
+	local yellowReplanned = rns.PlanRoute(Sub(205))
+	equal(
+		Crafts(yellowReplanned),
+		tostring(PARENT),
+		"yellow sub-craft leg keeps surplus across fractional expected crafts"
+	)
+
+	-- Multi-output sub-craft (1 RAW -> 2 BOLT) over an orange leg (190 -> 200): 5 RAW makes 10 BOLT.
+	rns.db.routeTargets[SUB] = 200
+	rns.RecipeData[MAKER].output.quantity = 2
+	r.bags[RAW] = 5
+	r.Fire("BAG_UPDATE_DELAYED")
+	r.Advance(0)
+	rns.Changed("prices")
+	rns.Changed("replan")
+	local multiReplanned = rns.PlanRoute(Sub(190))
+	equal(
+		Crafts(multiReplanned),
+		tostring(PARENT),
+		"multi-output sub-craft (quantity = 2) keeps leftover intermediate across skill points"
+	)
+end
+
 Client.report("replan_held_spec")

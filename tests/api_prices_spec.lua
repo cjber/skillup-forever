@@ -181,6 +181,14 @@ equal(observedPrice.days, 0, "observed price has age 0")
 equal(ns.StaleAuctionPrice(observedPrice), false, "observed price is fresh, not stale")
 equal(ns.db.observedPrices, nil, "observed prices are session-only and never stored in SavedVariables")
 
+-- Observed prices show a live auction source label in tooltips, never "price unknown".
+equal(ns.PriceSourceText(observedPrice), "Auction house, today", "observed price renders live auction source text")
+equal(
+	ns.PriceSourceText({ copper = 0, source = "auction", unknown = true }),
+	"price unknown",
+	"unpriced auction item still renders price unknown"
+)
+
 local updatedShop = API.ShoppingList(197)
 equal(updatedShop[1].items[1].price, 80, "ShoppingList uses observed live price")
 equal(updatedShop[1].items[1].priceAge, 0, "ShoppingList reports priceAge 0 for observed price")

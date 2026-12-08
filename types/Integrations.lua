@@ -58,6 +58,7 @@ TSM_API = nil
 ---@field mail number
 ---@class SkillUpSyndicatorAPI
 ---@field IsReady fun(): boolean
+---@field GetCurrentCharacter? fun(): string?
 ---@field GetInventoryInfoByItemID fun(itemID: integer, sameConnectedRealm: boolean, sameFaction: boolean): {characters: SkillUpInventoryCharacter[]}?
 ---@type {API: SkillUpSyndicatorAPI}?
 Syndicator = nil

@@ -62,7 +62,7 @@ function ns.AltCounts(itemID)
 		return {}
 	end
 	local info = api.GetInventoryInfoByItemID(itemID, true, true)
-	local getCurrent = (api --[[@as {GetCurrentCharacter?: fun(): string?}]]).GetCurrentCharacter
+	local getCurrent = api.GetCurrentCharacter
 	local current = type(getCurrent) == "function" and getCurrent() or nil
 	if type(current) ~= "string" or current == "" then
 		current = nil

@@ -1160,7 +1160,7 @@ end
 ---@param skillLineID integer?
 ---@return boolean?, SkillUpAPIReason?
 function API.Replan(skillLineID)
-	if skillLineID ~= nil and not PositiveInt(skillLineID) then
+	if (issecretvalue and issecretvalue(skillLineID)) or (skillLineID ~= nil and not PositiveInt(skillLineID)) then
 		return APIKit.Invalid()
 	end
 	if not ns.db then

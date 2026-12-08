@@ -1034,12 +1034,10 @@ local function Planner(snapshot)
 			route.reachedSkill = skill + gain
 			if IsPooled(best) then
 				stockQuotes = {}
-				local ups = math.max(best.skillUps or 1, 1)
-				local crafts = Covered(best.thresholds, skill, skill + gain, ups)
 				local expected = ExpectedCrafts(best.thresholds, skill)
 				if best.stockSensitive and stockCost then
 					stock = stock or {}
-					stockCost(best.recipeID, crafts, pool, stock, true)
+					stockCost(best.recipeID, expected, pool, stock, true)
 				elseif subcraftHeld[best] and stockCost then
 					stockCost(best.recipeID, expected, pool, nil, true)
 				else

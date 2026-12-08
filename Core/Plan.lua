@@ -333,6 +333,64 @@ local function CountHeld(snapshot, reagents)
 	return held
 end
 
+-- How deep a reagent is followed into the recipes that make it before it is left to buy.
+local MAX_SUB_DEPTH = 3
+
+-- Whether any usable maker of `itemID` (up to MAX_SUB_DEPTH) can use raw inputs the bags and bank hold.
+-- Always reads CountHeld for every inspected input so `snapshot.held` carries them for pool pricing (#1157).
+---@param snapshot SkillUpSnapshot
+---@param itemID integer
+---@param depth integer
+---@param visiting table<integer, true>
+---@param cache table<integer, boolean>
+---@return boolean
+local function HeldSubcraft(snapshot, itemID, depth, visiting, cache)
+	if cache[itemID] ~= nil then
+		return cache[itemID]
+	end
+	if depth >= MAX_SUB_DEPTH or visiting[itemID] then
+		return false
+	end
+	visiting[itemID] = true
+	local found = false
+	for _, makerID in ipairs(ns.MakersOf and ns.MakersOf(itemID) or {}) do
+		if ns.UsableMaker(makerID) then
+			local reagents = ns.Reagents and ns.Reagents(makerID) or {}
+			local held = CountHeld(snapshot, reagents)
+			for _, reagent in ipairs(reagents) do
+				if (held[reagent.itemID] or 0) > 0 then
+					found = true
+				elseif HeldSubcraft(snapshot, reagent.itemID, depth + 1, visiting, cache) then
+					found = true
+				end
+			end
+		end
+	end
+	visiting[itemID] = nil
+	cache[itemID] = found
+	return found
+end
+
+-- Whether a priced recipe's held raw inputs can feed any of its sub-crafts (up to MAX_SUB_DEPTH), so the pool
+-- must price it through sub-craft expansion. Evaluates every reagent so `snapshot.held` stays complete.
+---@param snapshot SkillUpSnapshot
+---@param reagents SkillUpReagent[]?
+---@param netCost number?
+---@param cache table<integer, boolean>
+---@return boolean
+local function UsesHeldSubcraft(snapshot, reagents, netCost, cache)
+	if netCost == nil then
+		return false
+	end
+	local found = false
+	for _, reagent in ipairs(reagents or {}) do
+		if HeldSubcraft(snapshot, reagent.itemID, 0, {}, cache) then
+			found = true
+		end
+	end
+	return found
+end
+
 -- Whether a recipe with no known cost still plans, as an unknown-cost step ranked after every priced recipe, and
 -- why. Every unpriced input must have a source: "gather" when each is one this character gathers (a missing sale
 -- value does not prevent gathering), "auction" when any is an auction reagent with no listing seen yet. That
@@ -397,6 +455,7 @@ local function Snapshot(profession, target, known)
 		held = {},
 		stockCost = NewStockReagentCost(),
 	}
+	local subcraftCache = {}
 	for _, recipeID in ipairs(RecipesOf(profession.skillLine)) do
 		ns.PlanCheckpoint()
 		local thresholds = RouteThresholds(recipeID, snapshot)
@@ -405,7 +464,7 @@ local function Snapshot(profession, target, known)
 			local held = CountHeld(snapshot, reagents)
 			local reagentCost, value, netCost = RecipeCosts(recipeID)
 			local unknown = netCost == nil and GatherableUnknown(reagents)
-			recipes[#recipes + 1] = {
+			local recipe = {
 				recipeID = recipeID,
 				thresholds = thresholds,
 				netCost = netCost,
@@ -417,6 +476,10 @@ local function Snapshot(profession, target, known)
 				preference = ns.PinPreference(recipeID),
 				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1,
 			}
+			if UsesHeldSubcraft(snapshot, reagents, netCost, subcraftCache) then
+				ns.Model.MarkSubcraftHeld(recipe)
+			end
+			recipes[#recipes + 1] = recipe
 		end
 	end
 	snapshot.restockCost = ns.db and ns.db.restockCost or 0
@@ -534,7 +597,7 @@ end
 ---@param snapshot SkillUpSnapshot
 ---@return SkillUpService[]
 local function Trainable(profession, snapshot)
-	local services = {}
+	local services, subcraftCache = {}, {}
 	local targetBase = snapshot.target - profession.modifier
 	local level = UnitLevel("player") or 0
 	for _, recipeID in ipairs(RecipesOf(profession.skillLine)) do
@@ -550,7 +613,7 @@ local function Trainable(profession, snapshot)
 				local held = CountHeld(snapshot, reagents)
 				local reagentCost, value, netCost = RecipeCosts(recipeID)
 				local unknown = netCost == nil and GatherableUnknown(reagents)
-				services[#services + 1] = {
+				local service = {
 					recipeID = recipeID,
 					thresholds = taught,
 					netCost = netCost,
@@ -565,6 +628,10 @@ local function Trainable(profession, snapshot)
 					fee = training[1],
 					skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1,
 				}
+				if UsesHeldSubcraft(snapshot, reagents, netCost, subcraftCache) then
+					ns.Model.MarkSubcraftHeld(service)
+				end
+				services[#services + 1] = service
 			end
 		end
 	end
@@ -748,8 +815,6 @@ local function SplitAtRank(segments, rank, modifier)
 	end
 end
 
--- How deep a reagent is followed into the recipes that make it before it is left to buy.
-local MAX_SUB_DEPTH = 3
 -- What Expand returns as `used` when no bags are passed: never written, since only the bags branch adds to it.
 local NONE_USED = {}
 
@@ -813,13 +878,17 @@ local function MakeFromHeld(itemID, need, market, bags, subcrafts, used)
 			bags[input.itemID] = bags[input.itemID] - count
 			used[#used + 1] = { itemID = input.itemID, count = count }
 		end
+		local made = batches * quantity
 		if makerID == market then
 			marketCrafts = marketCrafts + batches
 		else
-			subcrafts[#subcrafts + 1] =
-				{ recipeID = makerID, itemID = itemID, crafts = batches, made = batches * quantity }
+			subcrafts[#subcrafts + 1] = { recipeID = makerID, itemID = itemID, crafts = batches, made = made }
 		end
-		need = math.max(0, need - batches * quantity)
+		if made > need then
+			-- Keep whole-batch surplus in the bag pool so later skill points or steps reuse it (#1157).
+			bags[itemID] = (bags[itemID] or 0) + (made - need)
+		end
+		need = math.max(0, need - made)
 	end
 	return need, marketCrafts
 end
@@ -1118,7 +1187,7 @@ NewStockReagentCost = function()
 			balances[itemID], stockBefore[itemID] = available, available
 			balances[-itemID], stockBefore[-itemID] = spare, spare
 		end
-		local _, raw = Expand(recipeID, crafts, 0, {}, bags, nil, balances)
+		local _, raw = Expand(recipeID, crafts, 0, {}, bags, nil, stock and balances or nil)
 		local cost = ExpansionCost(raw)
 		byCount[crafts] = { bags = bagsBefore, stock = stockBefore, cost = cost }
 		return cost
@@ -1907,7 +1976,14 @@ function ns.PlanRoute(profession)
 	-- longer afford to craft is planned afresh, any other bag change keeps it (#621).
 	---@type SkillUpFollowedRoute?
 	local kept = committed[skillLine]
+	---@type number?
+	local replannedTarget
 	if kept and kept.replace then
+		-- A replan is a fresh choice of recipes, not a new shopping batch: while the player is still inside the
+		-- batch's own target, its raw materials and its target stay the ones they bought (#1157).
+		if kept.intent == intent and profession.base >= kept.base and profession.base < kept.plan.target then
+			replannedTarget = kept.plan.target
+		end
 		kept = nil
 	end
 	local advanced, fresh
@@ -1946,6 +2022,9 @@ function ns.PlanRoute(profession)
 		if advanced or sameProgress then
 			target = kept.plan.target
 		end
+	end
+	if replannedTarget then
+		target = replannedTarget
 	end
 	local key = table.concat({ profession.skill, profession.max, target, intent }, ":")
 	if not advanced and kept and kept.bags ~= bagEpoch then
@@ -2102,7 +2181,7 @@ function ns.BestTraining(profession, known, offers)
 	-- The snapshot is made before the offers are priced, so they are weighed against the same bags and bank the
 	-- training search re-plans over.
 	local snapshot = Snapshot(profession, RouteTarget(profession), known)
-	local services = {}
+	local services, subcraftCache = {}, {}
 	for _, offer in ipairs(offers) do
 		local thresholds = ns.Model.Get(offer.recipeID)
 		if thresholds and not ns.IsLearned(offer.recipeID) and not Skipped(offer.recipeID) then
@@ -2111,7 +2190,7 @@ function ns.BestTraining(profession, known, offers)
 			local reagents = ns.Reagents and ns.Reagents(offer.recipeID)
 			local held = CountHeld(snapshot, reagents)
 			local reagentCost, value, netCost = RecipeCosts(offer.recipeID)
-			services[#services + 1] = {
+			local service = {
 				recipeID = offer.recipeID,
 				thresholds = {
 					math.max(thresholds[1], ns.LearnSkill(profession, offer.recipeID)),
@@ -2129,6 +2208,10 @@ function ns.BestTraining(profession, known, offers)
 				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(offer.recipeID) or 1,
 				fee = offer.fee,
 			}
+			if UsesHeldSubcraft(snapshot, reagents, netCost, subcraftCache) then
+				ns.Model.MarkSubcraftHeld(service)
+			end
+			services[#services + 1] = service
 		end
 	end
 	table.sort(services, function(a, b)

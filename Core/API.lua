@@ -538,6 +538,20 @@ local function WholeBetween(value, low, high)
 	return type(value) == "number" and value == value and value >= low and value <= high and value % 1 == 0
 end
 
+---@param value any
+---@return boolean
+local function PositiveInt(value)
+	value = ns.Readable(value)
+	return type(value) == "number" and value == value and value >= 1 and value < math.huge and value % 1 == 0
+end
+
+---@param value any
+---@return boolean
+local function NonNegativeNumber(value)
+	value = ns.Readable(value)
+	return type(value) == "number" and value == value and value >= 0 and value < math.huge
+end
+
 local STATS_METRIC = "recipes_observed_learned"
 
 ---@class SkillUpPublicAPI
@@ -545,9 +559,10 @@ local STATS_METRIC = "recipes_observed_learned"
 -- 3: each shopping row's target; 4: RequiredMaterials and SubComponents; 5: Subscribe and the not-ready reason;
 -- 6: IsTracked, SetTracked, ShoppingTrip, Professions limits and Stats);
 -- 17: Open selects SkillUp's tab on the open Professions window;
--- 18: RecipeSkill adds chanceMultiplier, the factor the Working Overtime estimate applies.
+-- 18: RecipeSkill adds chanceMultiplier, the factor the Working Overtime estimate applies;
+-- 19: ObservePrices feeds live auction observations and Replan re-plans routes.
 -- A caller checks a member before using it (docs/api.md).
-local API = { version = 1, minor = 18 }
+local API = { version = 1, minor = 19 }
 
 -- The same hub the addon queues its own changes through; api.Subscribe is ForeverCore's (docs/api.md).
 API.Subscribe = hub.Subscribe
@@ -1114,6 +1129,45 @@ function API.Knows(characterKey, recipeID)
 		return APIKit.Invalid()
 	end
 	return ns.db.learned[characterKey] and ns.db.learned[characterKey][recipeID] == true or false
+end
+
+-- Live auction observations from another addon, treated like a fresh auction price (age 0) for this session.
+---@param callerID string
+---@param prices table<integer, number>
+---@return boolean?, SkillUpAPIReason?
+function API.ObservePrices(callerID, prices)
+	callerID = ns.Readable(callerID)
+	prices = ns.Readable(prices)
+	if type(callerID) ~= "string" or callerID:match("%S") == nil or type(prices) ~= "table" then
+		return APIKit.Invalid()
+	end
+	---@type table<integer, number>
+	local valid = {}
+	for itemID, copper in pairs(prices) do
+		if not PositiveInt(itemID) or not NonNegativeNumber(copper) then
+			return APIKit.Invalid()
+		end
+		valid[itemID] = copper
+	end
+	if not ns.db then
+		return APIKit.NotReady("loading")
+	end
+	ns.ObservePrices(callerID, valid)
+	return true
+end
+
+-- Re-plan now (same effect as the Replan button), for one skillLineID or nil for all tracked professions.
+---@param skillLineID integer?
+---@return boolean?, SkillUpAPIReason?
+function API.Replan(skillLineID)
+	if (issecretvalue and issecretvalue(skillLineID)) or (skillLineID ~= nil and not PositiveInt(skillLineID)) then
+		return APIKit.Invalid()
+	end
+	if not ns.db then
+		return APIKit.NotReady("loading")
+	end
+	ns.ReplanSkillLine(skillLineID)
+	return true
 end
 
 ---@type SkillUpPublicAddon

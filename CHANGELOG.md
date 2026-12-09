@@ -10,6 +10,19 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.22.0] - 2026-12-09
+
+<!-- discord-image: docs/screenshots/route.png -->
+
+### Fixed
+
+- **Replanning keeps the route and materials you already bought.** Clicking Replan mid-way through a plan no longer moves the target forward, and a plan no longer ignores the raw materials in your bags that make its intermediate reagents, so you are not sent to buy a second shopping list for skill points you did not ask for, thanks to adamhl8 for the report.
+- **Alt counts no longer include the current character on Forever realms.** Characters with surnames now match Syndicator's current character key (and fall back to the full character name with surname), so shopping list alt counts only list your other characters, thanks to MatthewSokol for the report.
+
+### For addon authors
+
+- API minor 19 adds `ObservePrices(callerID, prices)` for feeding live session auction observations (age 0) and `Replan(skillLineID?)` to re-plan one or all professions on demand, thanks to MatthewSokol for the idea.
+
 ## [1.21.1] - 2026-12-06
 
 ### Changed

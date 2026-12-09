@@ -5,8 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["Working Overtime estimates use the measured multiplier."] =
-	"Les estimations de Working Overtime utilisent le multiplicateur mesuré." -- mt
+L["Replanning keeps the route and materials you already bought."] =
+	"Replanifier conserve l'itinéraire et les matériaux que vous avez déjà achetés." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt

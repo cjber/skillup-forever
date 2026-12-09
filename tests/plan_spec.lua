@@ -274,7 +274,7 @@ equal(artisan.reached, 250, "the route goes on past 225")
 c.level = 40
 equal(ns.RankText(quest), "Complete the Artisan quest at 225", "named by its rank without Questie")
 -- QuestieDB loads, and its title for Triage is read.
-G.LibQuestieDB = Client.QuestieDB({ quests = { [TRIAGE_A] = { name = "Triage" } } })
+G.GetLibQuestieDB = Client.GetLibQuestieDB(Client.QuestieDB({ quests = { [TRIAGE_A] = { name = "Triage" } } }))
 c.Fire("ADDON_LOADED", "QuestieDB")
 equal(ns.RankText(quest), "Complete Triage at 225", "then by QuestieDB's title")
 c.level = 20

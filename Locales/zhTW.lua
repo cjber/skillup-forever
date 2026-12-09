@@ -4,7 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["Working Overtime estimates use the measured multiplier."] = "Working Overtime估算使用實測倍率。" -- mt
+L["Replanning keeps the route and materials you already bought."] =
+	"重新規劃會保留路線和你已購買的材料。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

@@ -14,6 +14,10 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 <!-- discord-image: docs/screenshots/route.png -->
 
+### Changed
+
+- **QuestieDB is asked for through its current contract call.** SkillUp now requests QuestieDB's version 6 interface by name, so a QuestieDB update never silently breaks the vendor, quest and trainer places it shows. Older QuestieDB releases still work.
+
 ### Fixed
 
 - **Replanning keeps the route and materials you already bought.** Clicking Replan mid-way through a plan no longer moves the target forward, and a plan no longer ignores the raw materials in your bags that make its intermediate reagents, so you are not sent to buy a second shopping list for skill points you did not ask for, thanks to adamhl8 for the report.

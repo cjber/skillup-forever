@@ -47,7 +47,7 @@ local function noop() end
 --   items = { [id] = { vendors, quests, drops, class, teaches } }
 --   npcs = { [id] = { name, spawns = { [area] = { { x, y } } }, zone, side } }, side "A", "H", "AH" or nil
 --   quests = { [id] = { name, races, starts } }, starts the NPCs who give it
---   areas = { [area] = uiMapID }, parents = { [area] = parent area }; contract (2 unless set); a field
+--   areas = { [area] = uiMapID }, parents = { [area] = parent area }; a field
 --   named in `without` is left out of the schema. `db.reads` counts the records read.
 function Client.QuestieDB(db)
 	db.reads = 0
@@ -93,9 +93,6 @@ function Client.QuestieDB(db)
 	local npc = { name = "name", spawns = "spawns", zoneID = "zone", friendlyToFaction = "side" }
 	local quest = { name = "name", requiredRaces = "races" }
 	return {
-		RequireContract = function(required)
-			return required == (db.contract or 2), "QuestieDB contract mismatch"
-		end,
 		Meta = {
 			ItemMeta = { itemKeys = Keys({ "vendors", "questRewards", "npcDrops", "class", "teachesSpell" }) },
 			NpcMeta = { npcKeys = Keys({ "name", "spawns", "zoneID", "friendlyToFaction" }) },
@@ -132,6 +129,14 @@ function Client.QuestieDB(db)
 			return row[quest[field]]
 		end),
 	}
+end
+
+-- The GetLibQuestieDB a QuestieDB offers: the library for the contract it supports (6 unless set), nil
+-- for any other, as it refuses one.
+function Client.GetLibQuestieDB(lib, contract)
+	return function(required)
+		return required == (contract or 6) and lib or nil
+	end
 end
 
 -- A synthetic AtlasLoot: `db.recipes` = { [scroll item] = { profession, skill, recipe } } as its recipe
@@ -199,6 +204,7 @@ local OPTIONAL_GLOBALS = {
 	-- Questie: its addon table and database, present only when Questie is installed and enabled.
 	Questie = true,
 	LibQuestieDB = true,
+	GetLibQuestieDB = true,
 	-- AtlasLoot: its addon table, present only when AtlasLoot Classic is installed and enabled.
 	AtlasLoot = true,
 	-- Auctionator: its addon table, present only when Auctionator is installed and enabled.
@@ -1959,7 +1965,8 @@ function Client.load(options)
 			return false
 		end,
 	}
-	G.LibQuestieDB = options.questie and Client.QuestieDB(options.questie)
+	G.GetLibQuestieDB = options.questie
+		and (Client.GetLibQuestieDB(Client.QuestieDB(options.questie), options.questie.contract))
 	G.AtlasLoot = options.atlasLoot and Client.AtlasLoot(options.atlasLoot)
 	G.APPRENTICE, G.JOURNEYMAN, G.EXPERT, G.ARTISAN = "Apprentice", "Journeyman", "Expert", "Artisan"
 	G.Mixin = function(target, source)

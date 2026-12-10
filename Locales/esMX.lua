@@ -4,8 +4,7 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["Replanning keeps the route and materials you already bought."] =
-	"Replanificar mantiene la ruta y los materiales que ya compraste." -- mt
+L["The route opens in the bracket you are in."] = "La ruta empieza en el rango en el que estás." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

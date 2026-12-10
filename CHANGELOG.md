@@ -10,7 +10,7 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
-## [1.22.0] - 2026-12-09
+## [1.22.0] - 2026-12-10
 
 <!-- discord-image: docs/screenshots/route.png -->
 
@@ -22,6 +22,7 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 - **Replanning keeps the route and materials you already bought.** Clicking Replan mid-way through a plan no longer moves the target forward, and a plan no longer ignores the raw materials in your bags that make its intermediate reagents, so you are not sent to buy a second shopping list for skill points you did not ask for, thanks to adamhl8 for the report.
 - **Alt counts no longer include the current character on Forever realms.** Characters with surnames now match Syndicator's current character key (and fall back to the full character name with surname), so shopping list alt counts only list your other characters, thanks to MatthewSokol for the report.
+- **A Buy Recipe step names its nearest vendor even when the route has no trainer step.** A route made only of recipes to buy and craft never read where those recipes are sold, so the step showed no vendor and clicking it did nothing for the whole session, thanks to icouldonlygetthisname for the report and the fix.
 
 ### For addon authors
 

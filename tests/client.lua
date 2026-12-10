@@ -434,6 +434,28 @@ function Client.load(options)
 	function Methods:GetAlpha()
 		return self.alpha or 1
 	end
+	-- A frame that ignores its parent alpha keeps its own, which is how a professions skin's hidden window leaves
+	-- the registered page visible.
+	function Methods:SetIgnoreParentAlpha(ignore)
+		self.ignoreParentAlpha = ignore and true or false
+	end
+	function Methods:IsIgnoringParentAlpha()
+		return self.ignoreParentAlpha == true
+	end
+	function Methods:GetEffectiveAlpha()
+		local alpha, frame = 1, self
+		while frame do
+			alpha = alpha * frame:GetAlpha()
+			if frame.ignoreParentAlpha then
+				break
+			end
+			frame = frame.parent
+		end
+		return alpha
+	end
+	function Methods:SetAllPoints(relativeTo)
+		self.allPoints = relativeTo or self.parent
+	end
 	function Methods:SetID(id)
 		self.id = id
 	end
@@ -616,11 +638,32 @@ function Client.load(options)
 	function Methods:SetFrameLevel(level)
 		self.level = level
 	end
+	-- A frame without its own strata inherits its parent's, including one created after the parent's last change.
 	function Methods:GetFrameStrata()
-		return self.strata or "MEDIUM"
+		if self.strata then
+			return self.strata
+		end
+		return self.parent and self.parent:GetFrameStrata() or "MEDIUM"
 	end
+	function Methods:SetFixedFrameStrata(fixed)
+		if fixed then
+			self.strata = self:GetFrameStrata()
+		end
+		self.fixedStrata = fixed and true or false
+	end
+	-- The client moves every descendant that did not fix its own strata; a fixed child keeps its strata and so do
+	-- the frames below it.
 	function Methods:SetFrameStrata(strata)
 		self.strata = strata
+		local function Follow(frame)
+			for _, child in ipairs(frame.children or {}) do
+				if not child.fixedStrata then
+					child.strata = strata
+					Follow(child)
+				end
+			end
+		end
+		Follow(self)
 	end
 	function Methods:SetScale(scale)
 		self.scale = scale

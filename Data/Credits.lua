@@ -10,6 +10,7 @@ ns.Credits = {
 			what = "API for live auction prices and on-demand replans; alt counts exclude current character with surnames",
 		},
 		{ name = "TheCyberKnight", what = "Recipe names stay readable beside the skill-up chance" },
+		{ name = "airplaner", what = "The route opens in the skill bracket you are in" },
 		{ name = "cursebandit", what = "Replan keeps using the materials already bought" },
 		{ name = "makubob", what = "A stray click in the sorted list no longer picks the wrong recipe" },
 		{ name = "okaybumble", what = "Expert Tailoring routes no longer name a trainer who does not teach the rank" },

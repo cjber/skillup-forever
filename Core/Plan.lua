@@ -1359,25 +1359,44 @@ local function Walk(plan)
 	return steps
 end
 
--- A plan's steps, in Walk's order, and each step's skill band, from the cap it starts under and the caps its ranks
--- raise: the route page groups steps by these without working the ranks out again (#574).
+-- A plan's steps, in Walk's order, and each step's skill band: the brackets the held cap spans from the one the
+-- skill is in, then the caps its ranks raise. The route page groups steps by these without working the ranks out
+-- again (#574). At 210 under Artisan's 300 the route starts in Expert and reaches Artisan at 225 (#1182).
 ---@param plan SkillUpPlan
 local function Lay(plan)
 	plan.steps = Walk(plan)
-	plan.bands = {}
-	local cap = plan.profession.max
+	local bands, cap = {}, plan.profession.max
+	plan.bands = bands
 	if cap > 0 then
-		plan.bands[1] = { name = ns.RankName(cap) or tostring(cap), from = math.max(cap - RANK_SPAN, 0), cap = cap }
-	end
-	for _, rank in ipairs(plan.ranks) do
-		plan.bands[#plan.bands + 1] = { name = rank.name, from = math.max(rank.cap - RANK_SPAN, 0), cap = rank.cap }
-	end
-	local bandIndex = 1
-	for _, step in ipairs(plan.steps) do
-		if step.rank then
-			bandIndex = bandIndex + 1
+		local held = cap - RANK_SPAN
+		while held > plan.profession.base and RANK_NAMES[held] do
+			table.insert(bands, 1, { name = RANK_NAMES[held], from = held - RANK_SPAN, cap = held })
+			held = held - RANK_SPAN
 		end
-		step.band = plan.bands[bandIndex] or plan.bands[#plan.bands]
+		bands[#bands + 1] = { name = ns.RankName(cap) or tostring(cap), from = math.max(cap - RANK_SPAN, 0), cap = cap }
+	end
+	local heldBands = #bands
+	for _, rank in ipairs(plan.ranks) do
+		bands[#bands + 1] = { name = rank.name, from = math.max(rank.cap - RANK_SPAN, 0), cap = rank.cap }
+	end
+	-- Where each step starts: a craft's own start, and the training and sub-crafts before it share it.
+	local starts, start = {}, nil
+	for index = #plan.steps, 1, -1 do
+		local craft = plan.steps[index].craft
+		start = craft and craft.from or start
+		starts[index] = start
+	end
+	local bandIndex, ranksSeen = 1, 0
+	for index, step in ipairs(plan.steps) do
+		if step.rank then
+			ranksSeen = ranksSeen + 1
+			bandIndex = heldBands + ranksSeen
+		else
+			while bandIndex < heldBands and starts[index] and starts[index] >= bands[bandIndex + 1].from do
+				bandIndex = bandIndex + 1
+			end
+		end
+		step.band = bands[bandIndex] or bands[#bands]
 	end
 end
 

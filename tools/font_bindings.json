@@ -21,7 +21,7 @@
     },
     {
       "source": "UI/Route.lua",
-      "sha256": "b8e4e1e54d7d3d0dd4356e54443dff4fea0eedfc9780de469f1051be9199cfe6",
+      "sha256": "443f5e1f374ae966f8b9b0e99a45e7f6c3fff8f4d7d645963c396aae1e851d94",
       "review": "Reviewed CreateInset, CreateHeader, CreateButtons, Render, RenderMoney, RenderRoute, RenderPinned, RenderSkipped, RenderSuggestions, RenderReagents and their List.lua consumers. PageParts.CreateHeader fixes Skill to GameFontNormal. List:Add text/detail use GameFontHighlight/GameFontNormal, List:Line text/detail use GameFontHighlight/GameFontNormalSmall, List:Message uses GameFontNormal. No later font setters. Pinned client Blizzard_SharedXML/Shared/Button/ThreeSliceButtonTemplate.xml: SharedButtonSmallTemplate inherits BigRedThreeSliceButtonTemplate then ThreeSliceButtonTemplate; normal/highlight/disabled fonts are GameFontNormal/GameFontHighlight/GameFontDisable, all bound. SecureActionButtonTemplate adds no font override. Tooltips, menus, chat, numeric edit fields, dynamic names, external helper results and text inserted into format placeholders have no coverage claim. Reviewed the separate recipe view, preview selection refresh and tracker menu contract changes; no bound widget FontObjects or phrase bindings changed. Reviewed #860: the Kept in the Auctionator list message now asks ns.KeptAuctionList; same List:Message widget and phrase, no font change. Reviewed #1051: the reagent tooltip's vendor and limit and the suggestion tooltip and click travel arguments; no widget, FontObject or phrase change. Reviewed #1061: the route menu adds a Preview recipe button through the existing menu, and ShowRecipe opens the unlearned preview for a recipe not learned. No widget, FontObject or phrase binding changes. Reviewed #561: the shared stale price check leaves the existing message widget and font unchanged. Reviewed #1129: ns.ShownRecipeID and ns.SetRecipeSearch are deleted with their only caller, the recipe overlay; ShowRecipe writes the recipe name into the client's own search box. No widget, FontObject or phrase binding changes.",
       "bindings": [
         {
@@ -318,7 +318,7 @@
     },
     {
       "source": "UI/Gear.lua",
-      "sha256": "2b83752abd105e3e487a616a04a79b24cdf4c778b4e85af9be35f50514a4a6e0",
+      "sha256": "36488cc9bba19f6eaebe221796447bb3f1cf9b47179072e1538ff013061af23e",
       "review": "Reviewed CreateRow, FillRow, RenderReagents, RenderOthers, RenderDetail, Requirement, CreateShowAll, CreateDetail and CreatePage. Explicit FontStrings retain their creation fonts; colour changes do not change FontObjects. Bound local phrases reaching these widgets. SharedButtonSmallTemplate action text is produced by PageParts and excluded here; page registration titles, tooltips, game item names and helper output are excluded. No font overrides occur.",
       "bindings": [
         {
@@ -370,7 +370,7 @@
     },
     {
       "source": "UI/Buffs.lua",
-      "sha256": "e4b05dfa35c0273eafe260c7fd0b72b33657cf346a5b44eef43c7227a4af43fa",
+      "sha256": "ca8685c9f28431b97973b38aac608cf27a99ec4953afca9a20f9ff03841d45be",
       "review": "Reviewed CreateFurniture, CreateLevelCheck, CreatePage, Render, RenderDetail, LearnLine, RenderDivider and row initialization. Title and Learn use GameFontNormal; legend, LevelLabel and DividerLabel use GameFontNormalSmall; Empty uses GameFontHighlight. No later font overrides occur. PageParts.CreateHeader fixes Skill to GameFontNormal. Bound local phrases only. Dynamic buff descriptions, row names, rank names, helper results, menu text, tooltips and inserted game text are excluded. Action button helper phrases are reviewed with PageParts.lua.",
       "bindings": [
         {
@@ -763,7 +763,7 @@
     },
     {
       "source": "UI/Pages.lua",
-      "sha256": "ebcde82e3265ad445349c38bd3931bb1fd1223d7e55c26e54b46c9f53a342370",
+      "sha256": "af5e2cd8e3f6d323c76c3e439b94222a05dc4f548681f6b476878716d142be7d",
       "review": "Reviewed CreateBottomTab, Sync, Show, CreateFrames and Register. Bottom tab titles come from page specs and PanelTabButtonTemplate. Pinned SharedUIPanelTemplates.xml supplies GameFontNormalSmall and GameFontHighlightSmall, but PanelTemplates selection changes disabled fonts in SharedUIPanelTemplates.lua. Caller-provided titles and selection-dependent fonts are excluded from this review; side tab wording is a tooltip. Reviewed ProfessionChanged, Show and Hide: only selection state and visibility change; tab titles and native font states remain unchanged. Reviewed #1088: pages enable mouse motion; no font, binding or phrase changes.",
       "bindings": []
     },

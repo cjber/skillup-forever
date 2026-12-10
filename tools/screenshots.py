@@ -934,6 +934,7 @@ env = setmetatable({
 	-- The optional databases the addon reads through their public tables: absent in this scene.
 	AtlasLoot = false,
 	LibQuestieDB = false,
+	GetLibQuestieDB = false,
 	Syndicator = false,
 	TSM_API = false,
 	AuctionDB = false,

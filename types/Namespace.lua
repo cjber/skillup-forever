@@ -895,6 +895,7 @@ SkillUpForeverDB = nil
 -- The one side tab and the bottom tabs of the pages that are on (UI/Pages.lua).
 ---@class SkillUpPages
 ---@field ScaleReagentText fun(text: FontString)
+---@field Parent fun(): Frame
 ---@field Register fun(spec: SkillUpPageSpec)
 ---@field Unlocked fun(fn: fun()): boolean
 ---@field Close fun(id: SkillUpPageID)

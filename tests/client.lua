@@ -434,6 +434,28 @@ function Client.load(options)
 	function Methods:GetAlpha()
 		return self.alpha or 1
 	end
+	-- A frame that ignores its parent alpha keeps its own, which is how a professions skin's hidden window leaves
+	-- the registered page visible.
+	function Methods:SetIgnoreParentAlpha(ignore)
+		self.ignoreParentAlpha = ignore and true or false
+	end
+	function Methods:IsIgnoringParentAlpha()
+		return self.ignoreParentAlpha == true
+	end
+	function Methods:GetEffectiveAlpha()
+		local alpha, frame = 1, self
+		while frame do
+			alpha = alpha * frame:GetAlpha()
+			if frame.ignoreParentAlpha then
+				break
+			end
+			frame = frame.parent
+		end
+		return alpha
+	end
+	function Methods:SetAllPoints(relativeTo)
+		self.allPoints = relativeTo or self.parent
+	end
 	function Methods:SetID(id)
 		self.id = id
 	end

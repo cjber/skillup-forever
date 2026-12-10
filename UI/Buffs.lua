@@ -929,9 +929,10 @@ local function CreateLevelCheck()
 end
 
 local function CreatePage()
-	page = CreateFrame("Frame", nil, ProfessionsFrame) --[[@as SkillUpBuffsPage]]
+	local parent = ns.Pages.Parent()
+	page = CreateFrame("Frame", nil, parent) --[[@as SkillUpBuffsPage]]
 	page:SetAllPoints(ProfessionsFrame)
-	page:SetFrameLevel(ProfessionsFrame.CraftingPage:GetFrameLevel())
+	page:SetFrameLevel(math.max(ProfessionsFrame.CraftingPage:GetFrameLevel(), parent:GetFrameLevel() + 1))
 	-- What's Training? paints its own page at the portrait container's level, over CraftingPage's, and never
 	-- hides it when another tab is chosen. HIGH sits above that page and below dialogs, so this one keeps the
 	-- clicks while both are open.

@@ -260,7 +260,7 @@ end
 
 ---@param spec SkillUpPageSpec
 local function CreateBottomTab(spec)
-	local button = CreateFrame("Button", nil, ProfessionsFrame, "PanelTabButtonTemplate") --[[@as Button]]
+	local button = CreateFrame("Button", nil, shell, "PanelTabButtonTemplate") --[[@as Button]]
 	button:SetText(spec.title)
 	PanelTemplates_TabResize(button, 0)
 	PanelTemplates_DeselectTab(button)
@@ -272,7 +272,8 @@ local function CreateBottomTab(spec)
 end
 
 -- Core's one frame for SkillUp: the client's side tab column, its checked state and the one page on show all
--- belong to ForeverCore.ProfessionTabs. The frame itself carries no art; the pages still draw in the window.
+-- belong to ForeverCore.ProfessionTabs. The frame itself carries no art; every page and bottom tab hangs off it so
+-- a professions skin that hides the window (its alpha at 0) leaves SkillUp's content visible.
 local function CreateFrames()
 	shell = CreateFrame("Frame", "SkillUpForeverProfessionTabPage", ProfessionsFrame)
 	shell:SetAllPoints(ProfessionsFrame)
@@ -301,6 +302,16 @@ local function CreateFrames()
 			ForeverCore.ProfessionTabs.ShowNative()
 		end
 	end)
+end
+
+-- The frame core shows and hides, and the parent every page and bottom tab is built under. A page needs it before
+-- it registers, so this builds core's one tab the first time any page asks.
+---@return Frame
+function ns.Pages.Parent()
+	if not shell then
+		CreateFrames()
+	end
+	return shell --[[@as Frame]]
 end
 
 -- Register a page, in the order its bottom tab should read. The first registration creates core's one tab and

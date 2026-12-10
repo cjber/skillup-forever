@@ -1494,6 +1494,8 @@ local function CreatePage()
 	-- hides it when another tab is chosen. HIGH sits above that page and below dialogs, so this one keeps the
 	-- clicks while both are open.
 	page:SetFrameStrata("HIGH")
+	-- The page lives under the frame core shows, whose own strata changes under a skin; keep this one above it.
+	page:SetFixedFrameStrata(true)
 	page:Hide()
 	CreateHeader()
 	CreateButtons()

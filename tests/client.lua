@@ -641,8 +641,22 @@ function Client.load(options)
 	function Methods:GetFrameStrata()
 		return self.strata or "MEDIUM"
 	end
+	function Methods:SetFixedFrameStrata(fixed)
+		self.fixedStrata = fixed and true or false
+	end
+	-- The client moves every descendant that did not fix its own strata; a fixed child keeps its strata and so do
+	-- the frames below it.
 	function Methods:SetFrameStrata(strata)
 		self.strata = strata
+		local function Follow(frame)
+			for _, child in ipairs(frame.children or {}) do
+				if not child.fixedStrata then
+					child.strata = strata
+					Follow(child)
+				end
+			end
+		end
+		Follow(self)
 	end
 	function Methods:SetScale(scale)
 		self.scale = scale

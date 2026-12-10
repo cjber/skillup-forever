@@ -184,6 +184,13 @@ for _, page in ipairs({ route, gear, buffs }) do
 		"a page keeps the crafting page's level, never below its parent"
 	)
 end
+-- A parent's strata change moves every child that did not fix its own. Core lifts the shell to the native tab's
+-- strata under a skin and restores it to MEDIUM after; the pages must keep HIGH so What's Training? cannot cover them.
+shell:SetFrameStrata("DIALOG")
+shell:SetFrameStrata("MEDIUM")
+for _, page in ipairs({ route, gear, buffs }) do
+	equal(page:GetFrameStrata(), "HIGH", "a page keeps HIGH when the shell's strata changes")
+end
 for _, id in ipairs({ "route", "gear", "buffs" }) do
 	local button = assert(ns.Pages.BottomTab(id), id .. " bottom tab is kept by id")
 	equal(HasAncestor(button, shell), true, id .. " bottom tab is inside the registered tab page")

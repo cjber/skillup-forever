@@ -234,6 +234,15 @@ local function NewRegion(parent, frameType)
 	function region:IsVisible()
 		return self.shown
 	end
+	function region:SetFrameStrata(strata)
+		self.strata = strata
+	end
+	function region:GetFrameStrata()
+		return self.strata or "MEDIUM"
+	end
+	function region:SetFixedFrameStrata(fixed)
+		self.fixedStrata = fixed and true or false
+	end
 	function region:SetEnabled(enabled)
 		self.enabled = enabled and true or false
 	end

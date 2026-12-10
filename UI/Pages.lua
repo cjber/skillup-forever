@@ -314,16 +314,14 @@ function ns.Pages.Parent()
 	return shell --[[@as Frame]]
 end
 
--- Register a page, in the order its bottom tab should read. The first registration creates core's one tab and
--- the frame core shows; each one's own frame already exists.
+-- Register a page, in the order its bottom tab should read. The page's own frame already exists under the frame
+-- core shows, which Parent built with core's one tab.
 ---@param spec SkillUpPageSpec
 function ns.Pages.Register(spec)
 	if byID[spec.id] then
 		return
 	end
-	if not shell then
-		CreateFrames()
-	end
+	ns.Pages.Parent()
 	pages[#pages + 1] = spec
 	byID[spec.id] = spec
 	-- Native pages are alpha-hidden by ForeverCore. Catch hover on our foreground page even in its empty areas.

@@ -177,7 +177,7 @@ for _, page in ipairs({ route, gear, buffs }) do
 	equal(HasAncestor(page, shell), true, "a page is built under the registered tab page")
 	equal(page:GetParent(), shell, "and is its direct child")
 	equal(page.allPoints, frame, "a page still fills the window")
-	equal(page:GetFrameStrata(), "HIGH", "a page keeps its strata")
+	equal(page:GetFrameStrata(), "HIGH", "a page inherits the shell's HIGH strata")
 	equal(
 		page:GetFrameLevel(),
 		math.max(frame.CraftingPage:GetFrameLevel(), shell:GetFrameLevel() + 1),
@@ -185,11 +185,14 @@ for _, page in ipairs({ route, gear, buffs }) do
 	)
 end
 -- A parent's strata change moves every child that did not fix its own. Core lifts the shell to the native tab's
--- strata under a skin and restores it to MEDIUM after; the pages must keep HIGH so What's Training? cannot cover them.
+-- strata under a skin and restores the shell's saved HIGH after; the pages follow it both ways.
 shell:SetFrameStrata("DIALOG")
-shell:SetFrameStrata("MEDIUM")
 for _, page in ipairs({ route, gear, buffs }) do
-	equal(page:GetFrameStrata(), "HIGH", "a page keeps HIGH when the shell's strata changes")
+	equal(page:GetFrameStrata(), "DIALOG", "a page follows the shell's strata up")
+end
+shell:SetFrameStrata("HIGH")
+for _, page in ipairs({ route, gear, buffs }) do
+	equal(page:GetFrameStrata(), "HIGH", "a page follows the shell's strata back")
 end
 for _, id in ipairs({ "route", "gear", "buffs" }) do
 	local button = assert(ns.Pages.BottomTab(id), id .. " bottom tab is kept by id")

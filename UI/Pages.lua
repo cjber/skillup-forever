@@ -276,6 +276,8 @@ end
 -- a professions skin that hides the window (its alpha at 0) leaves SkillUp's content visible.
 local function CreateFrames()
 	shell = CreateFrame("Frame", "SkillUpForeverProfessionTabPage", ProfessionsFrame)
+	-- Pages inherit HIGH so What's Training? cannot cover them, and core's lift and restore move them with the shell.
+	shell:SetFrameStrata("HIGH")
 	shell:SetAllPoints(ProfessionsFrame)
 	shell:Hide()
 	shell:SetScript("OnShow", Reveal)

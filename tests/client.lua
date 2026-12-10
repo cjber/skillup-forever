@@ -638,10 +638,17 @@ function Client.load(options)
 	function Methods:SetFrameLevel(level)
 		self.level = level
 	end
+	-- A frame without its own strata inherits its parent's, including one created after the parent's last change.
 	function Methods:GetFrameStrata()
-		return self.strata or "MEDIUM"
+		if self.strata then
+			return self.strata
+		end
+		return self.parent and self.parent:GetFrameStrata() or "MEDIUM"
 	end
 	function Methods:SetFixedFrameStrata(fixed)
+		if fixed then
+			self.strata = self:GetFrameStrata()
+		end
 		self.fixedStrata = fixed and true or false
 	end
 	-- The client moves every descendant that did not fix its own strata; a fixed child keeps its strata and so do

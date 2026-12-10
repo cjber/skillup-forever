@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.22.1] - 2026-12-10
+
+### Fixed
+
+- **The route opens in the bracket you are in.** With a higher rank already trained, the Route page's first section named that rank (Artisan 225-300 at skill 210) above steps that start lower. It now starts with your current bracket and its progress, and the next one begins where the route reaches it. Thanks to airplaner for the report (cjber/skillup-forever#1182).
+
 ## [1.22.0] - 2026-12-10
 
 <!-- discord-image: docs/screenshots/route.png -->

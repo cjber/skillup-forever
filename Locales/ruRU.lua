@@ -4,8 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["Replanning keeps the route and materials you already bought."] =
-	"Перепланирование сохраняет маршрут и уже купленные материалы." -- mt
+L["The route opens in the bracket you are in."] =
+	"Маршрут начинается с вашего текущего уровня мастерства." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt

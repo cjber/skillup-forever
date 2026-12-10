@@ -4,8 +4,7 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Replanning keeps the route and materials you already bought."] =
-	"다시 계획해도 경로와 이미 구입한 재료가 유지됩니다." -- mt
+L["The route opens in the bracket you are in."] = "경로가 현재 숙련 구간에서 시작합니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt

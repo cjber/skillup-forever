@@ -4,7 +4,7 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
-L["The route opens in the bracket you are in."] = "Die Route beginnt in der Stufe, in der du gerade bist." -- mt
+L["SkillUp's page stays visible under a Professions skin."] = "SkillUps Seite bleibt unter einem Berufe-Skin sichtbar." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt

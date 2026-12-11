@@ -10,6 +10,17 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.22.2] - 2026-12-11
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- **SkillUp's page stays visible under a Professions skin.** With Naowh Forever's professions skin open, SkillUp's route, Crafted gear and Buffs pages and their bottom tabs now draw over the skin with their own background, so the skin's window no longer shows through. Thanks to leepeque for the report (cjber/skillup-forever#1152).
+- **Plan buy trip no longer blames Shortest Path Forever when no stop has a known location.** A shopping list of only auction, gathered or unknown items, or one with no vendor chosen, printed that Shortest Path Forever was needed even when it was installed, because the trip had no NPC to route to. It now says nothing on the list has a known location. When Shortest Path is missing or cannot plan the full trip, the fallback sets a waypoint to the first vendor or trainer stop and says which. Thanks to khallean for the report (cjber/skillup-forever#1184).
+
 ## [1.22.1] - 2026-12-10
 
 ### Fixed

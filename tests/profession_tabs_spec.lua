@@ -173,6 +173,28 @@ local buffs = assert(
 local shell = assert(G.SkillUpForeverProfessionTabPage, "SkillUp registers a named page for core")
 equal(shell:GetParent(), frame, "the registered page sits in the window")
 equal(shell.allPoints, frame, "and fills it")
+-- A skin leaves nothing of the host window behind the registered page, so the page carries the host's own surface.
+local surface
+for _, child in ipairs({ shell:GetChildren() }) do
+	if child:GetDrawLayer() == "BACKGROUND" and child:GetAtlas() == "Profession-Background-Overview" then
+		surface = child
+	end
+end
+surface = assert(surface, "the registered page carries the host's background surface")
+equal(surface:GetParent(), shell, "the surface is drawn by the registered page")
+local function Point(region, name)
+	for _, entry in ipairs(region.points or {}) do
+		if entry[1] == name then
+			return entry
+		end
+	end
+end
+local topLeft = assert(Point(surface, "TOPLEFT"), "the surface has a top-left anchor")
+local bottomRight = assert(Point(surface, "BOTTOMRIGHT"), "the surface has a bottom-right anchor")
+equal(topLeft[4], 4, "the surface starts 4 in from the page's left")
+equal(topLeft[5], -28, "and 28 below its top")
+equal(bottomRight[4], -4, "and reaches 4 in from its right")
+equal(bottomRight[5], 4, "and 4 above its bottom")
 for _, page in ipairs({ route, gear, buffs }) do
 	equal(HasAncestor(page, shell), true, "a page is built under the registered tab page")
 	equal(page:GetParent(), shell, "and is its direct child")

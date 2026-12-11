@@ -4,7 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["The route opens in the bracket you are in."] = "경로가 현재 숙련 구간에서 시작합니다." -- mt
+L["SkillUp's page stays visible under a Professions skin."] =
+	"전문 기술 스킨 아래에서도 SkillUp 페이지가 보입니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt

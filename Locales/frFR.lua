@@ -5,8 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["SkillUp's page stays visible under a Professions skin."] =
-	"La page de SkillUp reste visible sous un skin des métiers." -- mt
+L["The reagent search stays out of a linked profession window."] =
+	"La recherche de composants reste hors d'une fenêtre de métier liée." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt

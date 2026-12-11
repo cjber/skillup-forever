@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.22.3] - 2026-12-11
+
+### Fixed
+
+- **The reagent search stays out of a linked profession window.** At the auction house, SkillUp's reagent search no longer covers the bottom lines of someone else's linked profession window or another addon's options there; it shows only in your own professions. Thanks to bromidious for the report (cjber/skillup-forever#1189).
+
 ## [1.22.2] - 2026-12-11
 
 ### Changed

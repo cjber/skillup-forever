@@ -4,7 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["SkillUp's page stays visible under a Professions skin."] = "在專業技能外觀下，SkillUp 頁面保持可見。" -- mt
+L["The reagent search stays out of a linked profession window."] =
+	"材料搜尋不再出現在連結的專業技能視窗中。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

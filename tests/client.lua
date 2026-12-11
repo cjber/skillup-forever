@@ -518,8 +518,14 @@ function Client.load(options)
 	function Methods:CreateFontString()
 		return NewFrame(nil, self)
 	end
-	function Methods:CreateTexture()
-		return NewFrame(nil, self)
+	-- The texture's draw layer, default ARTWORK as the client's own CreateTexture gives it.
+	function Methods:CreateTexture(_, layer)
+		local texture = NewFrame(nil, self)
+		texture.drawLayer = layer or "ARTWORK"
+		return texture
+	end
+	function Methods:GetDrawLayer()
+		return self.drawLayer or "ARTWORK"
 	end
 	-- A mask is a region too; a texture keeps the masks drawn over it, and a status bar its fill texture, so a spec
 	-- can check what shapes a fill.

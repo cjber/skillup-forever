@@ -763,8 +763,8 @@
     },
     {
       "source": "UI/Pages.lua",
-      "sha256": "af5e2cd8e3f6d323c76c3e439b94222a05dc4f548681f6b476878716d142be7d",
-      "review": "Reviewed CreateBottomTab, Sync, Show, CreateFrames and Register. Bottom tab titles come from page specs and PanelTabButtonTemplate. Pinned SharedUIPanelTemplates.xml supplies GameFontNormalSmall and GameFontHighlightSmall, but PanelTemplates selection changes disabled fonts in SharedUIPanelTemplates.lua. Caller-provided titles and selection-dependent fonts are excluded from this review; side tab wording is a tooltip. Reviewed ProfessionChanged, Show and Hide: only selection state and visibility change; tab titles and native font states remain unchanged. Reviewed #1088: pages enable mouse motion; no font, binding or phrase changes.",
+      "sha256": "227f64bc55710a7fb5df9980a591128c6b01ba71f6b9a97a1c70b9731c968f6a",
+      "review": "Reviewed CreateBottomTab, Sync, Show, CreateFrames and Register. Bottom tab titles come from page specs and PanelTabButtonTemplate. Pinned SharedUIPanelTemplates.xml supplies GameFontNormalSmall and GameFontHighlightSmall, but PanelTemplates selection changes disabled fonts in SharedUIPanelTemplates.lua. Caller-provided titles and selection-dependent fonts are excluded from this review; side tab wording is a tooltip. Reviewed ProfessionChanged, Show and Hide: only selection state and visibility change; tab titles and native font states remain unchanged. Reviewed #1088: pages enable mouse motion; no font, binding or phrase changes. Reviewed #1152: the shell adds the host's background surface; no font, binding or phrase changes.",
       "bindings": []
     },
     {

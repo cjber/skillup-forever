@@ -364,16 +364,18 @@ L["Copy shopping list"] = "Copiar lista de compras"
 L["Gather"] = "Coleta"
 L["Need %d, have %d, missing %d  %s  %s each  %s"] = "Precisa %d, tem %d, faltam %d  %s  %s cada  %s"
 L["No tracked profession"] = "Nenhuma profissão rastreada"
+L["No vendor or trainer on the shopping list has a known location."] =
+	"Nenhum comerciante ou instrutor da lista de compras tem um local conhecido."
 L["Nothing is missing from the shopping list."] = "Não falta nada na lista de compras."
 L["Nothing to buy"] = "Nada para comprar"
 L["Plan buy trip"] = "Planejar compra"
 L["Plan this route again from today's prices and recipes."] =
 	"Planeje esta rota novamente com os preços e receitas de hoje."
 L["Shopping list"] = "Lista de compras"
-L["Shortest Path Forever cannot plan the full trip; setting a waypoint to the first vendor."] =
-	"O Shortest Path Forever não consegue planejar a viagem inteira; definindo um ponto de referência até o primeiro comerciante."
-L["Shortest Path Forever is needed to plan this trip."] =
-	"O Shortest Path Forever é necessário para planejar esta viagem."
+L["Shortest Path Forever cannot plan the full trip; setting a waypoint to the first stop."] =
+	"O Shortest Path Forever não consegue planejar a viagem inteira; definindo um ponto de referência até a primeira parada."
+L["Shortest Path Forever is needed to plan the full trip; setting a waypoint to the first stop."] =
+	"O Shortest Path Forever é necessário para planejar a viagem inteira; definindo um ponto de referência até a primeira parada."
 L["SkillUp Forever shopping list"] = "Lista de compras do SkillUp Forever"
 L["The text is selected. Press Ctrl+C (Cmd+C on a Mac) to copy it."] =
 	"O texto está selecionado. Pressione Ctrl+C (Cmd+C no Mac) para copiá-lo."

@@ -826,6 +826,7 @@ function ns.ShoppingTrip(skillLineID)
 				names[#names + 1] = C_Item.GetItemNameByID(itemID) or string.format(L["item %d"], itemID)
 			end
 			stops[#stops + 1] = {
+				npc = id,
 				map = where.map,
 				x = where.x,
 				y = where.y,
@@ -843,22 +844,32 @@ function ns.ShoppingTrip(skillLineID)
 	for _, id in ipairs(trainerIDs) do
 		local where = ns.NPCLocation(id)
 		if where.map and where.x and where.y then
-			stops[#stops + 1] = { map = where.map, x = where.x, y = where.y, title = where.name, kind = "trainer" }
+			stops[#stops + 1] = {
+				npc = id,
+				map = where.map,
+				x = where.x,
+				y = where.y,
+				title = where.name,
+				kind = "trainer",
+			}
 		end
 	end
 	while #stops > 64 do
 		table.remove(stops)
 	end
-	if api and type(api.NavigateRoute) == "function" and #stops > 0 and api.NavigateRoute("SkillUpForever", stops) then
+	if #stops == 0 then
+		ns.Print(L["No vendor or trainer on the shopping list has a known location."])
+		return false
+	end
+	if api and type(api.NavigateRoute) == "function" and api.NavigateRoute("SkillUpForever", stops) then
 		return true
 	end
-	local first = ids[1]
-	if first then
-		ns.Print(L["Shortest Path Forever cannot plan the full trip; setting a waypoint to the first vendor."])
-		ns.SetWaypoint(first)
+	if api and type(api.NavigateRoute) == "function" then
+		ns.Print(L["Shortest Path Forever cannot plan the full trip; setting a waypoint to the first stop."])
 	else
-		ns.Print(L["Shortest Path Forever is needed to plan this trip."])
+		ns.Print(L["Shortest Path Forever is needed to plan the full trip; setting a waypoint to the first stop."])
 	end
+	ns.SetWaypoint(stops[1].npc)
 	return false
 end
 

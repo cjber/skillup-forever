@@ -69,12 +69,14 @@ local GATHER_BANDS = { 0, 25, 50, 100 }
 -- (#122). Once it is confirmed in game, set this to true.
 local CORPSE_RULE_CONFIRMED = false
 
+local HERBALISM = 182
+
 -- Herbalism uses Forever's later green threshold, with exceptions for skill 1 and Dreamfoil.
 ---@param required number
 ---@param skillLine number?
 ---@return number[]
 function Model.GatherThresholds(required, skillLine)
-	if skillLine == 182 then
+	if skillLine == HERBALISM then
 		if required == 1 then
 			return { 1, 25, 65, 100 }
 		elseif required == 270 then

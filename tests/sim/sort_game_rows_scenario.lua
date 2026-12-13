@@ -62,7 +62,7 @@ local EXPECTED = {
 local function VisibleRowsInVisualOrder(sim)
 	local visible = {}
 	for _, row in ipairs(sim:recipeRows()) do
-		if row.frame:GetEffectiveAlpha() > 0 and row.frame:IsMouseEnabled() then
+		if row.frame:GetEffectiveAlpha() > 0 then
 			visible[#visible + 1] = row
 		end
 	end
@@ -241,20 +241,34 @@ for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 					"an offscreen row's SkillUps button is not hittable"
 				)
 
+				-- Model WoW's native Button default (mouse enabled) on a currently visible row before scrolling it off.
+				local firstRow = assert(FindRowByName(sim, "Coyote Steak"))
+				sim.run(function()
+					firstRow.frame:EnableMouse(true)
+					firstRow.frame.SkillUps:EnableMouse(true)
+				end)
+				assert(firstRow.frame:IsMouseEnabled(), "visible row starts mouse-enabled")
+
 				-- Scroll down with the mouse wheel, then verify order and that top rows become non-hittable.
 				for _ = 1, 8 do
 					sim.widgets.dispatch(box, "OnMouseWheel", -1)
 				end
 				sim:advance(0.1)
-				local firstRow = assert(FindRowByName(sim, "Coyote Steak"))
 				assert(not firstRow.frame:IsMouseEnabled(), "a row scrolled above the viewport is not hittable")
+				assert(
+					not firstRow.frame.SkillUps:IsMouseEnabled(),
+					"a scrolled-off row's SkillUps button is not hittable"
+				)
 				assert(firstRow.frame:GetEffectiveAlpha() == 0, "a row scrolled above the viewport has zero alpha")
 
 				-- Scroll to the end via SkillUp's scrollbar and confirm clamping + visual order.
 				scrollBar:SetScrollPercentage(1, true)
 				sim:advance(0.1)
-				assert(offscreen.frame:IsMouseEnabled(), "scrolling down makes the later row hittable")
 				assert(offscreen.frame:GetEffectiveAlpha() == 1, "scrolling down makes the later row visible")
+				assert(
+					offscreen.frame:GetBottom() >= list:GetBottom() + 5 - 0.5,
+					"visible bottom row stays above the 5px bottom border"
+				)
 				local afterScroll = VisibleRowsInVisualOrder(sim)
 				assert(#afterScroll >= 5, "visible rows remain populated at the bottom")
 				for index = 2, #afterScroll do
@@ -270,15 +284,19 @@ for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 				sim:advance(0.1)
 				assert(page.SchematicForm:GetRecipeInfo().recipeID == 99135, "clicking the scrolled-in row selects it")
 
-				-- Scrolling further past the bottom stays clamped, and scrolling back to 0 restores top order.
+				-- Scrolling further past the bottom stays clamped, and scrolling back to 0 restores top order & mouse.
 				sim.widgets.dispatch(box, "OnMouseWheel", -10)
 				sim:advance(0.05)
-				assert(offscreen.frame:IsMouseEnabled(), "scrolling past the end stays clamped to content")
+				assert(offscreen.frame:GetEffectiveAlpha() == 1, "scrolling past the end stays clamped to content")
 				scrollBar:SetScrollPercentage(0, true)
 				sim:advance(0.1)
 				local backAtTop = VisibleRowsInVisualOrder(sim)
 				assert(backAtTop[1].recipeInfo.name == "Coyote Steak", "scrolling back to top restores row 1")
-				assert(not offscreen.frame:IsMouseEnabled(), "scrolling back hides the bottom row again")
+				assert(
+					firstRow.frame:IsMouseEnabled() and firstRow.frame.SkillUps:IsMouseEnabled(),
+					"scrolling row 1 back into view restores its saved mouse state"
+				)
+				assert(offscreen.frame:GetEffectiveAlpha() == 0, "scrolling back hides the bottom row again")
 			end
 
 			sim:closeProfessions()
@@ -373,6 +391,71 @@ scenario(
 		sim:openProfessions(185)
 		sim:advance(0.3)
 		assert(VisibleRowsInVisualOrder(sim)[1].recipeInfo.name == "Coyote Steak", "sorted order survives close/reopen")
+		sim:closeProfessions()
+		sim:expectNoErrors(ADDON)
+	end
+)
+
+scenario(
+	"sortGameRows: selecting an offscreen recipe scrolls it into view without jumping on visible clicks or wheel",
+	{ addons = ForeverCore.addons() },
+	function(sim)
+		SetupCooking(sim, 40)
+		sim:login({
+			savedVariables = {
+				SkillUpForeverDB = {
+					sortGameRows = true,
+					sortMode = "cost",
+					priceSource = "naowh",
+					craftValue = "auction",
+				},
+			},
+		})
+		local frame = sim:openProfessions(185)
+		sim:advance(0.3)
+		local page = frame.CraftingPage
+		local list = page.RecipeList
+		local box = list.ScrollBox
+		local scrollBar = assert(FindSkillUpScrollBar(list), "SkillUp draws its own scrollbar")
+
+		-- Row 35 starts outside the viewport.
+		local offscreen = assert(FindRowByName(sim, "A filler 35"))
+		assert(offscreen.frame:GetEffectiveAlpha() == 0, "filler 35 starts outside the viewport")
+
+		-- Client selects filler 35 programmatically (as a link or ScrollToElementData would).
+		sim.run(function()
+			local info = sim.G.C_TradeSkillUI.GetRecipeInfo(99135)
+			list:SelectRecipe(info, true)
+		end)
+		sim:advance(0.2)
+		assert(
+			offscreen.frame:GetEffectiveAlpha() == 1,
+			"selecting an offscreen recipe scrolls SkillUp's offset to show it"
+		)
+		assert(
+			offscreen.frame:GetBottom() >= list:GetBottom() + 5 - 0.5 and offscreen.frame:GetTop() <= box:GetTop() + 0.5,
+			"the revealed row sits inside the box area"
+		)
+		local pctAfterReveal = scrollBar:GetScrollPercentage()
+		assert(pctAfterReveal > 0, "the scrollbar moved to reveal the offscreen row")
+
+		-- Clicking an already-visible neighbour does not jump the scroll offset.
+		local neighbour = assert(FindRowByName(sim, "A filler 34"))
+		assert(neighbour.frame:GetEffectiveAlpha() == 1, "neighbour row is visible")
+		sim:click(neighbour.frame, "LeftButton")
+		sim:advance(0.2)
+		assert(
+			math.abs(scrollBar:GetScrollPercentage() - pctAfterReveal) < 0.001,
+			"clicking a visible row does not jump the scroll offset"
+		)
+
+		-- Player scrolling with the wheel moves freely and does not jump back to the selected row.
+		sim.widgets.dispatch(box, "OnMouseWheel", 3)
+		sim:advance(0.2)
+		assert(
+			scrollBar:GetScrollPercentage() < pctAfterReveal,
+			"player wheel scrolling moves away without jumping back"
+		)
 		sim:closeProfessions()
 		sim:expectNoErrors(ADDON)
 	end

@@ -431,7 +431,7 @@ function ns.RegisterSettings()
 			rows,
 			"sortGameRows",
 			L["Sort the game's own rows (beta)"],
-			L["Moves the game's own recipe rows instead of replacing the list, keeping bag items usable after the bank opens beside Professions. Takes effect after /reload."]
+			L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."]
 		)
 	end)
 

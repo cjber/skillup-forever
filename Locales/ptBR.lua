@@ -592,5 +592,5 @@ L["Farm gathered materials in Gathering Guide"] = "Coletar materiais no Gatherin
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"A lista mantém a ordem do próprio jogo enquanto a interface de controle estiver ativa." -- mt
 L["Sort the game's own rows (beta)"] = "Ordenar as linhas do próprio jogo (beta)" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, keeping bag items usable after the bank opens beside Professions. Takes effect after /reload."] =
-	"Move as linhas de receitas do próprio jogo em vez de substituir a lista, mantendo os itens das bolsas utilizáveis depois que o banco abre ao lado de Profissões. Entra em vigor após /reload." -- mt
+L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
+	"Move as linhas de receitas do próprio jogo em vez de substituir a lista, pensado para manter os itens das bolsas utilizáveis quando o banco abre ao lado de Profissões. Pausa a ordenação enquanto qualquer categoria com receitas estiver recolhida. Entra em vigor após /reload." -- mt

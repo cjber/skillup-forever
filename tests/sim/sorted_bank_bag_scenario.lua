@@ -68,7 +68,6 @@ local function ClickAnotherRow(sim, page)
 		if
 			row.recipeInfo.learned
 			and row.recipeInfo.recipeID ~= selected.recipeID
-			and row.frame:IsMouseEnabled()
 			and row.frame:GetEffectiveAlpha() > 0
 		then
 			target = row
@@ -89,17 +88,22 @@ local CASES = {
 	{
 		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
 		refused = true,
-		label = "known limitation: default sort blocks bag right-clicks when the bank opens beside Professions",
+		label = "known limitation: provider-replaced sort blocks bag clicks when the bank opens beside Professions",
 	},
 	{
 		db = { buffsOnly = true },
 		refused = true,
-		label = "known limitation: default buff filter blocks bag right-clicks when the bank opens beside Professions",
+		label = "known limitation: provider-replaced buff filter blocks bag clicks beside Professions",
 	},
 	{
 		db = { showUnlearned = true },
 		refused = true,
-		label = "known limitation: default unlearned list blocks bag right-clicks when the bank opens beside Professions",
+		label = "known limitation: showing unlearned recipes blocks bag right-clicks when the bank opens beside Professions",
+	},
+	{
+		unlearned = true,
+		refused = true,
+		label = "known limitation: client-listed unlearned recipes block bag clicks beside Professions",
 	},
 	{
 		db = { sortGameRows = true, sortMode = "skill", priceSource = "naowh", craftValue = "auction" },
@@ -129,6 +133,11 @@ local CASES = {
 		db = { sortGameRows = true, showUnlearned = true },
 		label = "sortGameRows keeps bag items usable and state secure with showUnlearned",
 	},
+	{
+		db = { sortGameRows = true },
+		unlearned = true,
+		label = "sortGameRows keeps bag items usable and state secure with client-listed unlearned recipes",
+	},
 }
 
 for _, case in ipairs(CASES) do
@@ -144,6 +153,7 @@ for _, case in ipairs(CASES) do
 				itemID = recipe.itemID,
 				difficulty = recipe.difficulty,
 				reagents = { { recipe.reagent, 1 } },
+				learned = not (case.unlearned and index == 3),
 			}
 		end
 		sim.world.professions = {

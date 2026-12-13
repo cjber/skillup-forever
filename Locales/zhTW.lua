@@ -587,5 +587,5 @@ L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中採集
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"啟用手把介面時，清單會保持遊戲本身的順序。" -- mt
 L["Sort the game's own rows (beta)"] = "排序遊戲內建列（測試版）" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, keeping bag items usable after the bank opens beside Professions. Takes effect after /reload."] =
-	"透過移動遊戲內建的配方列來排序與篩選，而不是替換清單，讓銀行在專業視窗旁開啟後背包物品仍可正常使用。輸入 /reload 後生效。" -- mt
+L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
+	"透過移動遊戲內建的配方列來排序與篩選，而不是替換清單，用於在銀行與專業視窗同時開啟時保持背包物品可用。摺疊包含配方的分類時會暫停排序。輸入 /reload 後生效。" -- mt

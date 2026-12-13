@@ -152,6 +152,7 @@ AuctionHouseFrame = nil
 ---@field Count FontString
 ---@field LockedIcon Frame
 ---@field SkillUps Frame
+---@field CollapseButton? Frame
 ---@field Label FontString
 ---@field subText FontString
 
@@ -191,6 +192,7 @@ function CreateTreeDataProvider() end
 ---@field ScrollTarget Frame
 ---@field GetScrollTarget fun(self: SkillUpRecipeScrollBox): Frame
 ---@field GetDerivedExtent fun(self: SkillUpRecipeScrollBox): number
+---@field GetDataProviderSize fun(self: SkillUpRecipeScrollBox): integer
 ---@field GetDerivedScrollRange fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDerivedScrollOffset fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDataProvider fun(self: SkillUpRecipeScrollBox): SkillUpTreeProvider?

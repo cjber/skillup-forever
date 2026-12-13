@@ -131,6 +131,7 @@ local function DecorateRow(row, elementData)
 	local d = ns.Describe(recipeInfo, ns.SkillContext())
 	FitLabel(row, text, ns.FormatRow(d), d.chance and ns.FormatRow(d, true) or nil, ns.RowColor(d))
 end
+ns.DecorateRecipeRow = DecorateRow
 
 -- Redraws the rows on screen from what they hold. A settings, price or profession change used to rebuild
 -- the list through the crafting page's Init, which wrote Blizzard's recipe selection and schematic from
@@ -146,7 +147,6 @@ local function Redecorate()
 		end
 	end)
 end
-ns.RedecorateRecipeList = Redecorate
 
 ---@type table<string, SkillUpSortKey>
 local SORT_KEYS = {
@@ -666,8 +666,7 @@ function ns.AttachRecipeList()
 	recipeList = craftingPage.RecipeList
 	bindPreview = ns.AttachRecipePreview(craftingPage)
 	-- Read once on attach: switching between native-row layout and provider replacement takes effect after /reload.
-	recipeRows = ns.db.sortGameRows == true and ns.AttachRecipeRows and ns.AttachRecipeRows(craftingPage, recipeList)
-		or nil
+	recipeRows = ns.db.sortGameRows == true and ns.AttachRecipeRows(craftingPage, recipeList) or nil
 	-- No iterateExisting: it calls back as (frame, data), not (owner, frame, data),
 	-- and the list is still empty when Blizzard_Professions finishes loading.
 	ScrollUtil.AddInitializedFrameCallback(recipeList.ScrollBox, function(_, row, elementData)
@@ -704,8 +703,7 @@ function ns.AttachRecipeList()
 	ns.WhenStale("recipeList", function()
 		if recipeList:IsVisible() and ProfessionsFrame.professionInfo then
 			if recipeRows then
-				Redecorate()
-				recipeRows.Invalidate()
+				recipeRows.Invalidate(true)
 			else
 				ApplyList(recipeList.ScrollBox)
 				Redecorate()

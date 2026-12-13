@@ -1,191 +1,237 @@
 -- Run from the repository root: luajit tests/recipe_rows_spec.lua
--- Focused unit spec for UI/RecipeRows.lua and the sortGameRows attach-time mode lock.
+-- Focused unit spec for UI/RecipeRows.lua, UI/RecipePreview.lua row-view state, and sortGameRows mode lock.
 local function noop() end
 
-local function makeRegion()
-	local r = {
+local Region = {}
+Region.__index = Region
+
+function Region:Show()
+	self.shown = true
+end
+function Region:Hide()
+	self.shown = false
+end
+function Region:SetShown(v)
+	self.shown = not not v
+end
+function Region:IsShown()
+	return self.shown
+end
+function Region:IsVisible()
+	return self.shown
+end
+function Region:SetAlpha(a)
+	self:note("SetAlpha")
+	self.alpha = a
+end
+function Region:GetAlpha()
+	return self.alpha
+end
+function Region:ClearAllPoints()
+	self:note("ClearAllPoints")
+	self.points = {}
+end
+function Region:SetPoint(...)
+	self:note("SetPoint")
+	self.points[#self.points + 1] = { ... }
+end
+function Region:GetNumPoints()
+	return #self.points
+end
+function Region:GetPoint(i)
+	local p = self.points[i or 1]
+	if p then
+		return unpack(p)
+	end
+end
+Region.SetAllPoints = noop
+function Region:SetSize(w, h)
+	self.width, self.height = w, h
+end
+function Region:SetWidth(w)
+	self:note("SetWidth")
+	self.width = w
+end
+function Region:SetHeight(h)
+	self.height = h
+end
+function Region:GetWidth()
+	self:measure("GetWidth")
+	return self.width
+end
+function Region:GetHeight()
+	self:measure("GetHeight")
+	return self.height
+end
+function Region:GetLeft()
+	self:measure("GetLeft")
+	return 0
+end
+function Region:GetRight()
+	self:measure("GetRight")
+	return self.width
+end
+function Region:GetTop()
+	self:measure("GetTop")
+	return 0
+end
+function Region:GetBottom()
+	self:measure("GetBottom")
+	return -self.height
+end
+function Region:SetText(t)
+	self:note("SetText")
+	self.text = t or ""
+end
+function Region:GetText()
+	return self.text
+end
+function Region:SetFormattedText(fmt, ...)
+	self:note("SetText")
+	self.text = fmt:format(...)
+end
+function Region:GetStringWidth()
+	self:measure("GetStringWidth")
+	return #self.text * 6
+end
+function Region:GetUnboundedStringWidth()
+	self:note("GetUnboundedStringWidth")
+	return #self.text * 6
+end
+function Region.GetLineHeight()
+	return 12
+end
+function Region.GetStringHeight()
+	return 12
+end
+function Region.IsTruncated()
+	return false
+end
+Region.SetJustifyH = noop
+Region.SetWordWrap = noop
+Region.SetTextColor = noop
+Region.SetColorTexture = noop
+Region.SetAtlas = noop
+function Region:SetFrameLevel(l)
+	self.level = l
+end
+function Region:GetFrameLevel()
+	return self.level or 1
+end
+function Region:SetClipsChildren(v)
+	self.clip = not not v
+end
+function Region:DoesClipChildren()
+	return self.clip == true
+end
+function Region:EnableMouse(v)
+	self:note("EnableMouse")
+	self.clickEnabled, self.motionEnabled = not not v, not not v
+end
+function Region:SetMouseClickEnabled(v)
+	self:note("SetMouseClickEnabled")
+	self.clickEnabled = not not v
+end
+function Region:IsMouseClickEnabled()
+	return self.clickEnabled
+end
+function Region:SetMouseMotionEnabled(v)
+	self:note("SetMouseMotionEnabled")
+	self.motionEnabled = not not v
+end
+function Region:IsMouseMotionEnabled()
+	return self.motionEnabled
+end
+function Region:EnableMouseWheel(v)
+	self.wheel = not not v
+end
+function Region:SetHitRectInsets(l, ri, t, b)
+	self:note("SetHitRectInsets")
+	self.hitInsets = { l, ri, t, b }
+end
+function Region:GetHitRectInsets()
+	return unpack(self.hitInsets)
+end
+Region.RegisterForClicks = noop
+function Region:SetScript(name, fn)
+	self.scripts[name] = fn
+end
+function Region:GetScript(name)
+	return self.scripts[name]
+end
+function Region:HookScript(name, fn)
+	self.hooks[name] = self.hooks[name] or {}
+	self.hooks[name][#self.hooks[name] + 1] = fn
+end
+function Region:FireHook(name, ...)
+	for _, fn in ipairs(self.hooks[name] or {}) do
+		fn(self, ...)
+	end
+end
+function Region:RegisterCallback(event, fn, owner)
+	self.callbacks[event] = self.callbacks[event] or {}
+	self.callbacks[event][owner or fn] = fn
+end
+function Region:FireCallback(event, ...)
+	for owner, fn in pairs(self.callbacks[event] or {}) do
+		fn(owner, ...)
+	end
+end
+function Region:SetHideIfUnscrollable(v)
+	self.hideIfUnscrollable = v
+end
+function Region:SetPanExtentPercentage(v)
+	self.panPct = v
+end
+function Region:SetVisibleExtentPercentage(v)
+	self.visiblePct = v
+	if self.hideIfUnscrollable then
+		self.shown = v > 0 and v < 1
+	end
+end
+function Region:SetScrollAllowed(v)
+	self.scrollAllowed = v
+end
+function Region:SetScrollPercentage(v)
+	self.scrollPct = v
+end
+function Region:GetScrollPercentage()
+	return self.scrollPct or 0
+end
+function Region:note(op)
+	if self._onCall then
+		self._onCall(self, op)
+	end
+end
+function Region:measure(op)
+	if self._onMeasure then
+		self._onMeasure(self, op)
+	end
+end
+
+local function makeRegion(onMeasure, onCall)
+	return setmetatable({
 		shown = true,
 		alpha = 1,
 		points = {},
 		width = 240,
 		height = 20,
 		text = "",
-		mouse = true,
-		motion = true,
+		clickEnabled = true,
+		motionEnabled = true,
 		hitInsets = { 0, 0, 0, 0 },
 		scripts = {},
 		hooks = {},
 		callbacks = {},
-		children = {},
-	}
-	function r:Show()
-		self.shown = true
-	end
-	function r:Hide()
-		self.shown = false
-	end
-	function r:SetShown(v)
-		self.shown = not not v
-	end
-	function r:IsShown()
-		return self.shown
-	end
-	function r:IsVisible()
-		return self.shown
-	end
-	function r:SetAlpha(a)
-		self.alpha = a
-	end
-	function r:GetAlpha()
-		return self.alpha
-	end
-	function r:ClearAllPoints()
-		self.points = {}
-	end
-	function r:SetPoint(...)
-		self.points[#self.points + 1] = { ... }
-	end
-	function r:GetNumPoints()
-		return #self.points
-	end
-	function r:GetPoint(index)
-		local p = self.points[index or 1]
-		if p then
-			return unpack(p)
-		end
-	end
-	r.SetAllPoints = noop
-	function r:SetSize(w, h)
-		self.width, self.height = w, h
-	end
-	function r:SetWidth(w)
-		self.width = w
-	end
-	function r:SetHeight(h)
-		self.height = h
-	end
-	function r:GetWidth()
-		return self.width
-	end
-	function r:GetHeight()
-		return self.height
-	end
-	function r.GetLeft()
-		return 0
-	end
-	function r:GetRight()
-		return self.width
-	end
-	function r:SetText(t)
-		self.text = t or ""
-	end
-	function r:GetText()
-		return self.text
-	end
-	function r:SetFormattedText(fmt, ...)
-		self.text = fmt:format(...)
-	end
-	function r:GetStringWidth()
-		return #self.text * 6
-	end
-	function r:GetUnboundedStringWidth()
-		return #self.text * 6
-	end
-	function r.IsTruncated()
-		return false
-	end
-	r.SetJustifyH = noop
-	r.SetWordWrap = noop
-	r.SetTextColor = noop
-	r.SetColorTexture = noop
-	r.SetAtlas = noop
-	function r:SetFrameLevel(l)
-		self.level = l
-	end
-	function r:GetFrameLevel()
-		return self.level or 1
-	end
-	function r:SetClipsChildren(v)
-		self.clip = not not v
-	end
-	function r:DoesClipChildren()
-		return self.clip == true
-	end
-	function r:EnableMouse(v)
-		self.mouse = not not v
-		if not v then
-			self.motion = false
-		end
-	end
-	function r:IsMouseEnabled()
-		return self.mouse
-	end
-	function r:SetMouseMotionEnabled(v)
-		self.motion = not not v
-	end
-	function r:IsMouseMotionEnabled()
-		return self.motion
-	end
-	function r:EnableMouseWheel(v)
-		self.wheel = not not v
-	end
-	function r:SetHitRectInsets(l, ri, t, b)
-		self.hitInsets = { l, ri, t, b }
-	end
-	r.RegisterForClicks = noop
-	function r.CreateTexture()
-		return makeRegion()
-	end
-	function r.CreateFontString()
-		return makeRegion()
-	end
-	function r:SetScript(name, fn)
-		self.scripts[name] = fn
-	end
-	function r:GetScript(name)
-		return self.scripts[name]
-	end
-	function r:HookScript(name, fn)
-		self.hooks[name] = self.hooks[name] or {}
-		self.hooks[name][#self.hooks[name] + 1] = fn
-	end
-	function r:FireHook(name, ...)
-		for _, fn in ipairs(self.hooks[name] or {}) do
-			fn(self, ...)
-		end
-	end
-	function r:RegisterCallback(event, fn, owner)
-		self.callbacks[event] = self.callbacks[event] or {}
-		self.callbacks[event][owner or fn] = fn
-	end
-	function r:FireCallback(event, ...)
-		for owner, fn in pairs(self.callbacks[event] or {}) do
-			fn(owner, ...)
-		end
-	end
-	-- MinimalScrollBar methods for addon scrollbar stubs.
-	function r:SetHideIfUnscrollable(v)
-		self.hideIfUnscrollable = v
-	end
-	function r:SetPanExtentPercentage(v)
-		self.panPct = v
-	end
-	function r:SetVisibleExtentPercentage(v)
-		self.visiblePct = v
-		if self.hideIfUnscrollable then
-			self.shown = v > 0 and v < 1
-		end
-	end
-	function r:SetScrollAllowed(v)
-		self.scrollAllowed = v
-	end
-	function r:SetScrollPercentage(v)
-		self.scrollPct = v
-	end
-	function r:GetScrollPercentage()
-		return self.scrollPct or 0
-	end
-	return r
+		_onMeasure = onMeasure,
+		_onCall = onCall,
+	}, Region)
+end
+function Region:CreateTexture()
+	return makeRegion(self._onMeasure, self._onCall)
+end
+function Region:CreateFontString()
+	return makeRegion(self._onMeasure, self._onCall)
 end
 
 local function makeNode(data)
@@ -204,77 +250,102 @@ local function makeNode(data)
 	function node:IsCollapsed()
 		return self.collapsed
 	end
-	function node:SetCollapsed(v)
-		self.collapsed = not not v
-	end
 	return node
 end
 
 local function makeProvider()
 	local root = makeNode({})
-	local p = {}
-	function p.GetRootNode()
-		return root
-	end
-	function p.Insert(_, data)
-		return root:Insert(data)
-	end
-	return p
+	return {
+		GetRootNode = function()
+			return root
+		end,
+		Insert = function(_, data)
+			return root:Insert(data)
+		end,
+	}
 end
 
-local function makeNativeRow(node, scrollTarget, y)
-	local row = makeRegion()
-	row.Label = makeRegion()
-	row.Count = makeRegion()
-	row.LockedIcon = makeRegion()
+local function makeNativeRow(scrollTarget, y, opts, onMeasure, onCall)
+	opts = opts or {}
+	local row = makeRegion(onMeasure, onCall)
+	row.Label = makeRegion(onMeasure, onCall)
+	row.Count = makeRegion(onMeasure, onCall)
+	row.LockedIcon = makeRegion(onMeasure, onCall)
 	row.LockedIcon:Hide()
-	row.SkillUps = makeRegion()
-	row.SelectedOverlay = makeRegion()
+	row.SkillUps = makeRegion(onMeasure, onCall)
+	row.SelectedOverlay = makeRegion(onMeasure, onCall)
+	if opts.category then
+		row.CollapseButton = makeRegion(onMeasure, onCall)
+	end
+	if opts.clickEnabled ~= nil then
+		row.clickEnabled = opts.clickEnabled
+	end
+	if opts.motionEnabled ~= nil then
+		row.motionEnabled = opts.motionEnabled
+	end
 	row:SetPoint("TOPLEFT", scrollTarget, "TOPLEFT", 0, y)
-	row:SetPoint("TOPRIGHT", scrollTarget, "TOPRIGHT", 0, y)
+	row:SetPoint("TOPRIGHT", scrollTarget, "TOPRIGHT", -5, y)
 	-- Guard against writing any new field onto Blizzard's row table.
-	local frozen = {}
 	local keys = {}
 	for k in pairs(row) do
 		keys[k] = true
 	end
-	return setmetatable(frozen, {
+	return setmetatable({}, {
 		__index = row,
 		__newindex = function(_, k, v)
-			if not keys[k] then
-				error("wrote new field onto Blizzard row: " .. tostring(k))
-			end
+			assert(keys[k], "wrote new field onto Blizzard row: " .. tostring(k))
 			row[k] = v
 		end,
-	}),
-		node
+	})
 end
 
-local function Harness(dbInit)
-	local setDataProviderCalls = 0
-	local selectRecipeCalls = 0
-	local createdFrames = {}
-	local staleHandlers = {}
-	local eventHandlers = {}
-	local isLinked, isGuild, isGamepad = false, false, false
-	local searchFilter = ""
-	local previewedID
+local function Harness(dbInit, opts)
+	opts = opts or {}
+	local setDataProviderCalls, selectRecipeCalls = 0, 0
+	local createdFrames, staleHandlers, registryCallbacks = {}, {}, {}
+	local isLinked = false
+	local unlearnedSource = opts.unlearned
+		or { { recipeID = 9001, name = "Bundled Stew", skill = 60, thresholds = { 60, 70, 80, 90 } } }
 
-	local list = makeRegion()
-	list:SetSize(300, 140) -- viewportHeight = 140 - 40 = 100
-	list.ScrollBar = makeRegion()
-	list.ScrollBar.Back = makeRegion()
-	list.ScrollBar.Forward = makeRegion()
-	list.ScrollBar.Track = makeRegion()
-	list.ScrollBar.Track.Thumb = makeRegion()
-	list.NoResultsText = makeRegion()
+	-- In the real WoW client (Blizzard ScrollBox.lua:155-159), measuring geometry while ScrollBox's anchors are
+	-- dirty synchronously flushes layout and runs ScrollBox:OnSizeChanged under addon taint. The simulator
+	-- batches layout at frame end so it cannot catch this; assert the ordering directly here.
+	local boxDirty, counting = false, false
+	local dirtyMeasures, widgetCalls = {}, {}
+	local function onMeasure(region, op)
+		if boxDirty then
+			dirtyMeasures[#dirtyMeasures + 1] = op .. ":" .. tostring(region.debugName or region.kind or "region")
+		end
+	end
+	local function onCall(region, op)
+		if counting then
+			widgetCalls[region] = widgetCalls[region] or {}
+			widgetCalls[region][op] = (widgetCalls[region][op] or 0) + 1
+		end
+	end
 
-	local scrollTarget = makeRegion()
-	local box = makeRegion()
+	local list = makeRegion(onMeasure, onCall)
+	list.debugName = "recipeList"
+	list:SetSize(300, 140) -- viewportHeight = 100
+	list.ScrollBar = makeRegion(onMeasure, onCall)
+	list.ScrollBar.Back = makeRegion(onMeasure, onCall)
+	list.ScrollBar.Forward = makeRegion(onMeasure, onCall)
+	list.ScrollBar.Track = makeRegion(onMeasure, onCall)
+	list.ScrollBar.Track.Thumb = makeRegion(onMeasure, onCall)
+	list.NoResultsText = makeRegion(onMeasure, onCall)
+
+	local scrollTarget = makeRegion(onMeasure, onCall)
+	local box = makeRegion(onMeasure, onCall)
+	box.debugName = "ScrollBox"
 	box:SetPoint("TOPLEFT", list, "TOPLEFT", 8, -35)
 	box:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -20, 5)
-	local currentProvider
-	local realized = {}
+	local origBoxSetPoint = box.SetPoint
+	function box:SetPoint(...)
+		boxDirty = true
+		return origBoxSetPoint(self, ...)
+	end
+
+	local currentProvider, realized, sizeOverride = nil, {}, nil
 	function box.GetScrollTarget()
 		return scrollTarget
 	end
@@ -287,7 +358,11 @@ local function Harness(dbInit)
 		self:FireCallback("OnDataProviderReassigned")
 	end
 	function box.GetDerivedExtent()
+		onMeasure(box, "GetDerivedExtent")
 		return #realized * 21
+	end
+	function box.GetDataProviderSize()
+		return sizeOverride or #realized
 	end
 	function box.ForEachFrame(_, fn)
 		for _, pair in ipairs(realized) do
@@ -299,6 +374,7 @@ local function Harness(dbInit)
 		selectRecipeCalls = selectRecipeCalls + 1
 	end
 
+	local decoratedCount, decoratedRows = 0, {}
 	local ns = {
 		L = setmetatable({}, {
 			__index = function(_, k)
@@ -311,7 +387,7 @@ local function Harness(dbInit)
 			return { skillLine = 185, skill = 50, max = 75 }
 		end,
 		GamepadUI = function()
-			return isGamepad
+			return false
 		end,
 		Readable = function(v)
 			return v
@@ -339,9 +415,7 @@ local function Harness(dbInit)
 			return "Trainer (" .. tostring(entry.skill or 1) .. ")"
 		end,
 		UnlearnedRecipes = function()
-			return {
-				{ recipeID = 9001, name = "Bundled Stew", skill = 60, thresholds = { 60, 70, 80, 90 } },
-			}
+			return unlearnedSource
 		end,
 		BuffProfessionLines = function()
 			return {}
@@ -355,12 +429,8 @@ local function Harness(dbInit)
 			return makeRegion()
 		end,
 		HandleRecipeShortcut = noop,
-		ShowUnlearnedRecipePreview = function(_, id)
-			previewedID = id
-		end,
-		PreviewRecipeID = function()
-			return previewedID
-		end,
+		ShowUnlearnedRecipePreview = noop,
+		PreviewRecipeID = noop,
 		SetRecipeRowInView = noop,
 		AttachRecipePreview = function()
 			return noop
@@ -374,9 +444,7 @@ local function Harness(dbInit)
 			dbInit[k] = v
 		end,
 		Print = noop,
-		WhenEvent = function(ev, fn)
-			eventHandlers[ev] = fn
-		end,
+		WhenEvent = noop,
 		WhenStale = function(name, fn)
 			staleHandlers[name] = fn
 		end,
@@ -384,8 +452,17 @@ local function Harness(dbInit)
 
 	local env = setmetatable({
 		CreateFrame = function(kind, name, parent, template)
-			local f = makeRegion()
+			local f = makeRegion(onMeasure, onCall)
 			f.kind, f.name, f.parent, f.template = kind, name, parent, template
+			if
+				opts.zeroViewportWidth
+				and kind == "Frame"
+				and parent == list
+				and not template
+				and #createdFrames == 1
+			then
+				f.width = 0
+			end
 			createdFrames[#createdFrames + 1] = f
 			return f
 		end,
@@ -397,7 +474,12 @@ local function Harness(dbInit)
 				box:RegisterCallback("OnReleasedFrame", fn, owner)
 			end,
 		},
-		EventRegistry = { RegisterCallback = noop },
+		EventRegistry = {
+			RegisterCallback = function(_, ev, fn, owner)
+				registryCallbacks[ev] = registryCallbacks[ev] or {}
+				registryCallbacks[ev][owner or fn] = fn
+			end,
+		},
 		Menu = { ModifyMenu = noop },
 		ProfessionsFrame = { CraftingPage = { RecipeList = list }, professionInfo = { professionID = 185 } },
 		Professions = {
@@ -417,7 +499,7 @@ local function Harness(dbInit)
 				return 0
 			end,
 			GetRecipeItemNameFilter = function()
-				return searchFilter
+				return ""
 			end,
 			GetBaseProfessionInfo = function()
 				return { professionID = 185, professionName = "Cooking" }
@@ -426,7 +508,7 @@ local function Harness(dbInit)
 				return isLinked
 			end,
 			IsTradeSkillGuild = function()
-				return isGuild
+				return false
 			end,
 		},
 		C_Item = { GetItemInfo = noop },
@@ -455,31 +537,29 @@ local function Harness(dbInit)
 
 	setfenv(assert(loadfile("UI/RecipeList.lua")), env)("SkillUpForever", ns)
 	setfenv(assert(loadfile("UI/RecipeRows.lua")), env)("SkillUpForever", ns)
+	local realDecorate = ns.DecorateRecipeRow
+	ns.DecorateRecipeRow = function(row, node)
+		decoratedCount = decoratedCount + 1
+		decoratedRows[row] = (decoratedRows[row] or 0) + 1
+		return realDecorate(row, node)
+	end
 	ns.AttachRecipeList()
 
-	local function flush()
-		for _, f in ipairs(createdFrames) do
-			local onUpdate = f:GetScript("OnUpdate")
-			if onUpdate then
-				onUpdate(f, 0.016)
+	local function flushAll()
+		for _ = 1, 6 do
+			boxDirty = false
+			local ran = 0
+			for _, f in ipairs(createdFrames) do
+				local onUpdate = f:GetScript("OnUpdate")
+				if onUpdate then
+					ran = ran + 1
+					onUpdate(f, 0.016)
+				end
+			end
+			if ran == 0 then
+				break
 			end
 		end
-	end
-
-	local function activeUpdaters()
-		local count = 0
-		for _, f in ipairs(createdFrames) do
-			if f:GetScript("OnUpdate") then
-				count = count + 1
-			end
-		end
-		return count
-	end
-
-	local function setNativeProvider(provider, rows)
-		currentProvider = provider
-		realized = rows
-		box:FireCallback("OnDataProviderReassigned")
 	end
 
 	return {
@@ -488,158 +568,366 @@ local function Harness(dbInit)
 		box = box,
 		scrollTarget = scrollTarget,
 		createdFrames = createdFrames,
-		flush = flush,
-		activeUpdaters = activeUpdaters,
-		setNativeProvider = setNativeProvider,
+		viewport = createdFrames[2],
+		scrollBar = createdFrames[3],
+		flushAll = flushAll,
+		setProvider = function(p, rows, override)
+			currentProvider, realized, sizeOverride = p, rows, override
+			box:FireCallback("OnDataProviderReassigned")
+		end,
+		fireEvent = function(ev, ...)
+			for owner, fn in pairs(registryCallbacks[ev] or {}) do
+				fn(owner, ...)
+			end
+		end,
 		stale = staleHandlers,
-		events = eventHandlers,
-		setFlags = function(l, g, gp)
-			isLinked, isGuild, isGamepad = l, g, gp
+		makeRow = function(_, y, rowOpts)
+			return makeNativeRow(scrollTarget, y, rowOpts, onMeasure, onCall)
+		end,
+		setLinked = function(v)
+			isLinked = v
 		end,
 		counts = function()
 			return setDataProviderCalls, selectRecipeCalls
 		end,
-		previewed = function()
-			return previewedID
+		dirtyMeasures = dirtyMeasures,
+		resetDecorations = function()
+			decoratedCount, decoratedRows = 0, {}
+		end,
+		decorations = function()
+			return decoratedCount, decoratedRows
+		end,
+		measureCalls = function(fn)
+			widgetCalls, counting = {}, true
+			fn()
+			counting = false
+			return widgetCalls
 		end,
 	}
 end
 
--- 1. sortGameRows=false is locked at attach time; flipping it mid-session does not switch modes.
+-- Attach-time mode lock: flipping sortGameRows mid-session does not switch modes.
 do
 	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = false })
 	local p = makeProvider()
 	p:Insert({ recipeInfo = { recipeID = 30, name = "Beta", learned = true } })
 	p:Insert({ recipeInfo = { recipeID = 10, name = "Alpha", learned = true } })
 	h.ns.db.sortGameRows = true
-	h.setNativeProvider(p, {})
-	local calls = h.counts()
-	assert(calls == 1, "flipping sortGameRows on mid-session still uses provider replacement")
+	h.setProvider(p, {})
+	assert(h.counts() == 1, "flipping sortGameRows on mid-session keeps provider replacement")
 end
 
--- 2. sortGameRows=true is locked at attach time, never calls SetDataProvider or SelectRecipe,
---    and leaves zero OnUpdate scripts running once settled.
+-- Items 1, 2, 3, 4, 5, 7: viewport visibility, box overflow hit-rect & bottom border clip, no dirty measures,
+-- exact mouse flag restore (CollapseButton, padding, motion-only), Deactivate preserves newer Blizzard anchor,
+-- and 5px right padding.
 do
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true, showRowText = true })
+	assert(not h.viewport:IsShown(), "item 1: viewport starts hidden while inactive")
+	assert(select(4, h.viewport:GetPoint(2)) == -25, "item 7: viewport keeps 5px right padding clear of scrollbar")
+
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
-	local rows = { { makeNativeRow(cat, h.scrollTarget, 0) } }
-	local byID = {}
+	local padTop = cat:Insert({ topPadding = true })
+	local catRow = h.makeRow(cat, 0, { category = true })
+	local padRow = h.makeRow(padTop, -26, { clickEnabled = false, motionEnabled = false })
+	local rows, byID = { { catRow, cat }, { padRow, padTop } }, {}
 	for i, id in ipairs({ 80, 20, 60, 10, 50, 30, 70, 40 }) do
 		local n = cat:Insert({ recipeInfo = { recipeID = id, name = "Recipe " .. id, learned = true } })
-		local r = makeNativeRow(n, h.scrollTarget, -25 - (i - 1) * 21)
+		local r = h.makeRow(n, -27 - (i - 1) * 21, id == 70 and { clickEnabled = false, motionEnabled = true } or nil)
 		rows[#rows + 1] = { r, n }
 		byID[id] = r
 	end
-	h.ns.db.sortGameRows = false -- changing mid-session must not switch modes
-	h.setNativeProvider(p, rows)
-	assert(h.activeUpdaters() == 1, "one deferred flush is queued after provider change")
-	h.flush()
-	assert(h.activeUpdaters() == 0, "driver clears OnUpdate once layout settles (zero per-frame work)")
+	h.ns.db.sortGameRows = false -- mid-session toggle must not switch modes
+	h.setProvider(p, rows)
+	h.flushAll()
+
 	local sdpCalls, selCalls = h.counts()
 	assert(sdpCalls == 0 and selCalls == 0, "sortGameRows never calls SetDataProvider or SelectRecipe")
-
-	-- Viewport is 100px tall (5 rows fit at y=0,-21,-42,-63,-84; 6th at -105 is offscreen).
-	local _, _, _, _, y10 = byID[10]:GetPoint(1)
-	local _, _, _, _, y20 = byID[20]:GetPoint(1)
-	local _, _, _, _, y50 = byID[50]:GetPoint(1)
-	assert(y10 == 0 and y20 == -21 and y50 == -84, "sorted rows are positioned by rank")
-	assert(byID[10]:IsMouseEnabled() and byID[10]:GetAlpha() == 1, "in-view row is clickable and visible")
+	assert(h.viewport:IsShown(), "item 1: viewport shows when active")
+	assert(select(4, h.box:GetHitRectInsets()) == 112, "item 2: stretched ScrollBox bottom inset equals overflow")
+	assert(select(4, byID[10]:GetPoint(2)) == -5, "item 7: native rows keep 5px right padding")
+	assert(byID[50]:GetAlpha() == 0, "item 2: row crossing vh=100 is parked instead of drawing over bottom border")
 	assert(
-		not byID[60]:IsMouseEnabled() and not byID[60]:IsMouseMotionEnabled(),
-		"offscreen row disables mouse and hover"
+		not catRow.CollapseButton:IsMouseClickEnabled() and not catRow.CollapseButton:IsMouseMotionEnabled(),
+		"item 4: parked category header disables CollapseButton"
 	)
-	assert(byID[60]:GetAlpha() == 0, "offscreen row is hidden via alpha")
-	assert(not rows[1][1]:IsMouseEnabled() and rows[1][1]:GetAlpha() == 0, "category header is parked in flat sort")
 
-	-- Scrollbar mid-row scroll trims top and bottom hitRectInsets on partially clipped rows.
-	local addonBar
-	for _, f in ipairs(h.createdFrames) do
-		if f.template == "MinimalScrollBar" then
-			addonBar = f
-		end
-	end
-	assert(addonBar, "SkillUp creates its own MinimalScrollBar")
-	addonBar:FireCallback("OnScroll", 0.5) -- scrollOffset = 33.5px: row 2 (y=21) top-clipped, row 7 (y=126) bottom-clipped
-	assert(byID[20].hitInsets[3] > 0, "partially clipped top row trims top hit rect")
-	assert(byID[70].hitInsets[4] > 0, "partially clipped bottom row trims bottom hit rect")
-	-- Mouse wheel scrolls and clamps cleanly.
-	h.box:FireHook("OnMouseWheel", -1) -- clamps at maxScroll = 67
-	assert(byID[80]:IsMouseEnabled() and byID[80]:GetAlpha() == 1, "wheel scroll brings bottom row into view")
-	assert(not byID[10]:IsMouseEnabled() and byID[10]:GetAlpha() == 0, "wheel scroll parks top rows offscreen")
-	-- Scroll past end stays clamped.
+	-- Item 3 & 6: resize and WhenStale("recipeList") defer decoration and skip parked rows.
+	h.resetDecorations()
+	h.list:FireHook("OnSizeChanged", 340, 140)
+	assert(h.decorations() == 0, "item 3: OnSizeChanged defers redecoration")
+	h.flushAll()
+	local decAfter, decMap = h.decorations()
+	assert(decAfter > 0 and not decMap[byID[60]], "item 6: deferred redecoration skips parked rows")
+
+	h.resetDecorations()
+	h.stale.recipeList()
+	assert(h.decorations() == 0, "item 3: WhenStale(recipeList) defers redecoration")
+	h.flushAll()
+
+	-- Scroll brings stale parked row 70 into view: decorates once and restores exact motion-only flags.
+	h.resetDecorations()
 	h.box:FireHook("OnMouseWheel", -10)
-	local _, _, _, _, y80 = byID[80]:GetPoint(1)
-	assert(y80 == -(147 - 67), "scroll clamps cleanly to maxScroll: got " .. tostring(y80))
+	local _, scrollDec = h.decorations()
+	assert(scrollDec[byID[70]] == 1, "item 6: stale parked row decorates when scrolled into view")
+	assert(
+		not byID[70]:IsMouseClickEnabled() and byID[70]:IsMouseMotionEnabled(),
+		"item 4: motion-only row restores click=false, motion=true"
+	)
 
-	-- MayReorder false (linked / guild / gamepad) restores native anchors and scrollbar.
-	h.setFlags(true, false, false)
+	-- Item 5: Blizzard re-anchors row 10 before Deactivate; Deactivate must keep Blizzard's newer anchor.
+	byID[10]:ClearAllPoints()
+	byID[10]:SetPoint("TOPLEFT", h.scrollTarget, "TOPLEFT", 0, -999)
+	h.setLinked(true)
 	h.stale.recipeList()
-	h.flush()
-	assert(h.list.ScrollBar:GetAlpha() == 1, "linked trade skill restores native scrollbar")
-	local _, relAfter = byID[80]:GetPoint(1)
-	assert(relAfter == h.scrollTarget, "linked trade skill restores native row anchor to ScrollTarget")
-	assert(byID[60]:IsMouseEnabled() and byID[60]:GetAlpha() == 1, "native rows regain mouse and alpha on restore")
-	h.setFlags(false, false, false)
-	h.stale.recipeList()
-	h.flush()
-	assert(h.list.ScrollBar:GetAlpha() == 0, "returning to own profession resumes SkillUp layout")
+	h.flushAll()
+
+	assert(#h.dirtyMeasures == 0, "item 3: zero dirty measures: " .. table.concat(h.dirtyMeasures, ", "))
+	assert(not h.viewport:IsShown(), "item 1: Deactivate hides viewport")
+	assert(select(4, h.box:GetHitRectInsets()) == 0, "item 2: Deactivate resets ScrollBox hit-rect insets")
+	local _, rel10, _, _, y10 = byID[10]:GetPoint(1)
+	assert(rel10 == h.scrollTarget and y10 == -999, "item 5: Deactivate preserves Blizzard's newer anchor")
+	assert(select(2, byID[80]:GetPoint(1)) == h.scrollTarget, "Deactivate restores rows still anchored to box")
+	assert(
+		not padRow:IsMouseClickEnabled() and not padRow:IsMouseMotionEnabled(),
+		"item 4: padding stays non-interactive after Deactivate"
+	)
+	assert(
+		catRow.CollapseButton:IsMouseClickEnabled() and catRow.CollapseButton:IsMouseMotionEnabled(),
+		"item 4: CollapseButton restored on Deactivate"
+	)
 end
 
--- 3. Collapsed categories: collapsed Favourites stays active in flat sort; collapsed real category falls back.
+-- Items 6 & 10: 100-row scroll cost (parked rows untouched, unchanged visible unlearned rows not refitted)
+-- and zero viewport width fallback.
+do
+	local unlearned = {}
+	for i = 1, 40 do
+		unlearned[i] = {
+			recipeID = 9000 + i,
+			name = ("Unlearned %02d"):format(i),
+			skill = i,
+			thresholds = { i, i + 10, i + 20, i + 30 },
+		}
+	end
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", showUnlearned = true, sortGameRows = true }, {
+		unlearned = unlearned,
+		zeroViewportWidth = true,
+	})
+	local p = makeProvider()
+	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
+	local rows, learnedRows = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
+	for i = 1, 60 do
+		local n = cat:Insert({ recipeInfo = { recipeID = i, name = ("Learned %02d"):format(i), learned = true } })
+		local r = h.makeRow(n, -26 - (i - 1) * 21)
+		rows[#rows + 1] = { r, n }
+		learnedRows[i] = r
+	end
+	h.setProvider(p, rows)
+	h.flushAll()
+
+	local calls = h.measureCalls(function()
+		h.box:FireHook("OnMouseWheel", -1)
+	end)
+	for i = 20, 60 do
+		assert(calls[learnedRows[i]] == nil, "item 6: already-parked row " .. i .. " got 0 widget calls")
+	end
+
+	h.scrollBar:FireCallback("OnScroll", 0.85)
+	local fittedWidth
+	for _, f in ipairs(h.createdFrames) do
+		if f.fittedWidth and f:IsShown() then
+			fittedWidth = f.fittedWidth
+			break
+		end
+	end
+	assert(fittedWidth == 300 - 8 - 20 - 5, "item 10: zero viewport width falls back to computed list width")
+
+	local uCalls = h.measureCalls(function()
+		h.box:FireHook("OnMouseWheel", -1)
+	end)
+	local textWrites = 0
+	for _, f in ipairs(h.createdFrames) do
+		if f.Label and uCalls[f.Label] and uCalls[f.Label].SetText then
+			textWrites = textWrites + uCalls[f.Label].SetText
+		end
+	end
+	assert(textWrites <= 3, "item 6: wheel step refits only newly entering unlearned rows, got " .. textWrites)
+end
+
+-- Item 9: 1000+ realized elements leaves the client's layout alone without stretching ScrollBox.
 do
 	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
 	local p = makeProvider()
-	local fav = p:Insert({ categoryInfo = { categoryID = -1, name = "Favorites" } })
-	fav:SetCollapsed(true)
-	fav:Insert({ recipeInfo = { recipeID = 20, name = "Fav Copy", learned = true, favoritesInstance = true } })
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
-	local n1 = cat:Insert({ recipeInfo = { recipeID = 20, name = "Soup", learned = true } })
-	local n2 = cat:Insert({ recipeInfo = { recipeID = 10, name = "Bread", learned = true } })
-	local rows = {
-		{ makeNativeRow(fav, h.scrollTarget, 0) },
-		{ makeNativeRow(cat, h.scrollTarget, -26) },
-		{ makeNativeRow(n1, h.scrollTarget, -52) },
-		{ makeNativeRow(n2, h.scrollTarget, -73) },
-	}
-	h.setNativeProvider(p, rows)
-	h.flush()
-	assert(h.list.ScrollBar:GetAlpha() == 0, "collapsed Favorites category does not block flat sort")
-	local _, _, _, _, yBread = rows[4][1]:GetPoint(1)
-	assert(yBread == 0, "Bread moves to row 1 even with Favorites collapsed")
-
-	-- Now collapse the real Food category: flat sort falls back cleanly without mutating node:SetCollapsed.
-	cat:SetCollapsed(true)
-	h.box:FireCallback("OnLayout")
-	h.flush()
-	assert(cat:IsCollapsed(), "SkillUp never mutates Blizzard's collapsed flag")
-	assert(h.list.ScrollBar:GetAlpha() == 1, "collapsed recipe category falls back to the client's own order")
+	local n1 = cat:Insert({ recipeInfo = { recipeID = 10, name = "Bread", learned = true } })
+	h.setProvider(p, { { h.makeRow(cat, 0, { category = true }), cat }, { h.makeRow(n1, -26), n1 } }, 1000)
+	h.flushAll()
+	assert(not h.viewport:IsShown() and select(5, h.box:GetPoint(2)) == 5, "item 9: 1000 elements skips stretch")
 end
 
--- 4. Blizzard sort + showUnlearned keeps a collapsed learned category header and draws SkillUp's unlearned row.
+-- Item 12: OnRecipeSelected reveals an offscreen recipe without jumping on initial auto-select or visible clicks.
 do
-	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill", showUnlearned = true, sortGameRows = true })
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
-	cat:SetCollapsed(true)
-	cat:Insert({ recipeInfo = { recipeID = 10, name = "Bread", learned = true } })
-	local headerRow = makeNativeRow(cat, h.scrollTarget, 0)
-	h.setNativeProvider(p, { { headerRow, cat } })
-	h.flush()
-	assert(
-		h.list.ScrollBar:GetAlpha() == 0,
-		"default sort + showUnlearned stays active with a collapsed learned category"
-	)
-	assert(headerRow:IsMouseEnabled() and headerRow:GetAlpha() == 1, "collapsed learned category header stays visible")
-	local unlearnedBtn
-	for _, f in ipairs(h.createdFrames) do
-		if f.data and f.data.recipeInfo and f.data.recipeInfo.recipeID == 9001 and f:IsShown() then
-			unlearnedBtn = f
-		end
+	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
+	for i = 1, 20 do
+		local n = cat:Insert({ recipeInfo = { recipeID = i * 10, name = ("Recipe %02d"):format(i), learned = true } })
+		local r = h.makeRow(n, -26 - (i - 1) * 21)
+		rows[#rows + 1] = { r, n }
+		byID[i * 10] = r
 	end
-	assert(unlearnedBtn, "SkillUp draws its own unlearned recipe frame under the collapsed category")
-	unlearnedBtn:GetScript("OnClick")(unlearnedBtn)
-	assert(h.previewed() == 9001, "clicking SkillUp's unlearned frame opens RecipePreview")
+	h.setProvider(p, rows)
+	h.flushAll()
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 180 }, h.list)
+	assert(byID[10]:GetAlpha() == 1, "item 12: initial auto-select keeps row 1 at top")
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 150 }, h.list)
+	assert(byID[150]:GetAlpha() == 1, "item 12: offscreen selection scrolls into view")
+	local pct = h.scrollBar:GetScrollPercentage()
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 140 }, h.list)
+	assert(h.scrollBar:GetScrollPercentage() == pct, "item 12: visible selection does not jump")
+end
+
+-- Items 8 & 11: real UI/RecipePreview.lua keeps parked overlays hidden and clipped across Bind, and fires
+-- "previewSelection" (not "preview") when switching between two open previews.
+do
+	local changed = {}
+	local ns = {
+		L = setmetatable({}, {
+			__index = function(_, k)
+				return k
+			end,
+		}),
+		db = { showTooltip = false, detailsBar = false },
+		GamepadUI = function()
+			return false
+		end,
+		Readable = function(v)
+			return v
+		end,
+		Changed = function(kind)
+			changed[#changed + 1] = kind
+		end,
+		HideOwnedTooltip = noop,
+		ShowRecipeTooltip = noop,
+		OwnTooltip = function()
+			return makeRegion()
+		end,
+		WhenEvent = noop,
+		WhenStale = noop,
+		SkillContext = noop,
+		RecipeOutput = noop,
+		RecipeRequirements = function()
+			return {}
+		end,
+		Describe = function()
+			return {}
+		end,
+		DetailsBar = noop,
+		LearnSource = noop,
+		Reagents = function()
+			return {}
+		end,
+		CreateSkillBar = function()
+			local b = makeRegion()
+			b.SetParent = noop
+			return b
+		end,
+	}
+	local page, form = makeRegion(), makeRegion()
+	page.GetHighestFrameLevel = function()
+		return 1
+	end
+	page.RecipeList = makeRegion()
+	page.RecipeList.ScrollBox = makeRegion()
+	page.RecipeList.ScrollBox.ForEachFrame = noop
+	page.SchematicForm = form
+	page.CreateButton = makeRegion()
+	page.CreateButton.GetTextWidth = function()
+		return 40
+	end
+	form.GetRegions = noop
+	form.GetChildren = noop
+	form.OutputText = makeRegion()
+	form.OutputText.GetFontObject = noop
+	form.OutputText.GetFont = noop
+	form.Description, form.RequiredTools = form.OutputText, form.OutputText
+
+	local lastCreated
+	local env = setmetatable({
+		CreateFrame = function()
+			local f = makeRegion()
+			f.SetScrollChild, f.SetVerticalScroll = noop, noop
+			f.GetVerticalScroll = function()
+				return 0
+			end
+			f.GetVerticalScrollRange = function()
+				return 0
+			end
+			f.Icon, f.Count, f.CountShadow = makeRegion(), makeRegion(), makeRegion()
+			f.GetTextWidth = function()
+				return 40
+			end
+			lastCreated = f
+			return f
+		end,
+		EventRegistry = { RegisterCallback = noop },
+		ScrollUtil = { AddReleasedFrameCallback = noop },
+		Professions = { SetupOutputIconCommon = noop },
+		ForeverCore = {
+			ProfessionTabs = {
+				Selected = function()
+					return false
+				end,
+			},
+		},
+		C_TradeSkillUI = { GetRecipeInfo = noop, GetRecipeDescription = noop, GetRecipeSourceText = noop },
+		C_Spell = { GetSpellTexture = noop, GetSpellDescription = noop },
+		C_Item = { GetItemIconByID = noop, GetItemQualityByID = noop, GetItemNameByID = noop },
+		Enum = { RecipeRequirementType = { Totem = 1, SpellFocus = 2, Area = 3 } },
+		HIGHLIGHT_FONT_COLOR = {
+			GetRGB = function()
+				return 1, 1, 1
+			end,
+			WrapTextInColorCode = function(_, s)
+				return s
+			end,
+		},
+		GRAY_FONT_COLOR = {
+			GetRGB = function()
+				return 0.5, 0.5, 0.5
+			end,
+		},
+		RED_FONT_COLOR = {
+			WrapTextInColorCode = function(_, s)
+				return s
+			end,
+		},
+		IsModifiedClick = function()
+			return false
+		end,
+	}, { __index = _G })
+	setfenv(assert(loadfile("UI/RecipePreview.lua")), env)("SkillUpForever", ns)
+	local bind = ns.AttachRecipePreview(page)
+	local row = makeRegion()
+	local data = { recipeInfo = { recipeID = 500, name = "Unlearned A", learned = false } }
+	bind(row, data)
+	local overlay = assert(lastCreated)
+	ns.SetRecipeRowInView(row, false)
+	bind(row, data)
+	assert(not overlay:IsShown(), "item 8: stale redraw keeps parked preview overlay hidden")
+	ns.SetRecipeRowInView(row, true, 12, 0)
+	bind(row, data)
+	assert(overlay:IsShown() and overlay.hitInsets[3] == 12, "item 8: stale redraw preserves overlay clip insets")
+
+	ns.ShowUnlearnedRecipePreview(page, 500, "Unlearned A")
+	ns.ShowUnlearnedRecipePreview(page, 501, "Unlearned B")
+	ns.CloseRecipePreview()
+	assert(
+		table.concat(changed, ",") == "preview,previewSelection,preview",
+		"item 11: preview switch fires previewSelection only, got " .. table.concat(changed, ",")
+	)
 end
 
 print("recipe_rows_spec: ok")

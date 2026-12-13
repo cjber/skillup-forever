@@ -7,10 +7,11 @@ end
 
 -- Sorts and filters the crafting page's recipe list by moving the client's own row frames with
 -- ClearAllPoints/SetPoint, leaving the client's ScrollBox data provider, tree nodes and selection untouched.
--- Opt-in behind ns.db.sortGameRows (read once on attach): keeps SchematicForm.currentRecipeInfo and
+-- Opt-in behind ns.db.sortGameRows (read once on attach): meant to keep SchematicForm.currentRecipeInfo and
 -- BankPanel.bankType untainted when the bank opens beside Professions (#1201, #1203).
 
 local BOX_LEFT, BOX_TOP, BOX_RIGHT, BOX_BOTTOM = 8, -35, -20, 5
+local RIGHT_PADDING = 5
 local ROW_HEIGHT = 20
 local CATEGORY_HEIGHT = 25
 local ROW_SPACING = 1
@@ -20,6 +21,8 @@ local BOTTOM_PADDING_HEIGHT = 10
 local INDENT_STEP = 10
 local WHEEL_STEP = ROW_STEP * 3
 local OFFSCREEN_Y = 10000
+-- ScrollBoxViewUtil.CheckDataIndicesReturn errors when dataIndexEnd - dataIndexBegin >= 1000.
+local MAX_REALIZED_ELEMENTS = 999
 -- Matches ProfessionsRecipeListRecipeTemplate: SkillUps is 26 wide at LEFT -9, plus a 4px gap to Label.
 local UNLEARNED_LABEL_LEFT = 21
 
@@ -29,6 +32,11 @@ local UNLEARNED_LABEL_LEFT = 21
 ---@field Hover Texture
 ---@field Selection Texture
 ---@field data? SkillUpRecipeNodeData
+---@field fittedData? SkillUpRecipeNodeData
+---@field fittedWidth? number
+---@field lastTop? number
+---@field lastTopClip? number
+---@field lastBottomClip? number
 
 ---@class SkillUpRecipeRowItem
 ---@field kind 'native'|'divider'|'unlearned'|'spacer'
@@ -63,44 +71,6 @@ local function RestorePoints(frame, points)
 	end
 end
 
----@param frame Frame?
----@param enabled boolean
-local function SetMouse(frame, enabled)
-	if not frame then
-		return
-	end
-	if frame.EnableMouse then
-		frame:EnableMouse(enabled)
-	end
-	if frame.SetMouseMotionEnabled then
-		frame:SetMouseMotionEnabled(enabled)
-	end
-end
-
----@param bar SkillUpScrollBar
----@param enabled boolean
-local function SetNativeScrollBarEnabled(bar, enabled)
-	bar:SetAlpha(enabled and 1 or 0)
-	SetMouse(bar, enabled)
-	SetMouse(bar.Back, enabled)
-	SetMouse(bar.Forward, enabled)
-	if bar.Track then
-		SetMouse(bar.Track, enabled)
-		SetMouse(bar.Track.Thumb, enabled)
-	end
-end
-
----@param row SkillUpRecipeRow
----@param enabled boolean
-local function SetNativeRowMouse(row, enabled)
-	SetMouse(row, enabled)
-	SetMouse(row.SkillUps, enabled)
-	SetMouse(row.LockedIcon, enabled)
-	if ns.SetRecipeRowInView then
-		ns.SetRecipeRowInView(row, enabled)
-	end
-end
-
 ---@param row SkillUpRecipeRow
 ---@param anchor Frame
 ---@param indent number
@@ -112,7 +82,7 @@ local function AnchorNativeRow(row, anchor, indent, y)
 	end
 	row:ClearAllPoints()
 	row:SetPoint("TOPLEFT", anchor, "TOPLEFT", indent, y)
-	row:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, y)
+	row:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -RIGHT_PADDING, y)
 end
 
 ---@param plan SkillUpRecipeListPlan
@@ -248,7 +218,7 @@ end
 ---@param button SkillUpUnlearnedRow
 local function UpdateUnlearnedSelection(button)
 	local info = button.data and button.data.recipeInfo
-	local selectedID = ns.PreviewRecipeID and ns.PreviewRecipeID()
+	local selectedID = ns.PreviewRecipeID()
 	local active = info ~= nil and selectedID ~= nil and info.recipeID == selectedID
 	button.Selection:SetShown(active)
 	button.Hover:SetShown(not active)
@@ -258,11 +228,16 @@ end
 ---@param width number
 local function FitUnlearnedRow(button, width)
 	local data = button.data
+	if button.fittedData == data and button.fittedWidth == width then
+		return
+	end
 	local info = data and data.recipeInfo
 	local entry = info and info.skillUpUnlearned
 	if not (info and entry) then
 		return
 	end
+	button.fittedData = data
+	button.fittedWidth = width
 	local available = math.max(1, width - UNLEARNED_LABEL_LEFT - 4)
 	button.Label:SetText(info.name)
 	local nameWidth = math.max(1, math.min(button.Label:GetUnboundedStringWidth(), available))
@@ -279,6 +254,26 @@ local function FitUnlearnedRow(button, width)
 	button.Source:Hide()
 end
 
+---@param items SkillUpRecipeRowItem[]
+---@param recipeID integer
+---@param isFav boolean
+---@return SkillUpRecipeRowItem?
+local function FindItemForRecipe(items, recipeID, isFav)
+	local fallback
+	for _, item in ipairs(items) do
+		if item.kind == "native" and item.node then
+			local info = item.node:GetData().recipeInfo
+			if info and info.recipeID == recipeID then
+				if (info.favoritesInstance == true) == isFav then
+					return item
+				end
+				fallback = fallback or item
+			end
+		end
+	end
+	return fallback
+end
+
 ---@param page SkillUpCraftingPage
 ---@param recipeList SkillUpRecipeList
 ---@return SkillUpRecipeRowsController
@@ -287,19 +282,22 @@ function ns.AttachRecipeRows(page, recipeList)
 	local nativeScrollBar = recipeList.ScrollBar
 	local origClip = recipeList:DoesClipChildren()
 	local origBoxPoints = SnapshotPoints(box)
+	local origBoxInsets = { box:GetHitRectInsets() }
 	local callbackOwner = {}
 
 	-- Addon-owned frame used only as a one-shot next-frame flush; its OnUpdate stays nil while idle.
 	local driver = CreateFrame("Frame", nil, recipeList)
 
-	-- Clipped viewport for SkillUp's own unlearned rows and divider. Mouse clicks pass through to native rows.
+	-- Clipped viewport for SkillUp's own unlearned rows and divider. Kept hidden while inactive so the
+	-- native ScrollBox keeps mouse-wheel input when SkillUp's layout is not active.
 	local viewport = CreateFrame("Frame", nil, recipeList)
 	viewport:SetPoint("TOPLEFT", recipeList, "TOPLEFT", BOX_LEFT, BOX_TOP)
-	viewport:SetPoint("BOTTOMRIGHT", recipeList, "BOTTOMRIGHT", BOX_RIGHT, BOX_BOTTOM)
+	viewport:SetPoint("BOTTOMRIGHT", recipeList, "BOTTOMRIGHT", BOX_RIGHT - RIGHT_PADDING, BOX_BOTTOM)
 	viewport:SetClipsChildren(true)
 	viewport:SetFrameLevel(box:GetFrameLevel() + 2)
 	viewport:EnableMouse(false)
 	viewport:EnableMouseWheel(true)
+	viewport:Hide()
 
 	local scrollBar = CreateFrame("EventFrame", nil, recipeList, "MinimalScrollBar") --[[@as SkillUpScrollBar]]
 	scrollBar:SetPoint("TOPLEFT", recipeList, "TOPRIGHT", BOX_RIGHT, BOX_TOP)
@@ -313,29 +311,134 @@ function ns.AttachRecipeRows(page, recipeList)
 
 	---@type SkillUpUnlearnedRow[]
 	local unlearnedPool = {}
+	---@type table<SkillUpRecipeRowItem, SkillUpUnlearnedRow>
+	local unlearnedByItem = {}
 	---@type table<SkillUpRecipeRow, table[]>
 	local nativePoints = setmetatable({}, { __mode = "k" })
 	---@type table<SkillUpRecipeRow, true>
 	local touchedRows = setmetatable({}, { __mode = "k" })
+	---@type table<SkillUpRecipeRow, true>
+	local parkedRows = setmetatable({}, { __mode = "k" })
+	---@type table<SkillUpRecipeRow, { [1]: number, [2]: number }>
+	local rowInsets = setmetatable({}, { __mode = "k" })
+	---@type table<SkillUpRecipeRow, true>
+	local staleDecorateRows = setmetatable({}, { __mode = "k" })
+	---@type table<Frame, { click: boolean, motion: boolean }>
+	local savedMouse = setmetatable({}, { __mode = "k" })
 
 	local active = false
 	local flushPending = false
 	local planDirty = true
+	local blizzardLaidOut = true
+	local redecoratePending = false
 	local syncingScrollBar = false
 	---@type number?
 	local stretchedExtent
+	---@type number?
+	local lastBoxOverflow
 	local scrollOffset = 0
 	local maxScroll = 0
 	local totalHeight = 0
 	local lastWidth = recipeList:GetWidth() or 0
 	local lastHeight = recipeList:GetHeight() or 0
+	local cachedVh = math.max(1, lastHeight + BOX_TOP - BOX_BOTTOM)
+	local cachedVpWidth = math.max(1, lastWidth - BOX_LEFT + BOX_RIGHT - RIGHT_PADDING)
 	local lastResetKey
+	---@type integer?
+	local lastSelectedProfession
+	---@type integer?
+	local lastSelectedRecipeID
+	---@type integer?
+	local pendingRevealID
+	local pendingRevealFav = false
 	---@type SkillUpRecipeRowItem[]?
 	local items
 	---@type table<SkillUpTreeNode, SkillUpRecipeRowItem>?
 	local itemByNode
 	---@type SkillUpRecipeRowItem[]?
 	local addonItems
+
+	---@param frame Frame?
+	local function DisableFrameMouse(frame)
+		if not frame then
+			return
+		end
+		local state = savedMouse[frame]
+		if not state then
+			state = {
+				click = frame:IsMouseClickEnabled(),
+				motion = frame:IsMouseMotionEnabled(),
+			}
+			savedMouse[frame] = state
+		end
+		if state.click then
+			frame:SetMouseClickEnabled(false)
+		end
+		if state.motion then
+			frame:SetMouseMotionEnabled(false)
+		end
+	end
+
+	---@param frame Frame?
+	local function RestoreFrameMouse(frame)
+		if not frame then
+			return
+		end
+		local state = savedMouse[frame]
+		if not state then
+			return
+		end
+		savedMouse[frame] = nil
+		frame:SetMouseClickEnabled(state.click)
+		frame:SetMouseMotionEnabled(state.motion)
+	end
+
+	---@param bar SkillUpScrollBar
+	---@param enabled boolean
+	local function SetNativeScrollBarEnabled(bar, enabled)
+		bar:SetAlpha(enabled and 1 or 0)
+		local toggle = enabled and RestoreFrameMouse or DisableFrameMouse
+		toggle(bar)
+		toggle(bar.Back)
+		toggle(bar.Forward)
+		if bar.Track then
+			toggle(bar.Track)
+			toggle(bar.Track.Thumb)
+		end
+	end
+
+	---@param row SkillUpRecipeRow
+	local function DisableRowMouse(row)
+		DisableFrameMouse(row)
+		DisableFrameMouse(row.SkillUps)
+		DisableFrameMouse(row.LockedIcon)
+		DisableFrameMouse(row.CollapseButton)
+	end
+
+	---@param row SkillUpRecipeRow
+	local function RestoreRowMouse(row)
+		RestoreFrameMouse(row)
+		RestoreFrameMouse(row.SkillUps)
+		RestoreFrameMouse(row.LockedIcon)
+		RestoreFrameMouse(row.CollapseButton)
+	end
+
+	---@param row SkillUpRecipeRow
+	---@param top number
+	---@param bottom number
+	local function SetRowHitInsets(row, top, bottom)
+		local current = rowInsets[row]
+		if current and current[1] == top and current[2] == bottom then
+			return false
+		end
+		if top == 0 and bottom == 0 then
+			rowInsets[row] = nil
+		else
+			rowInsets[row] = { top, bottom }
+		end
+		row:SetHitRectInsets(0, 0, top, bottom)
+		return true
+	end
 
 	---@param button SkillUpUnlearnedRow
 	local function OnUnlearnedEnter(button)
@@ -366,14 +469,9 @@ function ns.AttachRecipeRows(page, recipeList)
 		ns.ShowUnlearnedRecipePreview(page, info.recipeID, info.name)
 	end
 
-	---@param index integer
 	---@return SkillUpUnlearnedRow
-	local function AcquireUnlearnedRow(index)
-		local button = unlearnedPool[index]
-		if button then
-			return button
-		end
-		button = CreateFrame("Button", nil, viewport) --[[@as SkillUpUnlearnedRow]]
+	local function CreateUnlearnedButton()
+		local button = CreateFrame("Button", nil, viewport) --[[@as SkillUpUnlearnedRow]]
 		button:SetHeight(ROW_HEIGHT)
 		button:EnableMouse(true)
 		button:RegisterForClicks("LeftButtonUp")
@@ -397,33 +495,61 @@ function ns.AttachRecipeRows(page, recipeList)
 		button:SetScript("OnLeave", ns.HideOwnedTooltip)
 		button:SetScript("OnHide", ns.HideOwnedTooltip)
 		button:SetScript("OnClick", OnUnlearnedClick)
-		unlearnedPool[index] = button
+		unlearnedPool[#unlearnedPool + 1] = button
 		return button
 	end
 
 	local function HideAddonRows()
 		divider:Hide()
+		unlearnedByItem = {}
 		for _, button in ipairs(unlearnedPool) do
 			button.data = nil
+			button.lastTop = nil
+			button.lastTopClip = nil
+			button.lastBottomClip = nil
 			button:Hide()
 		end
 	end
 
 	---@param row SkillUpRecipeRow
-	local function ParkNativeRow(row)
+	---@param movedByBlizzard? boolean
+	local function ParkNativeRow(row, movedByBlizzard)
+		if parkedRows[row] then
+			if movedByBlizzard then
+				AnchorNativeRow(row, box, 0, OFFSCREEN_Y)
+			end
+			return
+		end
+		parkedRows[row] = true
 		AnchorNativeRow(row, box, 0, OFFSCREEN_Y)
 		row:SetAlpha(0)
-		row:SetHitRectInsets(0, 0, 0, 0)
-		SetNativeRowMouse(row, false)
+		SetRowHitInsets(row, 0, 0)
+		DisableRowMouse(row)
+		ns.SetRecipeRowInView(row, false)
 		ns.HideOwnedTooltip(row)
 	end
 
-	local function ViewportHeight()
-		return math.max(1, (recipeList:GetHeight() or 0) + BOX_TOP - BOX_BOTTOM)
+	local function ReadViewportMetrics()
+		local h = recipeList:GetHeight()
+		if h and h > 0 then
+			lastHeight = h
+		end
+		local w = recipeList:GetWidth()
+		if w and w > 0 then
+			lastWidth = w
+		end
+		cachedVh = math.max(1, lastHeight + BOX_TOP - BOX_BOTTOM)
+		local vw = viewport:GetWidth()
+		if vw and vw > 0 then
+			cachedVpWidth = vw
+		else
+			cachedVpWidth = math.max(1, lastWidth - BOX_LEFT + BOX_RIGHT - RIGHT_PADDING)
+		end
+		return cachedVh, cachedVpWidth
 	end
 
-	local function SyncScrollBar()
-		local vh = ViewportHeight()
+	---@param vh number
+	local function SyncScrollBar(vh)
 		maxScroll = math.max(0, totalHeight - vh)
 		scrollOffset = math.max(0, math.min(scrollOffset, maxScroll))
 		local visiblePct = totalHeight > 0 and math.min(1, vh / totalHeight) or 1
@@ -436,38 +562,62 @@ function ns.AttachRecipeRows(page, recipeList)
 		syncingScrollBar = false
 	end
 
-	local function LayoutRows()
+	---@param vh number
+	---@param vpWidth number
+	---@param checkBlizzardLayout boolean
+	local function LayoutRows(vh, vpWidth, checkBlizzardLayout)
 		if not (active and itemByNode) then
 			return
 		end
-		local vh = ViewportHeight()
-		local scrollTarget = box:GetScrollTarget()
+		local scrollTarget = checkBlizzardLayout and box:GetScrollTarget() or nil
 		box:ForEachFrame(function(row, node)
-			local _, rel = row:GetPoint(1)
-			if rel == scrollTarget then
-				nativePoints[row] = SnapshotPoints(row)
+			local movedByBlizzard = false
+			if checkBlizzardLayout then
+				local _, rel = row:GetPoint(1)
+				if rel == scrollTarget then
+					nativePoints[row] = SnapshotPoints(row)
+					movedByBlizzard = true
+				end
 			end
-			touchedRows[row] = true
 			local item = itemByNode[node]
 			if not item then
-				ParkNativeRow(row)
+				touchedRows[row] = true
+				ParkNativeRow(row, movedByBlizzard)
 				return
 			end
 			local relTop = item.y - scrollOffset
 			local relBottom = relTop + item.height
-			if relBottom <= 0 or relTop >= vh then
-				ParkNativeRow(row)
+			-- Native rows are clipped at TOP by ScrollBox (BOX_TOP), but ScrollBox extends past BOX_BOTTOM.
+			-- Park rows whose bottom would cross BOX_BOTTOM so nothing draws over the 5px bottom border.
+			if relBottom <= 0 or relTop >= vh or (relBottom > vh and relTop > 0) then
+				touchedRows[row] = true
+				ParkNativeRow(row, movedByBlizzard)
 				return
 			end
+			touchedRows[row] = true
+			local wasParked = parkedRows[row] == true
+			parkedRows[row] = nil
 			AnchorNativeRow(row, box, item.indent, -relTop)
-			row:SetAlpha(1)
-			row:SetHitRectInsets(0, 0, math.max(0, -relTop), math.max(0, relBottom - vh))
-			SetNativeRowMouse(row, true)
+			if wasParked then
+				row:SetAlpha(1)
+				RestoreRowMouse(row)
+			end
+			local topClip = math.max(0, -relTop)
+			local bottomClip = math.max(0, relBottom - vh)
+			local insetsChanged = SetRowHitInsets(row, topClip, bottomClip)
+			if wasParked or insetsChanged or checkBlizzardLayout then
+				ns.SetRecipeRowInView(row, true, topClip, bottomClip)
+			end
+			if staleDecorateRows[row] then
+				staleDecorateRows[row] = nil
+				ns.DecorateRecipeRow(row, node)
+			end
 		end)
 
-		local used = 0
 		local dividerShown = false
-		local vpWidth = viewport:GetWidth() or math.max(1, (recipeList:GetWidth() or 0) - BOX_LEFT + BOX_RIGHT)
+		---@type SkillUpRecipeRowItem[]
+		local visibleUnlearned = {}
+		local keepButtons = {}
 		for _, item in ipairs(addonItems or {}) do
 			local relTop = item.y - scrollOffset
 			local relBottom = relTop + item.height
@@ -480,30 +630,132 @@ function ns.AttachRecipeRows(page, recipeList)
 					divider:SetHeight(item.height)
 					divider:Show()
 				elseif item.kind == "unlearned" then
-					used = used + 1
-					local button = AcquireUnlearnedRow(used)
-					button.data = item.data
-					button:ClearAllPoints()
-					button:SetPoint("TOPLEFT", viewport, "TOPLEFT", 0, -relTop)
-					button:SetPoint("TOPRIGHT", viewport, "TOPRIGHT", 0, -relTop)
-					button:SetHitRectInsets(0, 0, math.max(0, -relTop), math.max(0, relBottom - vh))
-					FitUnlearnedRow(button, vpWidth)
-					UpdateUnlearnedSelection(button)
-					button:Show()
+					visibleUnlearned[#visibleUnlearned + 1] = item
+					local existing = unlearnedByItem[item]
+					if existing then
+						keepButtons[existing] = true
+					end
 				end
 			end
 		end
 		if not dividerShown then
 			divider:Hide()
 		end
-		for index = used + 1, #unlearnedPool do
-			unlearnedPool[index].data = nil
-			unlearnedPool[index]:Hide()
+
+		local freeButtons = {}
+		for _, button in ipairs(unlearnedPool) do
+			if not keepButtons[button] then
+				freeButtons[#freeButtons + 1] = button
+			end
 		end
+		local nextByItem = {}
+		local freeIndex = 0
+		for _, item in ipairs(visibleUnlearned) do
+			local button = unlearnedByItem[item]
+			if not button then
+				freeIndex = freeIndex + 1
+				button = freeButtons[freeIndex] or CreateUnlearnedButton()
+			end
+			nextByItem[item] = button
+			local relTop = item.y - scrollOffset
+			local relBottom = relTop + item.height
+			local topClip = math.max(0, -relTop)
+			local bottomClip = math.max(0, relBottom - vh)
+			button.data = item.data
+			if button.lastTop ~= relTop then
+				button.lastTop = relTop
+				button:ClearAllPoints()
+				button:SetPoint("TOPLEFT", viewport, "TOPLEFT", 0, -relTop)
+				button:SetPoint("TOPRIGHT", viewport, "TOPRIGHT", 0, -relTop)
+			end
+			if button.lastTopClip ~= topClip or button.lastBottomClip ~= bottomClip then
+				button.lastTopClip, button.lastBottomClip = topClip, bottomClip
+				button:SetHitRectInsets(0, 0, topClip, bottomClip)
+			end
+			FitUnlearnedRow(button, vpWidth)
+			UpdateUnlearnedSelection(button)
+			button:Show()
+		end
+		for index = freeIndex + 1, #freeButtons do
+			local button = freeButtons[index]
+			button.data = nil
+			button.lastTop = nil
+			button.lastTopClip = nil
+			button.lastBottomClip = nil
+			button:Hide()
+		end
+		unlearnedByItem = nextByItem
 
 		if recipeList.NoResultsText then
 			recipeList.NoResultsText:SetAlpha((items and #items > 0) and 0 or 1)
 		end
+	end
+
+	local function FlushRedecorate()
+		if not redecoratePending then
+			return
+		end
+		redecoratePending = false
+		for _, button in ipairs(unlearnedPool) do
+			button.fittedData = nil
+			if button:IsShown() then
+				FitUnlearnedRow(button, cachedVpWidth)
+			end
+		end
+		box:ForEachFrame(function(row, node)
+			if parkedRows[row] then
+				staleDecorateRows[row] = true
+			elseif node and node.GetData then
+				staleDecorateRows[row] = nil
+				ns.DecorateRecipeRow(row, node)
+			end
+		end)
+	end
+
+	---@param vh number
+	local function ApplyPendingReveal(vh)
+		if not (pendingRevealID and items) then
+			return false
+		end
+		local recipeID, isFav = pendingRevealID, pendingRevealFav
+		pendingRevealID = nil
+		local item = FindItemForRecipe(items, recipeID, isFav)
+		if not item then
+			return false
+		end
+		if item.y >= scrollOffset and (item.y + item.height) <= (scrollOffset + vh) then
+			return false
+		end
+		local maxS = math.max(0, totalHeight - vh)
+		local target = math.max(0, math.min(item.y - (vh - item.height) / 2, maxS))
+		if math.abs(target - scrollOffset) < 0.01 then
+			return false
+		end
+		scrollOffset = target
+		return true
+	end
+
+	---@param row SkillUpRecipeRow
+	---@param restoreAnchor boolean
+	local function ResetTouchedRow(row, restoreAnchor)
+		if touchedRows[row] then
+			row:SetAlpha(1)
+			SetRowHitInsets(row, 0, 0)
+			RestoreRowMouse(row)
+			ns.SetRecipeRowInView(row, true, 0, 0)
+			if restoreAnchor then
+				-- Restore saved anchors only while the row is still anchored to box by us; leave newer client layouts alone.
+				local _, rel = row:GetPoint(1)
+				local saved = nativePoints[row]
+				if saved and rel == box then
+					RestorePoints(row, saved)
+				end
+			end
+			touchedRows[row] = nil
+		end
+		nativePoints[row] = nil
+		parkedRows[row] = nil
+		staleDecorateRows[row] = nil
 	end
 
 	local function Deactivate()
@@ -512,10 +764,13 @@ function ns.AttachRecipeRows(page, recipeList)
 		end
 		active = false
 		stretchedExtent = nil
+		lastBoxOverflow = nil
 		items, itemByNode, addonItems = nil, nil, nil
 		totalHeight, maxScroll, scrollOffset = 0, 0, 0
+		blizzardLaidOut = true
+		redecoratePending = false
 		recipeList:SetClipsChildren(origClip)
-		RestorePoints(box, origBoxPoints)
+		viewport:Hide()
 		SetNativeScrollBarEnabled(nativeScrollBar, true)
 		if recipeList.NoResultsText then
 			recipeList.NoResultsText:SetAlpha(1)
@@ -523,15 +778,11 @@ function ns.AttachRecipeRows(page, recipeList)
 		scrollBar:Hide()
 		HideAddonRows()
 		for row in pairs(touchedRows) do
-			row:SetAlpha(1)
-			row:SetHitRectInsets(0, 0, 0, 0)
-			SetNativeRowMouse(row, true)
-			local saved = nativePoints[row]
-			if saved then
-				RestorePoints(row, saved)
-			end
-			touchedRows[row] = nil
+			ResetTouchedRow(row, true)
 		end
+		-- Re-anchor ScrollBox last with no geometry measurements after it in this frame.
+		RestorePoints(box, origBoxPoints)
+		box:SetHitRectInsets(unpack(origBoxInsets))
 	end
 
 	---@return string
@@ -541,6 +792,8 @@ function ns.AttachRecipeRows(page, recipeList)
 		local search = C_TradeSkillUI.GetRecipeItemNameFilter() or ""
 		return ("%s|%s|%s|%s"):format(tostring(line), search, tostring(ns.db.sortMode), tostring(ns.db.buffsOnly))
 	end
+
+	local ScheduleFlush
 
 	local function Refresh()
 		if not recipeList:IsVisible() then
@@ -552,6 +805,10 @@ function ns.AttachRecipeRows(page, recipeList)
 			return
 		end
 		if not ns.MayReorderRecipeList() then
+			Deactivate()
+			return
+		end
+		if box:GetDataProviderSize() > MAX_REALIZED_ELEMENTS then
 			Deactivate()
 			return
 		end
@@ -580,26 +837,47 @@ function ns.AttachRecipeRows(page, recipeList)
 			return
 		end
 
+		-- Read every layout metric before any re-anchor of ScrollBox: per Blizzard ScrollBox.lua:155-159,
+		-- calling measurement APIs while ScrollBox is dirty can synchronously dispatch ScrollBox:OnSizeChanged
+		-- under addon taint.
+		local vh, vpWidth = ReadViewportMetrics()
+		local neededExtent = math.max(vh, (box:GetDerivedExtent() or 0) + 2)
+		local overflow = math.max(0, neededExtent - vh)
+
 		if not active then
 			active = true
 			recipeList:SetClipsChildren(true)
+			viewport:Show()
 			SetNativeScrollBarEnabled(nativeScrollBar, false)
 		end
 
-		local vh = ViewportHeight()
-		local neededExtent = math.max(vh, (box:GetDerivedExtent() or 0) + 2)
 		if stretchedExtent ~= neededExtent then
 			stretchedExtent = neededExtent
+			lastBoxOverflow = overflow
 			box:ClearAllPoints()
 			box:SetPoint("TOPLEFT", recipeList, "TOPLEFT", BOX_LEFT, BOX_TOP)
 			box:SetPoint("BOTTOMRIGHT", recipeList, "TOPRIGHT", BOX_RIGHT, BOX_TOP - neededExtent)
+			box:SetHitRectInsets(0, 0, 0, overflow)
+			-- Defer layout, scrollbar sync and redecoration to the next frame after the client settles ScrollBox.
+			blizzardLaidOut = true
+			ScheduleFlush()
+			return
 		end
 
-		SyncScrollBar()
-		LayoutRows()
+		if lastBoxOverflow ~= overflow then
+			lastBoxOverflow = overflow
+			box:SetHitRectInsets(0, 0, 0, overflow)
+		end
+
+		ApplyPendingReveal(vh)
+		SyncScrollBar(vh)
+		local checkBlizzard = blizzardLaidOut
+		blizzardLaidOut = false
+		LayoutRows(vh, vpWidth, checkBlizzard)
+		FlushRedecorate()
 	end
 
-	local function ScheduleFlush()
+	ScheduleFlush = function()
 		if flushPending or not recipeList:IsVisible() then
 			return
 		end
@@ -620,9 +898,9 @@ function ns.AttachRecipeRows(page, recipeList)
 		end
 		scrollOffset = clamped
 		if not fromScrollBar then
-			SyncScrollBar()
+			SyncScrollBar(cachedVh)
 		end
-		LayoutRows()
+		LayoutRows(cachedVh, cachedVpWidth, false)
 	end
 
 	---@param _ Frame
@@ -643,21 +921,51 @@ function ns.AttachRecipeRows(page, recipeList)
 		SetScrollOffset(percentage * maxScroll, true)
 	end, callbackOwner)
 
+	-- Reveal a recipe the client selects when it sits outside the viewport (e.g. opened from a link or route),
+	-- without jumping on clicks to visible rows or during player scrolling. Read-only.
+	EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", function(_, recipeInfo, list)
+		if (list and list ~= recipeList) or not (recipeInfo and recipeInfo.recipeID) then
+			return
+		end
+		local base = C_TradeSkillUI.GetBaseProfessionInfo()
+		local professionID = base and base.professionID or 0
+		if professionID ~= lastSelectedProfession then
+			lastSelectedProfession = professionID
+			lastSelectedRecipeID = nil
+		end
+		local openRecipeID = ProfessionsFrame.professionInfo and ProfessionsFrame.professionInfo.openRecipeID
+		local shouldReveal = (openRecipeID == recipeInfo.recipeID)
+			or (lastSelectedRecipeID ~= nil and lastSelectedRecipeID ~= recipeInfo.recipeID)
+		lastSelectedRecipeID = recipeInfo.recipeID
+		if not shouldReveal then
+			return
+		end
+		pendingRevealID = recipeInfo.recipeID
+		pendingRevealFav = recipeInfo.favoritesInstance == true
+		if active and not planDirty and not flushPending and items then
+			if ApplyPendingReveal(cachedVh) then
+				SyncScrollBar(cachedVh)
+				LayoutRows(cachedVh, cachedVpWidth, false)
+			end
+		else
+			ScheduleFlush()
+		end
+	end, callbackOwner)
+
 	-- ScrollBox fires OnUpdate/OnLayout whenever Blizzard runs Update/FullUpdate (new rows, collapse toggle, resize).
-	box:RegisterCallback("OnUpdate", ScheduleFlush, callbackOwner)
+	box:RegisterCallback("OnUpdate", function()
+		blizzardLaidOut = true
+		ScheduleFlush()
+	end, callbackOwner)
 	box:RegisterCallback("OnLayout", function()
 		planDirty = true
+		blizzardLaidOut = true
 		ScheduleFlush()
 	end, callbackOwner)
 	ScrollUtil.AddReleasedFrameCallback(box, function(_, row)
-		if touchedRows[row] then
-			row:SetAlpha(1)
-			row:SetHitRectInsets(0, 0, 0, 0)
-			SetNativeRowMouse(row, true)
-			touchedRows[row] = nil
-		end
-		nativePoints[row] = nil
+		ResetTouchedRow(row, false)
 		if active then
+			blizzardLaidOut = true
 			ScheduleFlush()
 		end
 	end, callbackOwner)
@@ -668,13 +976,14 @@ function ns.AttachRecipeRows(page, recipeList)
 		end
 		local widthChanged = width ~= lastWidth
 		lastWidth, lastHeight = width, height
-		if active and widthChanged then
-			ns.RedecorateRecipeList()
+		if widthChanged then
+			redecoratePending = true
 		end
 		ScheduleFlush()
 	end)
 	recipeList:HookScript("OnShow", function()
 		planDirty = true
+		blizzardLaidOut = true
 		ScheduleFlush()
 	end)
 	recipeList:HookScript("OnHide", function()
@@ -698,13 +1007,18 @@ function ns.AttachRecipeRows(page, recipeList)
 	return {
 		OnProviderChanged = function()
 			planDirty = true
+			blizzardLaidOut = true
 			ScheduleFlush()
 		end,
 		OnFrameChanged = function()
+			blizzardLaidOut = true
 			ScheduleFlush()
 		end,
-		Invalidate = function()
+		Invalidate = function(redecorate)
 			planDirty = true
+			if redecorate then
+				redecoratePending = true
+			end
 			ScheduleFlush()
 		end,
 	}

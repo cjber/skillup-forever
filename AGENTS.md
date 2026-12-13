@@ -90,18 +90,19 @@ how one behaves ships as a CurseForge beta first.
 
 ## Waivers
 
-WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list to sort and filter it by
-default, because only a click on the client's own row selects a recipe in one click without tainting the craft path
-(#350, #1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a
-linked or guild window and with the gamepad interface on (Create was refused as tainted there, #313). Known limitation
-of the default provider replacement: any recipe the client selects after the swap writes
-`SchematicForm.currentRecipeInfo` under SkillUp's taint; opening the bank while Professions is visible reads that field
-via `OpenAllBags` -> `ItemButtonUtil.GetItemContext`, taints `BankPanel.bankType`, and blocks bag right-clicks and the
-free first bank tab purchase (#1083, #1201, `tests/sim/sorted_bank_bag_scenario.lua`,
-`tests/sim/recipe_preview_input_scenario.lua`). Workaround for the default: close Professions before opening the bank
-(or `/reload`). The opt-in beta setting `sortGameRows` (`UI/RecipeRows.lua`) avoids replacing the provider by moving the
-client's own row frames via anchors (`tests/sim/sort_game_rows_scenario.lua`); verified in the simulator only, not yet
-checked in game.
+WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list when sorting, filtering
+or showing unlearned recipes (category order alone leaves the native provider untouched), because only a click on the
+client's own row selects a recipe in one click without tainting the craft path (#350, #1129); every other selection
+route closes the window or taints Create. It leaves the client's list alone in a linked or guild window and with the
+gamepad interface on (Create was refused as tainted there, #313). Known limitation of provider replacement: any recipe
+the client selects after the swap writes `SchematicForm.currentRecipeInfo` under SkillUp's taint; in game, opening the
+bank while Professions is open reads that field via `OpenAllBags` -> `ItemButtonUtil.GetItemContext`, taints
+`BankPanel.bankType`, and blocks bag right-clicks, whereas closing Professions first keeps `bankType` clean (#1201,
+`tests/sim/sorted_bank_bag_scenario.lua`). In the simulator it also blocks the free first bank tab purchase (#1083, not
+checked in game; `tests/sim/recipe_preview_input_scenario.lua`), for which `/reload` clears it. The opt-in beta setting
+`sortGameRows` (`UI/RecipeRows.lua`) avoids replacing the provider by moving the client's own row frames via anchors
+(`tests/sim/sort_game_rows_scenario.lua`); it pauses sorting while a category with needed recipes is collapsed or when
+the provider holds 1000 or more realized elements. Verified in the simulator only, not yet checked in game.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

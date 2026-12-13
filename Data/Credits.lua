@@ -7,7 +7,7 @@ ns.Credits = {
 		{ name = "adamhl8", what = "Replanning keeps the route target and raw materials already bought" },
 		{
 			name = "viceaperez",
-			what = "Bag right-clicks and the free bank tab stay usable after sorting or filtering recipes",
+			what = "Optional beta setting to sort the game's own recipe rows so bag right-clicks keep working",
 		},
 		{ name = "zazomazzo", what = "Herb tooltips use Forever's later yellow-to-green point" },
 		{

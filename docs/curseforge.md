@@ -12,7 +12,7 @@ Free, with nothing locked behind it. If it saves you time, you can [sponsor me o
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - Some Demonsage may show no required skill, as one of its two objects lists none.
 - With the gamepad interface on, the recipe list keeps the game's own order.
-- Sorting, filtering or showing unlearned recipes can block bag right-clicks if the bank opens while Professions is open; close Professions first. It can also block your free first bank tab, for which run /reload. The category order alone does not trigger this. An optional beta setting, **Sort the game's own rows (beta)** under **Tooltips and sorting** (takes effect after /reload), moves the game's own rows instead and pauses sorting while any category with recipes is collapsed.
+- Sorting, filtering or showing unlearned recipes can block bag right-clicks when the bank opens beside Professions (close Professions first) and your free first bank tab (/reload clears it). The beta setting **Sort the game's own rows** aims to avoid this.
 - On non-English clients, herb and ore node tooltips may show no required skill, as the bundled node names are English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - Optional Working Overtime estimate adds 4% of the base chance per rank. Rank five fits 408 logged crafts; lower ranks are extrapolated.
@@ -40,13 +40,13 @@ The gear tab, turned on in settings: the newest craftable item for each slot.
 
 ![The Buffs tab: the Cooking buff timeline by skill, its rank divider and legend, and the selected buff's words and reagents](https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/buffs.png)
 
-The buffs tab: what each profession can make for your level, in columns on a skill timeline.
+The buffs tab: what each profession can make for your level, on a skill timeline.
 
 These images are generated previews of the SkillUp UI.
 
 ## Features
 
-- **Recipe rows and tooltips.** Each recipe shows its skill-up chance, cost and colour thresholds, in the row and in its tooltip.
+- **Recipe rows and tooltips.** Each recipe shows its skill-up chance, cost and colour thresholds in its row and tooltip.
 - **A sortable recipe list.** See how many your bags can make after each name. Sort by difficulty range start, chance, cheapest skill-ups, highest craft profit or newest learned first.
 - **Unlearned recipes.** An optional setting lists them greyed under the learned ones, with their trainer or recipe item and required skill, by skill or newest first. Click one to preview its reagents and cost. Your route shows where to learn them.
 - **Levelling routes.** Crafts, trainer visits, skill books and rank quests to your target skill, in the order you craft them, with fees, tools and stations. Cheaper crafted reagents become their own steps, Craft next makes missing intermediates first, and right-clicking a recipe and choosing *Not this recipe* plans without it.
@@ -69,7 +69,7 @@ A craft's vendor sell value comes off its cost, or its auction value after the 5
 - `/skillup audit`, with a profession open, prints where the bundled thresholds differ from the colours the game shows.
 - `/skillup trainers` lists the trainer skill requirements SkillUp guessed and which ones a trainer has confirmed.
 
-Settings cover tooltips, recipe rows, prices, tabs, trainers and sorting. Crafted gear and reagent tooltips start off, each one setting away.
+Crafted gear and reagent tooltips start off.
 
 Enable **Show prices on crafted item tooltips** under **Tooltips and sorting** to compare the lowest known crafting cost per item with its Auctionator sale estimate, including on item links in chat.
 

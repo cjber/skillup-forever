@@ -557,6 +557,10 @@ function Settings.SetValue(variable, value) end
 ---@return SkillUpSettingInitializer
 function CreateSettingsButtonInitializer(name, buttonText, onClick, tooltip, addSearchTags) end
 
+-- ProfessionsFrame records the recipe a link asked to open on its profession record.
+---@class ProfessionInfo
+---@field openRecipeID? integer
+
 -- Professions decorates native recipe/profession records before dispatching callbacks.
 ---@class SkillUpProfessionInfo : ProfessionInfo
 ---@field displayName string

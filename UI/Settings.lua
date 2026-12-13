@@ -426,6 +426,13 @@ function ns.RegisterSettings()
 				.. " "
 				.. L["The list keeps the game's own order while the gamepad interface is on."]
 		)
+
+		Checkbox(
+			rows,
+			"sortGameRows",
+			L["Sort the game's own rows (beta)"],
+			L["Moves the game's own recipe rows instead of replacing the list, keeping bag items usable after the bank opens beside Professions. Takes effect after /reload."]
+		)
 	end)
 
 	Section(L["Addon"], function(rows)

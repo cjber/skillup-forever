@@ -61,6 +61,22 @@ function ns.IsRecipePreviewShown()
 	return selected ~= nil
 end
 
+---@return integer?
+function ns.PreviewRecipeID()
+	return selected and selected.recipeID or nil
+end
+
+-- Hides or restores our preview click overlay on a native unlearned row when UI/RecipeRows.lua scrolls it out of
+-- view, so an offscreen row cannot receive clicks or raise tooltips.
+---@param row SkillUpRecipeRow
+---@param inView boolean
+function ns.SetRecipeRowInView(row, inView)
+	local button = clicks[row]
+	if button then
+		button:SetShown(inView and button.data ~= nil and not ns.GamepadUI())
+	end
+end
+
 ---@param widget Region?
 ---@param masked boolean
 local function SetMasked(widget, masked)
@@ -559,7 +575,7 @@ local function OpenPreview(page, recipe)
 	if not preview then
 		preview = CreatePreview(page)
 	end
-	local wasOpen = selected ~= nil
+	local prevID = selected and selected.recipeID
 	selected = recipe
 	local function UpdateSelection(visibleRow, visibleNode)
 		local visibleData = visibleNode and visibleNode:GetData()
@@ -569,7 +585,7 @@ local function OpenPreview(page, recipe)
 	preview:Show()
 	Refresh()
 	preview.Scroll:SetVerticalScroll(0)
-	if not wasOpen then
+	if prevID ~= recipe.recipeID then
 		ns.Changed("preview")
 	end
 end

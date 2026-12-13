@@ -14,35 +14,11 @@ function M.itemContextRegistry(sim)
 	end
 end
 
--- The simulator keeps a nil field's taint until that key is written again (cjber/forever-core#1224). In Lua 5.1 the
--- taint goes with the hash node, and a table that only ever holds one key at a time has one node, so writing another
--- key takes it. LuaJIT's smallest hash has two nodes, so its own table cannot answer this. Model the single node for
--- the item-context registry, which declares one event, and fail if two keys are ever held together.
-function M.itemContextSlots(sim)
-	local registry = M.itemContextRegistry(sim)
-	local watched = {
-		[registry.executingEvents] = true,
-		[registry.deferredCallbacks] = true,
-	}
-	local taint = sim.taint
-	local writeSlot = taint.writeSlot
-	taint.writeSlot = function(t, key, info)
-		if watched[t] then
-			for other in next, t do
-				assert(other == key, "the item-context registry holds one key at a time")
-			end
-			taint.slots[t] = nil
-		end
-		writeSlot(t, key, info)
-	end
-end
-
 function M.prepare(sim)
 	sim:loadBlizzard("Blizzard_TokenUI:Camelot/Blizzard_TokenUI")
 	sim:loadBlizzard("Blizzard_UIPanels_Game:BankFrame|TradeFrame")
 	sim:loadBlizzard("Blizzard_MailFrame")
 	sim.G.SetCVar("combinedBags", "1")
-	M.itemContextSlots(sim)
 end
 
 function M.bag(sim, probe)

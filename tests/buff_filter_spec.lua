@@ -244,7 +244,6 @@ local env = setmetatable({
 	end,
 	ScrollUtil = { AddInitializedFrameCallback = noop, AddReleasedFrameCallback = noop },
 	EventRegistry = { RegisterCallback = noop },
-	ItemButtonUtil = { Event = { ItemContextChanged = "ItemContextChanged" }, RegisterCallback = noop },
 	Menu = {
 		ModifyMenu = function(_, generator)
 			menuGenerator = generator

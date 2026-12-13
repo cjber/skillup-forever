@@ -2,8 +2,6 @@
 local function noop() end
 local provider, callback, owner, replacements = nil, nil, nil, 0
 local searchText
-local itemButtonEvents = { ItemContextChanged = "ItemContextChanged" }
-local itemButtonRegistrations = 0
 local box = {}
 function box.RegisterCallback(_, event, fn, target)
 	assert(event == "OnDataProviderReassigned")
@@ -140,14 +138,6 @@ local env = setmetatable({
 	end,
 	ScrollUtil = { AddInitializedFrameCallback = noop, AddReleasedFrameCallback = noop },
 	EventRegistry = { RegisterCallback = noop },
-	ItemButtonUtil = {
-		Event = itemButtonEvents,
-		RegisterCallback = function(event, _fn, target)
-			itemButtonRegistrations = itemButtonRegistrations + 1
-			assert(event == "ItemContextChanged")
-			assert(target == ns)
-		end,
-	},
 	Menu = { ModifyMenu = noop },
 	ScrollBoxConstants = { RetainScrollPosition = true },
 	CreateTreeDataProvider = tree,
@@ -168,26 +158,12 @@ ns.AttachRecipeList()
 local input = tree()
 input:Insert({ recipeInfo = { recipeID = 30, learned = true } })
 input:Insert({ recipeInfo = { recipeID = 10, learned = true } })
-ns.db.sortMode = "blizzard"
-box:SetDataProvider(input)
-assert(provider == input, "the default order leaves the native provider alone")
-assert(itemButtonRegistrations == 0, "a never-sorted list registers no release callback")
-assert(itemButtonEvents.SkillUpForeverReleaseContext == nil, "a never-sorted list adds no event name")
-ns.db.sortMode = "skill"
 box:SetDataProvider(input)
 -- The sorted list goes into the client's own view, so the client's own row click selects (#840).
-assert(replacements == 3, "a native update, the default list and one sorted replacement")
+assert(replacements == 2, "one native update and one sorted replacement")
 assert(provider ~= input, "the client's list holds the sorted provider")
 assert(box:GetDataProvider():GetRootNode():GetNodes()[1]:GetData().recipeInfo.recipeID == 10)
 assert(box.SetDataProvider == original, "native method remains untouched")
-assert(itemButtonRegistrations == 1, "the first replacement registers one release callback")
-assert(
-	itemButtonEvents.SkillUpForeverReleaseContext == "SkillUpForeverReleaseContext",
-	"the first replacement adds the release event name"
-)
-box:SetDataProvider(input)
-assert(replacements == 5, "a second sorted replacement")
-assert(itemButtonRegistrations == 1, "replacing the list twice registers one release callback")
 ns.db.sortMode = "blizzard"
 box:SetDataProvider(input)
 assert(provider == input, "default sort leaves the native provider alone")
@@ -213,7 +189,6 @@ newest:Insert({ recipeInfo = { recipeID = 20, name = "Twenty", learned = true } 
 newest:Insert({ recipeInfo = { recipeID = 30, name = "Thirty", learned = true } })
 newest:Insert({ recipeInfo = { recipeID = 40, name = "Forty", learned = false } })
 ns.db.sortMode = "newest"
-replacements = 0
 box:SetDataProvider(newest)
 local nodes = box:GetDataProvider():GetRootNode():GetNodes()
 assert(nodes[1]:GetData().recipeInfo.recipeID == 20, "the highest skill range start comes first")

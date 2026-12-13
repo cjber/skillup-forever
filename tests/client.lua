@@ -1862,10 +1862,6 @@ function Client.load(options)
 		end,
 		UnregisterCallback = noop,
 	}
-	G.ItemButtonUtil = {
-		Event = { ItemContextChanged = "ItemContextChanged" },
-		RegisterCallback = noop,
-	}
 	-- A scroll box's callbacks for recycled row frames.
 	G.ScrollUtil = {
 		AddInitializedFrameCallback = noop,

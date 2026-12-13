@@ -586,3 +586,6 @@ L["Auctionator could not start the route search."] = "Auctionator 無法開始�
 L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中採集材料" -- mt
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"啟用手把介面時，清單會保持遊戲本身的順序。" -- mt
+L["Sort the game's own rows (beta)"] = "排序遊戲內建列（測試版）" -- mt
+L["Moves the game's own recipe rows instead of replacing the list, keeping bag items usable after the bank opens beside Professions. Takes effect after /reload."] =
+	"透過移動遊戲內建的配方列來排序與篩選，而不是替換清單，讓銀行在專業視窗旁開啟後背包物品仍可正常使用。輸入 /reload 後生效。" -- mt

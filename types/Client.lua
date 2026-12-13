@@ -69,12 +69,6 @@ RESISTANCE_LABEL = ""
 ---@param button Frame
 ---@return Texture?
 function GetItemButtonIconTexture(button) end
--- Blizzard_FrameXMLUtil/ItemUtil.lua: the item-context registry's event names and its public registration and trigger.
----@class ItemButtonUtil
----@field Event table<string, string>
----@field RegisterCallback fun(event: string, func: function, owner: any)
----@field TriggerEvent fun(event: string, ...: any)
-ItemButtonUtil = {}
 ---@type table<string, number>
 SOUNDKIT = {}
 ---@type {Refresh: number}
@@ -143,10 +137,11 @@ ProfessionsFrame = nil
 AuctionHouseFrame = nil
 
 ---@class SkillUpRecipeList : Frame
----@field ScrollBar Frame
+---@field ScrollBar SkillUpScrollBar
 ---@field SearchBox EditBox
 ---@field Background Texture
 ---@field BackgroundNineSlice Frame
+---@field NoResultsText? FontString
 ---@field ScrollBox SkillUpRecipeScrollBox
 ---@field FilterDropdown DropdownButton
 ---@field SelectRecipe fun(self: SkillUpRecipeList, info: TradeSkillRecipeInfo, scroll: boolean)
@@ -155,8 +150,8 @@ AuctionHouseFrame = nil
 ---@field SetSelected fun(self: SkillUpRecipeRow, selected: boolean)
 ---@field SelectedOverlay? Texture
 ---@field Count FontString
----@field LockedIcon Texture
----@field SkillUps FontString
+---@field LockedIcon Frame
+---@field SkillUps Frame
 ---@field Label FontString
 ---@field subText FontString
 
@@ -194,6 +189,8 @@ function CreateTreeDataProvider() end
 
 ---@class SkillUpRecipeScrollBox : SkillUpScrollBox, CallbackRegistryMixin
 ---@field ScrollTarget Frame
+---@field GetScrollTarget fun(self: SkillUpRecipeScrollBox): Frame
+---@field GetDerivedExtent fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDerivedScrollRange fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDerivedScrollOffset fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDataProvider fun(self: SkillUpRecipeScrollBox): SkillUpTreeProvider?
@@ -221,6 +218,8 @@ function CreateTreeDataProvider() end
 ---@field SetHideIfUnscrollable fun(self: SkillUpScrollBar, hide: boolean)
 ---@field SetVisibleExtentPercentage fun(self: SkillUpScrollBar, percentage: number)
 ---@field GetVisibleExtentPercentage fun(self: SkillUpScrollBar): number
+---@field SetPanExtentPercentage fun(self: SkillUpScrollBar, percentage: number)
+---@field SetScrollAllowed fun(self: SkillUpScrollBar, allowScroll: boolean)
 ---@field SetScrollPercentage fun(self: SkillUpScrollBar, percentage: number, forceImmediate?: boolean)
 ---@field GetScrollPercentage fun(self: SkillUpScrollBar): number
 
@@ -262,8 +261,8 @@ RAID_CLASS_COLORS = nil
 ---@type {UpdateImmediately: boolean, RetainScrollPosition: boolean, NoScrollInterpolation: boolean}
 ScrollBoxConstants = {}
 ---@class ForeverScrollUtil
----@field AddReleasedFrameCallback fun(box: SkillUpRecipeScrollBox, callback: fun(owner: SkillUpNamespace, row: SkillUpRecipeRow), owner: SkillUpNamespace)
----@field AddInitializedFrameCallback fun(box: SkillUpRecipeScrollBox, callback: fun(owner: SkillUpNamespace, row: SkillUpRecipeRow, node: SkillUpTreeNode), owner: SkillUpNamespace)
+---@field AddReleasedFrameCallback fun(box: SkillUpRecipeScrollBox, callback: fun(owner: any, row: SkillUpRecipeRow), owner: any)
+---@field AddInitializedFrameCallback fun(box: SkillUpRecipeScrollBox, callback: fun(owner: any, row: SkillUpRecipeRow, node: SkillUpTreeNode), owner: any)
 
 Professions = {}
 ---@return SkillUpProfessionInfo?

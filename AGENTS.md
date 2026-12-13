@@ -44,6 +44,10 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
   public API and trainer window draw what it returns and never read the modifier or trainer tables.
 - `Core/Changes.lua` decides what goes stale: a writer calls `ns.Changed(kind)`, game events arrive on its one frame.
   No file clears or redraws another's cache or view: own one with `ns.WhenStale`, per-event work with `ns.WhenEvent`.
+- `UI/RecipeList.lua` plans the sorted/filtered order (`ns.PlanRecipeList`) and, by default, replaces the crafting
+  list's data provider. With `sortGameRows` on (read once on attach), `UI/RecipeRows.lua` leaves the client's provider
+  and nodes alone and lays out the client's own row frames with `ClearAllPoints`/`SetPoint`, its own scrollbar and
+  SkillUp-owned unlearned rows.
 - `Locales/enUS.lua` makes `ns.L` keyed by the English phrase, text is a whole `L["..."]` phrase;
   `python3 tools/phrases.py > Locales/phrases.txt` after a change (`tests/locale_spec.lua` checks both).
 - `tools/forever_tools/` and `tools/forever_sim/` are vendored from forever-core: never edit them here.
@@ -86,18 +90,18 @@ how one behaves ships as a CurseForge beta first.
 
 ## Waivers
 
-WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list to sort and filter it,
-because only a click on the client's own row selects a recipe in one click without tainting the craft path (#350,
-#1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a linked
-or guild window and with the gamepad interface on (Create was refused as tainted there, #313). The client's selection
-then leaves its ItemContextChanged registry slots written as SkillUp's, so the first replacement registers one
-callback that triggers its own event one frame later; that event reuses those two hash nodes and clears the taint, so
-the free first bank tab purchase (#1083) and bag right-clicks (#1201) stay clean. This writes one field on a Blizzard
-table, the name `SkillUpForeverReleaseContext` in `ItemButtonUtil.Event`. Known limitation: a bank that opens in the
-one frame between the selection and the release stays tainted until /reload, so the README keeps that advice; a post-hook
-on TriggerEvent would close the gap but is an object hook. `tests/sim/sorted_bank_bag_scenario.lua` and
-`tests/sim/recipe_preview_input_scenario.lua` cover the rest in the simulator, which models the node reuse
-(`tests/sim/secure_flows.lua`); the live client's is unconfirmed.
+WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list to sort and filter it by
+default, because only a click on the client's own row selects a recipe in one click without tainting the craft path
+(#350, #1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a
+linked or guild window and with the gamepad interface on (Create was refused as tainted there, #313). Known limitation
+of the default provider replacement: any recipe the client selects after the swap writes
+`SchematicForm.currentRecipeInfo` under SkillUp's taint; opening the bank while Professions is visible reads that field
+via `OpenAllBags` -> `ItemButtonUtil.GetItemContext`, taints `BankPanel.bankType`, and blocks bag right-clicks and the
+free first bank tab purchase (#1083, #1201, `tests/sim/sorted_bank_bag_scenario.lua`,
+`tests/sim/recipe_preview_input_scenario.lua`). Workaround for the default: close Professions before opening the bank
+(or `/reload`). The opt-in beta setting `sortGameRows` (`UI/RecipeRows.lua`) avoids replacing the provider by moving the
+client's own row frames via anchors (`tests/sim/sort_game_rows_scenario.lua`); verified in the simulator only, not yet
+checked in game.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

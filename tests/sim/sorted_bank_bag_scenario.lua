@@ -110,14 +110,10 @@ for _, case in ipairs({
 			return {}
 		end
 		sim.impl["C_Bank.FetchNextPurchasableBankTabData"] = function() end
-		-- The live client refuses a tainted use out of combat too (#1201); the shared sim lets it through.
-		local uses, refusedBy = 0, nil
+		-- The simulator refuses a tainted use before this runs, as the live client does (#1201).
+		local uses = 0
 		sim.impl["C_Container.UseContainerItem"] = function(bag, slot)
 			assert(bag == 0 and slot == 1, "the click uses the potion")
-			if sim.taint.current then
-				refusedBy = sim.taint.current
-				return
-			end
 			uses = uses + 1
 		end
 		sim:login({ savedVariables = { SkillUpForeverDB = case.db or {} } })
@@ -152,7 +148,7 @@ for _, case in ipairs({
 			VisitBank(sim)
 		end
 		UsePotion(sim)
-		assert(not refusedBy and uses == 1, "the potion is used")
 		sim:expectNoErrors(ADDON)
+		assert(uses == 1, "the potion is used")
 	end)
 end

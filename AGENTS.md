@@ -92,9 +92,12 @@ because only a click on the client's own row selects a recipe in one click witho
 or guild window and with the gamepad interface on (Create was refused as tainted there, #313). The client's selection
 then leaves its ItemContextChanged registry slots written as SkillUp's, so the first replacement registers one
 callback that triggers its own event one frame later; that event reuses those two hash nodes and clears the taint, so
-the free first bank tab purchase (#1083) and bag right-clicks (#1201) stay clean. It adds one name,
-`SkillUpForeverReleaseContext`, to `ItemButtonUtil.Event`; `tests/sim/sorted_bank_bag_scenario.lua` and
-`tests/sim/recipe_preview_input_scenario.lua` prove it.
+the free first bank tab purchase (#1083) and bag right-clicks (#1201) stay clean. This writes one field on a Blizzard
+table, the name `SkillUpForeverReleaseContext` in `ItemButtonUtil.Event`. Known limitation: a bank that opens in the
+one frame between the selection and the release stays tainted until /reload, so the README keeps that advice; a post-hook
+on TriggerEvent would close the gap but is an object hook. `tests/sim/sorted_bank_bag_scenario.lua` and
+`tests/sim/recipe_preview_input_scenario.lua` cover the rest in the simulator, which models the node reuse
+(`tests/sim/secure_flows.lua`); the live client's is unconfirmed.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

@@ -71,6 +71,19 @@ local function RestorePoints(frame, points)
 	end
 end
 
+---@param y number
+---@param height number
+---@param offset number
+---@param vh number
+---@return boolean
+local function IsNativeRowVisible(y, height, offset, vh)
+	local relTop = y - offset
+	local relBottom = relTop + height
+	-- Native rows are clipped at TOP by ScrollBox (BOX_TOP), but ScrollBox extends past BOX_BOTTOM.
+	-- Park rows whose bottom would cross BOX_BOTTOM so nothing draws over the 5px bottom border.
+	return not (relBottom <= 0 or relTop >= vh or (relBottom > vh and relTop > 0))
+end
+
 ---@param row SkillUpRecipeRow
 ---@param anchor Frame
 ---@param indent number
@@ -585,15 +598,13 @@ function ns.AttachRecipeRows(page, recipeList)
 				ParkNativeRow(row, movedByBlizzard)
 				return
 			end
-			local relTop = item.y - scrollOffset
-			local relBottom = relTop + item.height
-			-- Native rows are clipped at TOP by ScrollBox (BOX_TOP), but ScrollBox extends past BOX_BOTTOM.
-			-- Park rows whose bottom would cross BOX_BOTTOM so nothing draws over the 5px bottom border.
-			if relBottom <= 0 or relTop >= vh or (relBottom > vh and relTop > 0) then
+			if not IsNativeRowVisible(item.y, item.height, scrollOffset, vh) then
 				touchedRows[row] = true
 				ParkNativeRow(row, movedByBlizzard)
 				return
 			end
+			local relTop = item.y - scrollOffset
+			local relBottom = relTop + item.height
 			touchedRows[row] = true
 			local wasParked = parkedRows[row] == true
 			parkedRows[row] = nil
@@ -723,7 +734,7 @@ function ns.AttachRecipeRows(page, recipeList)
 		if not item then
 			return false
 		end
-		if item.y >= scrollOffset and (item.y + item.height) <= (scrollOffset + vh) then
+		if IsNativeRowVisible(item.y, item.height, scrollOffset, vh) then
 			return false
 		end
 		local maxS = math.max(0, totalHeight - vh)
@@ -758,9 +769,11 @@ function ns.AttachRecipeRows(page, recipeList)
 		staleDecorateRows[row] = nil
 	end
 
+	---@return boolean reanchored
 	local function Deactivate()
+		pendingRevealID = nil
 		if not active then
-			return
+			return false
 		end
 		active = false
 		stretchedExtent = nil
@@ -768,7 +781,9 @@ function ns.AttachRecipeRows(page, recipeList)
 		items, itemByNode, addonItems = nil, nil, nil
 		totalHeight, maxScroll, scrollOffset = 0, 0, 0
 		blizzardLaidOut = true
-		redecoratePending = false
+		if next(staleDecorateRows) ~= nil then
+			redecoratePending = true
+		end
 		recipeList:SetClipsChildren(origClip)
 		viewport:Hide()
 		SetNativeScrollBarEnabled(nativeScrollBar, true)
@@ -783,6 +798,7 @@ function ns.AttachRecipeRows(page, recipeList)
 		-- Re-anchor ScrollBox last with no geometry measurements after it in this frame.
 		RestorePoints(box, origBoxPoints)
 		box:SetHitRectInsets(unpack(origBoxInsets))
+		return true
 	end
 
 	---@return string
@@ -795,21 +811,32 @@ function ns.AttachRecipeRows(page, recipeList)
 
 	local ScheduleFlush
 
+	local function FinishInactive()
+		if Deactivate() then
+			if redecoratePending then
+				-- ScrollBox was just re-anchored; defer measurement-bearing redecoration to the next frame.
+				ScheduleFlush()
+			end
+			return
+		end
+		FlushRedecorate()
+	end
+
 	local function Refresh()
 		if not recipeList:IsVisible() then
 			return
 		end
 		local source = box:GetDataProvider()
 		if not (source and source.GetRootNode) then
-			Deactivate()
+			FinishInactive()
 			return
 		end
 		if not ns.MayReorderRecipeList() then
-			Deactivate()
+			FinishInactive()
 			return
 		end
 		if box:GetDataProviderSize() > MAX_REALIZED_ELEMENTS then
-			Deactivate()
+			FinishInactive()
 			return
 		end
 
@@ -825,7 +852,7 @@ function ns.AttachRecipeRows(page, recipeList)
 			local ok, plan = pcall(ns.PlanRecipeList, source, ns.SkillContext())
 			if not ok then
 				ns.ReportRecipeListFailure(plan)
-				Deactivate()
+				FinishInactive()
 				return
 			end
 			---@cast plan SkillUpRecipeListPlan
@@ -833,7 +860,7 @@ function ns.AttachRecipeRows(page, recipeList)
 		end
 
 		if not (items and itemByNode) then
-			Deactivate()
+			FinishInactive()
 			return
 		end
 
@@ -900,7 +927,7 @@ function ns.AttachRecipeRows(page, recipeList)
 		if not fromScrollBar then
 			SyncScrollBar(cachedVh)
 		end
-		LayoutRows(cachedVh, cachedVpWidth, false)
+		LayoutRows(cachedVh, cachedVpWidth, blizzardLaidOut)
 	end
 
 	---@param _ Frame
@@ -945,7 +972,7 @@ function ns.AttachRecipeRows(page, recipeList)
 		if active and not planDirty and not flushPending and items then
 			if ApplyPendingReveal(cachedVh) then
 				SyncScrollBar(cachedVh)
-				LayoutRows(cachedVh, cachedVpWidth, false)
+				LayoutRows(cachedVh, cachedVpWidth, blizzardLaidOut)
 			end
 		else
 			ScheduleFlush()

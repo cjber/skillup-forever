@@ -545,21 +545,37 @@ local function Harness(dbInit, opts)
 	end
 	ns.AttachRecipeList()
 
-	local function flushAll()
-		for _ = 1, 6 do
-			boxDirty = false
-			local ran = 0
-			for _, f in ipairs(createdFrames) do
-				local onUpdate = f:GetScript("OnUpdate")
-				if onUpdate then
-					ran = ran + 1
-					onUpdate(f, 0.016)
-				end
-			end
-			if ran == 0 then
-				break
+	local function hasPendingFlush()
+		for _, f in ipairs(createdFrames) do
+			if f:GetScript("OnUpdate") then
+				return true
 			end
 		end
+		return false
+	end
+
+	local function flushOnce()
+		boxDirty = false
+		local ran = 0
+		for _, f in ipairs(createdFrames) do
+			local onUpdate = f:GetScript("OnUpdate")
+			if onUpdate then
+				ran = ran + 1
+				onUpdate(f, 0.016)
+			end
+		end
+		return ran
+	end
+
+	local function flushAll()
+		local ticks = 0
+		for _ = 1, 6 do
+			if flushOnce() == 0 then
+				break
+			end
+			ticks = ticks + 1
+		end
+		return ticks
 	end
 
 	return {
@@ -570,7 +586,9 @@ local function Harness(dbInit, opts)
 		createdFrames = createdFrames,
 		viewport = createdFrames[2],
 		scrollBar = createdFrames[3],
+		flushOnce = flushOnce,
 		flushAll = flushAll,
+		hasPendingFlush = hasPendingFlush,
 		setProvider = function(p, rows, override)
 			currentProvider, realized, sizeOverride = p, rows, override
 			box:FireCallback("OnDataProviderReassigned")
@@ -787,6 +805,187 @@ do
 	local pct = h.scrollBar:GetScrollPercentage()
 	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 140 }, h.list)
 	assert(h.scrollBar:GetScrollPercentage() == pct, "item 12: visible selection does not jump")
+
+	-- Defect 2a: clicking a partly visible top-clipped row does not jump, while a bottom-parked row reveals.
+	h.scrollBar:FireCallback("OnScroll", 10 / (20 * 21 - 1 - 100))
+	assert(byID[10]:GetAlpha() == 1 and byID[10].hitInsets[3] > 0, "row 10 is partly clipped at top")
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 20 }, h.list)
+	local partialPct = h.scrollBar:GetScrollPercentage()
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 10 }, h.list)
+	assert(
+		math.abs(h.scrollBar:GetScrollPercentage() - partialPct) < 1e-6,
+		"partly visible top-clipped row must not re-centre on click"
+	)
+
+	h.scrollBar:FireCallback("OnScroll", 0)
+	assert(byID[50]:GetAlpha() == 0, "row 50 crossing bottom edge is parked")
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 50 }, h.list)
+	assert(
+		byID[50]:GetAlpha() == 1 and h.scrollBar:GetScrollPercentage() > 0,
+		"bottom-parked row is treated as outside and revealed"
+	)
+end
+
+-- Defect 2b: pendingRevealID is cleared on native fallback and Deactivate so old selections never reveal later.
+do
+	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill", sortGameRows = true })
+	local p = makeProvider()
+	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
+	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
+	for i = 1, 20 do
+		local n = cat:Insert({ recipeInfo = { recipeID = i * 10, name = ("Recipe %02d"):format(i), learned = true } })
+		local r = h.makeRow(n, -26 - (i - 1) * 21)
+		rows[#rows + 1] = { r, n }
+		byID[i * 10] = r
+	end
+	h.setProvider(p, rows)
+	h.flushAll()
+
+	-- Queue a reveal while inactive (native fallback), then activate sorting later.
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 10 }, h.list)
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 180 }, h.list)
+	h.flushAll()
+	h.ns.db.sortMode = "skill"
+	h.stale.recipeList()
+	h.flushAll()
+	assert(
+		h.scrollBar:GetScrollPercentage() == 0 and byID[10]:GetAlpha() == 1,
+		"native fallback clears pendingRevealID"
+	)
+
+	-- Queue a reveal while active with planDirty, then deactivate via linked window before reactivating.
+	h.box:FireCallback("OnLayout")
+	h.fireEvent("ProfessionsRecipeListMixin.Event.OnRecipeSelected", { recipeID = 190 }, h.list)
+	h.setLinked(true)
+	h.flushAll()
+	h.setLinked(false)
+	h.stale.recipeList()
+	h.flushAll()
+	assert(h.scrollBar:GetScrollPercentage() == 0 and byID[10]:GetAlpha() == 1, "Deactivate clears pendingRevealID")
+end
+
+-- Defect 1: WhenStale(recipeList) redecorates on every inactive exit without looping, and active -> inactive
+-- redecorates stale parked rows on the next flush without measuring in the same frame as ScrollBox re-anchor.
+do
+	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill", sortGameRows = true, showRowText = true })
+	local p = makeProvider()
+	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
+	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
+	for i = 1, 8 do
+		local id = i * 10
+		local n = cat:Insert({ recipeInfo = { recipeID = id, name = "Recipe " .. id, learned = true } })
+		local r = h.makeRow(n, -26 - (i - 1) * 21)
+		rows[#rows + 1] = { r, n }
+		byID[id] = r
+	end
+	h.setProvider(p, rows)
+	h.flushAll()
+
+	local function assertInactiveRedecorates(label)
+		h.resetDecorations()
+		h.stale.recipeList()
+		assert(h.decorations() == 0, label .. ": redecoration is deferred")
+		local ticks = h.flushAll()
+		local _, decMap = h.decorations()
+		assert(ticks == 1 and not h.hasPendingFlush(), label .. ": single flush with no reschedule")
+		assert(decMap[byID[10]] == 1 and decMap[byID[80]] == 1, label .. ": rows redecorated while inactive")
+	end
+
+	-- Inactive via native mode, linked window, collapsed category, 1000+ elements, and plan error.
+	assertInactiveRedecorates("native")
+	h.ns.db.sortMode = "skill"
+	h.setLinked(true)
+	assertInactiveRedecorates("linked")
+	h.setLinked(false)
+	cat.collapsed = true
+	assertInactiveRedecorates("collapsed")
+	cat.collapsed = false
+	h.setProvider(p, rows, 1000)
+	h.flushAll()
+	assertInactiveRedecorates("1000+")
+	h.setProvider(p, rows)
+	h.flushAll()
+
+	-- Active -> inactive with a stale parked row (80) and no new Invalidate(true): Deactivate re-anchors box
+	-- with zero dirty measures, defers redecoration one frame, decorates row 80 on the next flush, and stops.
+	assert(byID[80]:GetAlpha() == 0, "row 80 is parked while active")
+	h.resetDecorations()
+	h.stale.recipeList()
+	h.flushAll()
+	local _, activeDec = h.decorations()
+	assert(activeDec[byID[10]] == 1 and activeDec[byID[80]] == nil, "parked row 80 marked stale instead of decorated")
+
+	h.resetDecorations()
+	h.ns.db.sortMode = "blizzard"
+	h.box:FireCallback("OnLayout")
+	assert(h.flushOnce() == 1, "first flush deactivates")
+	assert(#h.dirtyMeasures == 0, "no dirty measures in same frame as Deactivate re-anchor")
+	assert(h.decorations() == 0 and h.hasPendingFlush(), "stale parked redecoration deferred past Deactivate")
+	local ticks = h.flushAll()
+	local _, afterDec = h.decorations()
+	assert(ticks == 1 and not h.hasPendingFlush(), "next flush redecorates once and stops")
+	assert(afterDec[byID[80]] == 1, "formerly parked stale row is redecorated after Deactivate")
+	assert(#h.dirtyMeasures == 0, "zero dirty measures across full transition")
+
+	-- PlanRecipeList error while active also deactivates and flushes pending redecoration cleanly.
+	h.ns.db.sortMode = "skill"
+	h.stale.recipeList()
+	h.flushAll()
+	assert(h.viewport:IsShown(), "reactivated before plan error check")
+	local realPlan = h.ns.PlanRecipeList
+	h.ns.PlanRecipeList = function()
+		error("boom")
+	end
+	h.resetDecorations()
+	h.stale.recipeList()
+	local errTicks = h.flushAll()
+	local _, errDec = h.decorations()
+	h.ns.PlanRecipeList = realPlan
+	assert(not h.viewport:IsShown() and not h.hasPendingFlush(), "plan error deactivates without looping")
+	assert(errTicks == 2 and errDec[byID[80]] == 1, "plan error flushes redecoration on next frame")
+	assert(#h.dirtyMeasures == 0, "zero dirty measures on plan error deactivation")
+end
+
+-- Defect 3: SetScrollOffset while blizzardLaidOut is pending snapshots native anchors without clearing
+-- blizzardLaidOut for the pending flush.
+do
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
+	local p = makeProvider()
+	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
+	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
+	for i = 1, 10 do
+		local id = i * 10
+		local n = cat:Insert({ recipeInfo = { recipeID = id, name = "Recipe " .. id, learned = true } })
+		local r = h.makeRow(n, -26 - (i - 1) * 21)
+		rows[#rows + 1] = { r, n }
+		byID[id] = r
+	end
+	h.setProvider(p, rows)
+	h.flushAll()
+
+	-- Release rows 20 and 30 so their old nativePoints are dropped; Blizzard re-lays out row 20 first.
+	h.box:FireCallback("OnReleasedFrame", byID[20])
+	h.box:FireCallback("OnReleasedFrame", byID[30])
+	byID[20]:ClearAllPoints()
+	byID[20]:SetPoint("TOPLEFT", h.scrollTarget, "TOPLEFT", 0, -333)
+	h.box:FireCallback("OnUpdate")
+
+	-- Player scrolls before the pending flush runs: row 20 must be snapshotted, and blizzardLaidOut must stay true.
+	h.box:FireHook("OnMouseWheel", -1)
+
+	-- Later in the same frame before the flush, Blizzard lays out row 30 (without another callback).
+	byID[30]:ClearAllPoints()
+	byID[30]:SetPoint("TOPLEFT", h.scrollTarget, "TOPLEFT", 0, -444)
+	h.flushAll()
+
+	h.setLinked(true)
+	h.stale.recipeList()
+	h.flushAll()
+
+	local _, rel20, _, _, y20 = byID[20]:GetPoint(1)
+	local _, rel30, _, _, y30 = byID[30]:GetPoint(1)
+	assert(rel20 == h.scrollTarget and y20 == -333, "SetScrollOffset snapshotted row 20 native anchor")
+	assert(rel30 == h.scrollTarget and y30 == -444, "SetScrollOffset kept blizzardLaidOut for pending flush")
 end
 
 -- Items 8 & 11: real UI/RecipePreview.lua keeps parked overlays hidden and clipped across Bind, and fires

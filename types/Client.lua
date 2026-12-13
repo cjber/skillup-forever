@@ -74,7 +74,6 @@ function GetItemButtonIconTexture(button) end
 ---@field Event table<string, string>
 ---@field RegisterCallback fun(event: string, func: function, owner: any)
 ---@field TriggerEvent fun(event: string, ...: any)
----@type ItemButtonUtil
 ItemButtonUtil = {}
 ---@type table<string, number>
 SOUNDKIT = {}

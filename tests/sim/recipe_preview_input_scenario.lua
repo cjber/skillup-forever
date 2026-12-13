@@ -56,11 +56,11 @@ local function DisplaysText(frame, text)
 	return false
 end
 
--- The client lists an unlearned recipe, so SkillUp reorders the list (unlearned after learned, as 1.15.8 did). Known
--- limitation (#1083, #1107): the client then selects a recipe while walking SkillUp's rows, ItemButtonUtil's
--- ItemContextChanged registry slot stays written as SkillUp's, and the bank's free first tab purchase is refused; the
--- README tells the player to /reload and open the bank again. The scenario checks the previews, then that refusal.
-scenario("known limitation: a sorted recipe list blocks the free bank tab; previews keep selection and clicks", {
+-- The client lists an unlearned recipe, so SkillUp reorders the list (unlearned after learned, as 1.15.8 did). The
+-- client then selects a recipe while walking SkillUp's rows, which taints ItemButtonUtil's ItemContextChanged registry
+-- slots; SkillUp's release one frame later reuses those nodes so the bank's free first tab purchase stays clean
+-- (#1083, #1201). The scenario checks the previews, then that purchase.
+scenario("a sorted recipe list keeps the free bank tab; previews keep selection and clicks", {
 	addons = ForeverCore.addons(),
 }, function(sim)
 	Secure.prepare(sim)
@@ -169,8 +169,6 @@ scenario("known limitation: a sorted recipe list blocks the free bank tab; previ
 	sim:closeProfessions()
 	sim:expectNoErrors(ADDON)
 
-	assert(not pcall(Secure.bank, sim), "known limitation: the free bank tab purchase is refused after a sort")
-	local refused = table.remove(sim.errors).message
-	assert(refused:find("C_Bank.PurchaseBankTab", 1, true), "the refusal is the bank tab purchase: " .. refused)
+	Secure.bank(sim)
 	sim:expectNoErrors(ADDON)
 end)

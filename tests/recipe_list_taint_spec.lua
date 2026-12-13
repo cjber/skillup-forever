@@ -217,6 +217,7 @@ local env = setmetatable({
 		AddReleasedFrameCallback = noop,
 	},
 	EventRegistry = { RegisterCallback = noop },
+	ItemButtonUtil = { Event = { ItemContextChanged = "ItemContextChanged" }, RegisterCallback = noop },
 	Menu = { ModifyMenu = noop },
 	ScrollBoxConstants = { RetainScrollPosition = true },
 	CreateTreeDataProvider = Provider,

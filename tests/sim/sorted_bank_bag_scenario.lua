@@ -1,9 +1,8 @@
 -- luacheck: read globals scenario ADDON
--- #1201: known limitation. When SkillUp replaces the recipe list (a sort, the buff filter, or an unlearned recipe), the
--- client selects a recipe while walking SkillUp's rows, which leaves ItemButtonUtil's ItemContextChanged registry slot
--- written as SkillUp's. The first bank visit reads it and leaves the bank frame's callback slots written the same way;
--- the second reads those before it writes BankPanel.bankType. Using a bag item by right-click passes that value to
--- UseContainerItem wherever the player is, so the client refuses it until a /reload.
+-- #1201, #1083: when SkillUp replaces the recipe list (a sort, the buff filter, or an unlearned recipe), the client
+-- selects a recipe while walking SkillUp's rows, leaving ItemButtonUtil's ItemContextChanged registry slots written as
+-- SkillUp's. SkillUp releases them one frame later by triggering another registry event, whose key reuses the two hash
+-- nodes and clears that taint. The bank's secure reads, the free tab purchase and using a bag item then stay clean.
 local Secure = dofile("tests/sim/secure_flows.lua")
 local ForeverCore = dofile("tests/forever_core.lua")
 
@@ -38,18 +37,32 @@ local function UsePotion(sim)
 	sim:advance(0.1)
 end
 
--- Each case is a fresh login with one bag click, so only the settings and the number of bank visits differ.
+-- Each case is a fresh login with one bag click, so only the settings and the route through the windows differ.
 for _, case in ipairs({
-	{ visits = 2, label = "bag items stay usable after two bank visits with the client's own list" },
-	{ db = { sortMode = "cost" }, visits = 1, label = "bag items stay usable after one bank visit with a sorted list" },
-	{ db = { sortMode = "cost" }, visits = 2, refused = true, label = "a sorted list" },
-	{ db = { buffsOnly = true }, visits = 2, refused = true, label = "the buff filter" },
-	{ db = { showUnlearned = true }, visits = 2, refused = true, label = "SkillUp's unlearned recipes" },
-	{ unlearned = true, visits = 2, refused = true, label = "an unlearned recipe the client lists" },
+	{ label = "bag items stay usable after two bank visits with the client's own list" },
+	{ db = { sortMode = "cost" }, label = "bag items stay usable after two bank visits with a sorted list" },
+	{ db = { buffsOnly = true }, label = "bag items stay usable after two bank visits with the buff filter" },
+	{
+		db = { showUnlearned = true },
+		label = "bag items stay usable after two bank visits with SkillUp's unlearned recipes",
+	},
+	{
+		unlearned = true,
+		label = "bag items stay usable after two bank visits with an unlearned recipe the client lists",
+	},
+	{
+		db = { sortMode = "cost" },
+		clickRow = true,
+		label = "bag items stay usable after another sorted row is clicked, then two bank visits",
+	},
+	{
+		db = { sortMode = "cost" },
+		clickRow = true,
+		bankWhileOpen = true,
+		label = "bag items stay usable after the bank opens over Professions, then another visit",
+	},
 }) do
-	local label = case.refused and "known limitation: after two bank visits, bag items are blocked by " .. case.label
-		or case.label
-	scenario(label, { addons = ForeverCore.addons() }, function(sim)
+	scenario(case.label, { addons = ForeverCore.addons() }, function(sim)
 		local G = sim.G
 		Secure.prepare(sim)
 		local recipes = {}
@@ -110,18 +123,36 @@ for _, case in ipairs({
 		sim:login({ savedVariables = { SkillUpForeverDB = case.db or {} } })
 		sim:putInBag(0, 1, POTION)
 
-		sim:openProfessions(185)
+		local page = sim:openProfessions(185).CraftingPage
 		sim:advance(0.3)
+		if case.clickRow then
+			local selected = page.SchematicForm:GetRecipeInfo()
+			local target
+			for _, row in ipairs(sim:recipeRows()) do
+				if row.recipeInfo.recipeID ~= selected.recipeID then
+					target = row
+				end
+			end
+			assert(target, "the sorted list shows a recipe other than the selected one")
+			sim:click(target.frame, "LeftButton")
+			sim:advance(0.3)
+			assert(
+				page.SchematicForm:GetRecipeInfo().recipeID == target.recipeInfo.recipeID,
+				"the clicked sorted row selects its recipe"
+			)
+		end
+		local visits = 2
+		if case.bankWhileOpen then
+			assert(G.ProfessionsFrame:IsShown(), "Professions is open when the bank opens")
+			VisitBank(sim)
+			visits = 1
+		end
 		sim:closeProfessions()
-		for _ = 1, case.visits do
+		for _ = 1, visits do
 			VisitBank(sim)
 		end
 		UsePotion(sim)
-		if case.refused then
-			assert(refusedBy == ADDON and uses == 0, "known limitation: the bag click is refused as SkillUp's")
-		else
-			assert(not refusedBy and uses == 1, "the potion is used")
-		end
+		assert(not refusedBy and uses == 1, "the potion is used")
 		sim:expectNoErrors(ADDON)
 	end)
 end

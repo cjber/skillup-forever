@@ -69,6 +69,13 @@ RESISTANCE_LABEL = ""
 ---@param button Frame
 ---@return Texture?
 function GetItemButtonIconTexture(button) end
+-- Blizzard_FrameXMLUtil/ItemUtil.lua: the item-context registry's event names and its public registration and trigger.
+---@class ItemButtonUtil
+---@field Event table<string, string>
+---@field RegisterCallback fun(event: string, func: function, owner: any)
+---@field TriggerEvent fun(event: string, ...: any)
+---@type ItemButtonUtil
+ItemButtonUtil = {}
 ---@type table<string, number>
 SOUNDKIT = {}
 ---@type {Refresh: number}

@@ -5,6 +5,10 @@ local _, ns = ...
 ns.Credits = {
 	players = {
 		{ name = "adamhl8", what = "Replanning keeps the route target and raw materials already bought" },
+		{
+			name = "viceaperez",
+			what = "Bag right-clicks and the free bank tab stay usable after sorting or filtering recipes",
+		},
 		{ name = "zazomazzo", what = "Herb tooltips use Forever's later yellow-to-green point" },
 		{
 			name = "MatthewSokol",

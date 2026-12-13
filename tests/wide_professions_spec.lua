@@ -207,6 +207,7 @@ local env = setmetatable({
 		end,
 	},
 	EventRegistry = { RegisterCallback = noop },
+	ItemButtonUtil = { Event = { ItemContextChanged = "ItemContextChanged" }, RegisterCallback = noop },
 	Menu = { ModifyMenu = noop },
 	hooksecurefunc = function()
 		error("native recipe methods must stay unhooked")

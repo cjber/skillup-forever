@@ -89,9 +89,12 @@ how one behaves ships as a CurseForge beta first.
 WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list to sort and filter it,
 because only a click on the client's own row selects a recipe in one click without tainting the craft path (#350,
 #1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a linked
-or guild window and with the gamepad interface on (Create was refused as tainted there, #313). Known limitation: the
-swap can block the free first bank tab purchase (#1083) and, from the second bank visit, using a bag item by
-right-click (#1201, `tests/sim/sorted_bank_bag_scenario.lua`), so the README tells the player to /reload.
+or guild window and with the gamepad interface on (Create was refused as tainted there, #313). The client's selection
+then leaves its ItemContextChanged registry slots written as SkillUp's, so the first replacement registers one
+callback that triggers its own event one frame later; that event reuses those two hash nodes and clears the taint, so
+the free first bank tab purchase (#1083) and bag right-clicks (#1201) stay clean. It adds one name,
+`SkillUpForeverReleaseContext`, to `ItemButtonUtil.Event`; `tests/sim/sorted_bank_bag_scenario.lua` and
+`tests/sim/recipe_preview_input_scenario.lua` prove it.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

@@ -181,6 +181,32 @@ local nativeProvider
 local builtProviders = setmetatable({}, { __mode = "k" })
 ---@type table<integer, true>
 local pendingLevels = {}
+local releaseRegistered = false
+local releasePending = false
+local RELEASE_CONTEXT_EVENT = "SkillUpForeverReleaseContext"
+
+-- The client's selection from SkillUp's list leaves TriggerEvent's two registry keys nil'd under SkillUp's taint, and a
+-- later key takes those nodes and the taint with them. Trigger our own event one frame later, after the client's own
+-- writes. The registry is local to ItemUtil.lua; ItemButtonUtil.Event is public (#1083, #1201).
+local function ReleaseItemContext()
+	if releasePending then
+		return
+	end
+	releasePending = true
+	C_Timer.After(0, function()
+		releasePending = false
+		ItemButtonUtil.TriggerEvent(RELEASE_CONTEXT_EVENT)
+	end)
+end
+
+local function RegisterItemContextRelease()
+	if releaseRegistered then
+		return
+	end
+	releaseRegistered = true
+	rawset(ItemButtonUtil.Event, RELEASE_CONTEXT_EVENT, RELEASE_CONTEXT_EVENT)
+	ItemButtonUtil.RegisterCallback(ItemButtonUtil.Event.ItemContextChanged, ReleaseItemContext, ns)
+end
 
 ---@param node SkillUpTreeNode
 ---@param learned SkillUpRecipeNodeData[]
@@ -505,10 +531,8 @@ end
 -- gamepad interface on, the client's Create button was refused as tainted after the list was replaced (#313), and
 -- replacing the provider refreshes the gamepad footer from addon execution, whose bindings then reach the global
 -- binding stack when Professions closes (#967): the gamepad keeps the client's own order.
--- Sorting always runs otherwise, as in 1.15.8, with one known limitation: the client then selects a recipe while
--- walking SkillUp's rows, ItemButtonUtil's ItemContextChanged registry slot is left written as SkillUp's, and the
--- bank's free first tab purchase reads it (#1083, #1107). The README says to /reload and open the bank again;
--- recipe_preview_input_scenario proves the block.
+-- Sorting always runs otherwise, as in 1.15.8; ReleaseItemContext clears the registry taint the client's selection
+-- leaves (#1083, #1201).
 ---@return boolean
 local function MayReorder()
 	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
@@ -563,6 +587,8 @@ local function ApplyList(scrollBox)
 		return
 	end
 	builtProviders[built] = true
+	-- Before the swap: the client selects inside it, and that taints the registry slots the callback releases.
+	RegisterItemContextRelease()
 	replacing = true
 	scrollBox:SetDataProvider(built, ScrollBoxConstants.RetainScrollPosition)
 	replacing = false

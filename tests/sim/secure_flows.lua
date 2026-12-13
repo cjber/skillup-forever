@@ -19,10 +19,6 @@ end
 -- key takes it. LuaJIT's smallest hash has two nodes, so its own table cannot answer this. Model the single node for
 -- the item-context registry, which declares one event, and fail if two keys are ever held together.
 function M.itemContextSlots(sim)
-	if sim.itemContextSlotsWatched then
-		return
-	end
-	sim.itemContextSlotsWatched = true
 	local registry = M.itemContextRegistry(sim)
 	local watched = {
 		[registry.executingEvents] = true,

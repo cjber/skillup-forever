@@ -733,7 +733,7 @@
     },
     {
       "source": "UI/Shopping.lua",
-      "sha256": "ce82bd3d4e91281bf3ef8c707e998f777dc158c700537c953b7b2568f45de003",
+      "sha256": "8cdf5f2323121e154be10fc2eef12a58c4836d098c893f4bca312df88ed99558",
       "review": "The Reagents page instruction uses GameFontHighlight. The MerchantItemTemplate owns the item names and count fonts. The tab template owns the tab font. Tracker fonts depend on ForeverCore TrackerSection and its interactive line template. Reviewed #561: temporary list ownership has no text widget bindings. A kept-list sync deferred during a Price route search runs when the auction house closes; no widget or font change. Reviewed #1106: shopping list sync waits for sliced plans; no font, binding or phrase changes. Reviewed #1158/#1159: AltCounts matches Syndicator GetCurrentCharacter / surname fallback and RefreshTracker checks DeferKeptAuctionLists; no font binding or widget text changed. Reviewed #1159 follow-up: removed inline cast after typing GetCurrentCharacter on SkillUpSyndicatorAPI. Reviewed #1211: list ownership and item loading only; no widget, font or phrase binding changed.",
       "bindings": [
         {

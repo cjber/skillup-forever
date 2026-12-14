@@ -333,7 +333,10 @@ end
 ---@return boolean owned
 ---@return boolean known
 local function IsLegacyOwnedList(base, held)
-	local legacy = held and LegacyDemand(base)
+	if not held then
+		return false, true
+	end
+	local legacy = LegacyDemand(base)
 	if not legacy then
 		return false, true
 	end

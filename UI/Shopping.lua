@@ -386,12 +386,11 @@ local function FirstFreeListName(preferred)
 end
 
 -- Auctionator 359 has no public rename: its own edit button renames through the list manager, then sorts. Whether it
--- worked is decided by reading the target, not by the call.
+-- worked is decided by reading the target, not by the call; nil when that read leaves it unknown.
 ---@param old string
 ---@param new string
 ---@param held string[]
----@return string name
----@return string[]? held
+---@return string?
 local function RenameOwnedAuctionList(old, new, held)
 	pcall(function()
 		local lists = Auctionator.Shopping and Auctionator.Shopping.ListManager
@@ -402,10 +401,10 @@ local function RenameOwnedAuctionList(old, new, held)
 		end
 	end)
 	local moved, known = ReadAuctionList(new)
-	if known and moved and SameSearches(moved, held) then
-		return new, moved
+	if not known then
+		return nil
 	end
-	return old, held
+	return moved and SameSearches(moved, held) and new or old
 end
 
 ---@param profession string
@@ -456,7 +455,11 @@ function ns.WriteOwnedAuctionList(profession, searches, signature)
 			return
 		end
 		---@cast held string[]
-		name, held = RenameOwnedAuctionList(name, target, held)
+		local kept = RenameOwnedAuctionList(name, target, held)
+		if not kept then
+			return
+		end
+		name = kept
 	end
 	if not held or not SameSearches(held, searches) then
 		api.CreateShoppingList(CALLER, name, searches)

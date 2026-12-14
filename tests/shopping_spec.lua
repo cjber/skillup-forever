@@ -497,6 +497,26 @@ equal(renameFailed.shoppingLists[noManagerName], nil, "and writes no new name")
 equal(renameFailed.shoppingLists[noManagerName .. " (2)"], nil, "and makes no copy")
 equal(renameFailed.ns.KeptAuctionList(FIRST_AID, "First Aid"), noManagerKey, "the route names the old list")
 
+-- When the read after a rename fails, where the list is stays unknown, so nothing is written at either name.
+local unread = AuctionClient()
+unread.ns.db.auctionListSignatures = {
+	[FIRST_AID_KEY] = { name = FIRST_AID_KEY, searches = { "Linen Clothx5" }, signature = "old" },
+}
+unread.shoppingLists[FIRST_AID_KEY] = { "Linen Clothx5" }
+local unreadName = unread.ns.AuctionListName("First Aid")
+local unreadApi = unread.G.Auctionator.API.v1
+local readItems = unreadApi.GetShoppingListItems
+unreadApi.GetShoppingListItems = function(caller, name)
+	if name == unreadName and unread.shoppingLists[name] then
+		error("Auctionator is busy")
+	end
+	return readItems(caller, name)
+end
+unread.EnterWorld()
+unread.Advance(0)
+equal(unread.listWrites, 0, "an unread rename writes no second list")
+equal(unread.shoppingLists[FIRST_AID_KEY], nil, "and does not bring the old name back")
+
 -- A taken new name sends SkillUp's list to its first free "(2)" name and leaves the taken list untouched.
 local taken = AuctionClient()
 local takenKey = FIRST_AID_KEY

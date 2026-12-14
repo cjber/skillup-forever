@@ -585,7 +585,7 @@ L["Click Search in the Professions window to find missing reagents. Without Auct
 	"Cliquez sur Rechercher dans la fenêtre des métiers pour trouver les composants manquants. Sans Auctionator, chaque clic saisit le composant suivant dans le champ de recherche de l’hôtel des ventes."
 L["Keep Auctionator shopping lists"] = "Conserver les listes d’achats Auctionator"
 L["Save lists for tracked routes set to Buy reagents and for recipe searches. Turn this off to stop saving lists and keep using Search. If your Auctionator version cannot delete lists for SkillUp, the saved ones stay: delete them in Auctionator's Shopping tab."] =
-	"Enregistre des listes pour les parcours suivis avec achat de composants et pour les recherches de recettes. Désactivez cette option pour arrêter d’enregistrer les listes tout en gardant la recherche. Si votre version d’Auctionator ne peut pas supprimer les listes pour SkillUp, les listes enregistrées restent : supprimez-les dans l’onglet Achats d’Auctionator."
+	"Enregistre des listes pour les parcours suivis avec achat de composants et pour les recherches de recettes. Désactivez cette option pour arrêter d’enregistrer les listes tout en gardant la recherche. Si votre version d’Auctionator ne peut pas supprimer les listes pour SkillUp, les listes enregistrées restent : supprimez-les dans l’onglet Achats d’Auctionator." -- mt
 
 L["Price route"] = "Actualiser les prix du parcours" -- mt
 L["Search for missing or old reagent prices using a temporary Auctionator shopping list."] =

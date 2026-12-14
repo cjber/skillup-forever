@@ -285,6 +285,41 @@ local function IsOwnedList(record, held)
 	return held ~= nil and SameSearches(held, record.searches)
 end
 
+-- Before #1067 a record was only the demand SkillUp last wrote to that name, "itemIDxcount,...".
+---@param name string
+---@return SkillUpShoppingItem[]?
+local function LegacyDemand(name)
+	local saved = ns.db.auctionListSignatures
+	local record = type(saved) == "table" and saved[name]
+	if type(record) ~= "string" then
+		return nil
+	end
+	local items = {}
+	for itemID, count in record:gmatch("(%d+)x(%d+)") do
+		items[#items + 1] = { itemID = tonumber(itemID), count = tonumber(count) }
+	end
+	return items
+end
+
+-- A list under the route's own name that still holds exactly what an older SkillUp wrote there is SkillUp's own,
+-- so an update keeps writing it instead of leaving it behind and starting a "(2)" copy. A list the player
+-- changed holds something else and stays theirs. False while one of the demand's item names is not cached.
+---@param base string
+---@param held string[]?
+---@return boolean
+local function IsLegacyOwnedList(base, held)
+	local legacy = held and LegacyDemand(base)
+	if not legacy then
+		return false
+	end
+	for _, item in ipairs(legacy) do
+		if not C_Item.GetItemNameByID(item.itemID) then
+			return false
+		end
+	end
+	return SameSearches(held, AuctionSearches(legacy))
+end
+
 ---@param base string
 ---@param searches string[]
 ---@param signature? string
@@ -299,7 +334,7 @@ function ns.WriteOwnedAuctionList(base, searches, signature)
 	if not known then
 		return
 	end
-	local owned = record and IsOwnedList(record, held)
+	local owned = record and IsOwnedList(record, held) or not record and IsLegacyOwnedList(base, held)
 	if #searches == 0 and not owned then
 		return
 	end
@@ -400,10 +435,15 @@ function ns.SyncAuctionShoppingLists()
 			if auctionLists[name] ~= signature then
 				local pending = auctionLists
 				pending[name] = signature
-				if #missing == 0 then
+				-- An older SkillUp's list is recognised by the names of what it held, so those load too.
+				local named = { unpack(missing) }
+				for _, item in ipairs(LegacyDemand(name) or {}) do
+					named[#named + 1] = item
+				end
+				if #named == 0 then
 					ns.WriteOwnedAuctionList(name, {}, signature)
 				else
-					WithNames(missing, function()
+					WithNames(named, function()
 						if pending == auctionLists and pending[name] == signature then
 							ns.WriteOwnedAuctionList(name, AuctionSearches(missing), signature)
 						end

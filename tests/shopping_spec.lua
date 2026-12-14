@@ -405,6 +405,33 @@ equal(collision.shoppingLists[ownedName], nil, "opting out removes the list Skil
 equal(collision.shoppingLists[collisionName], playerSearches, "opting out preserves the player's route-named list")
 equal(collision.shoppingLists[craftingName], playerSearches, "opting out preserves the player's crafting-named list")
 
+-- An update from before #1067: the old record is only the demand SkillUp last wrote. A list that still holds exactly
+-- those searches is SkillUp's own, so it is brought up to date in place rather than left behind next to a "(2)".
+local legacy = AuctionClient()
+local legacyName = legacy.ns.AuctionListName("First Aid")
+legacy.ns.db.auctionListSignatures = { [legacyName] = SILK .. "x5" }
+legacy.shoppingLists[legacyName] = { "Linen Clothx5" }
+legacy.EnterWorld()
+legacy.Advance(0)
+equal(legacy.shoppingLists[legacyName .. " (2)"], nil, "an older SkillUp's own list gets no second copy")
+equal(legacy.ns.KeptAuctionList(FIRST_AID, "First Aid"), legacyName, "the route keeps its list under its own name")
+equal(
+	legacy.shoppingLists[legacyName][1],
+	"Linen Clothx" .. legacy.ns.TrackedNeeds()[1].items[1].need,
+	"and that list now holds what the route still needs"
+)
+equal(type(legacy.ns.db.auctionListSignatures[legacyName]), "table", "the old record is replaced by an owned one")
+
+-- The same old record with a list the player has since changed: the list is theirs and stays as it is.
+local edited = AuctionClient()
+local editedName = edited.ns.AuctionListName("First Aid")
+edited.ns.db.auctionListSignatures = { [editedName] = SILK .. "x5" }
+edited.shoppingLists[editedName] = { "Linen Clothx5", "Personal supplies" }
+edited.EnterWorld()
+edited.Advance(0)
+equal(#edited.shoppingLists[editedName], 2, "a list changed since the old record is left alone")
+equal(edited.ns.KeptAuctionList(FIRST_AID, "First Aid"), editedName .. " (2)", "and the route writes its own")
+
 -- A host that lays out on invalidation can already see the first tracked route's list.
 local newlyTracked = AuctionClient({ routeTargets = { [FIRST_AID] = 80 } })
 newlyTracked.EnterWorld()

@@ -204,7 +204,11 @@ def check_retired(retired, spells, effect_rows, sparse_ids, item_effect_rows, ef
     for row in effect_link_rows:
         items_of[int(row["ItemEffectID"])].add(int(row["ItemID"]))
     reagents = {
-        int(row["SpellID"]): {int(row[f"Reagent_{i}"] or 0) for i in range(8)} - {0}
+        int(row["SpellID"]): {
+            int(row[f"Reagent_{i}"])
+            for i in range(8)
+            if int(row[f"Reagent_{i}"] or 0) > 0 and int(row[f"ReagentCount_{i}"] or 0) > 0
+        }
         for row in reagent_rows
         if int(row["SpellID"]) in retired
     }
@@ -411,7 +415,15 @@ def main():
         {int(row["ID"]) for row in sparse_rows if not int(row.get("Flags_0") or 0) & ITEM_DEPRECATED},
         item_effect_rows,
         effect_link_rows,
-        db2("SpellReagents", ("SpellID", *(f"Reagent_{i}" for i in range(8))), **options),
+        db2(
+            "SpellReagents",
+            (
+                "SpellID",
+                *(f"Reagent_{i}" for i in range(8)),
+                *(f"ReagentCount_{i}" for i in range(8)),
+            ),
+            **options,
+        ),
     )
     skills, selected, excluded = professions(skill_rows)
     names = {int(row["ID"]): row["Name_lang"] for row in name_rows}

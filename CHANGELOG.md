@@ -17,6 +17,10 @@ optional `### For addon authors` subsection after a version's player bullets.
 - **Stop tracking now says how to track the profession again.** The tracker menu entry's tooltip points to the Track box on SkillUp's route page. Thanks to r3aper0487 for the report (cjber/skillup-forever#1247).
 - **Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute.** A cooldown allows one craft until it ends, so a recipe with one now comes after every repeatable recipe and is planned only when nothing else gains skill there. Its step's tooltip shows the cooldown and any time left on it. Thanks to patrikwl for the report (cjber/skillup-forever#831).
 
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
 ## [1.23.4] - 2026-12-16
 
 ### Fixed

@@ -43,11 +43,11 @@ These images are generated previews of the SkillUp UI.
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - With the gamepad interface on, the recipe list keeps the game's own order.
-- Sorting, filtering or showing unlearned recipes can block right-clicking bag items if the bank opens beside Professions, so close Professions first. It can also block your free first bank tab; type /reload. The beta setting **Sort the game's own rows** aims to avoid this.
+- Sorting, filtering or showing unlearned recipes can block right-clicking bag items if the bank opens beside Professions, so close Professions first. It can block your free first bank tab; type /reload. The beta setting **Sort the game's own rows** aims to avoid this.
 - Some Demonsage may show no required skill.
 - Herb and ore tooltips show no skill requirements in Brazilian Portuguese; Demonsage and Heavy Thorium Vein show none outside English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
-- **Include Working Overtime estimate** is off by default. It adds the Legacy talent's 4% of the base chance per rank; rank five fits 408 logged crafts, lower ranks are estimated.
+- **Include Working Overtime estimate** is off by default and adds the Legacy talent's 4% of the base chance per rank; rank five fits 408 crafts, lower ranks are estimated.
 - Two tracked professions that share reagents can count the same bag items twice in the shopping list.
 
 ## Prices

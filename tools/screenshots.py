@@ -1728,7 +1728,9 @@ SKILL_UP_ICONS = {
 
 SELECTED = 1229432  # Camp Tent
 HOVERED = 9059  # Handstitched Leather Bracers
-HOVERED_BY_ROW = 9058  # Handstitched Leather Cloak: high enough for its tooltip to sit under the rank bar
+# Handstitched Leather Belt: low enough that its tooltip sits over the empty lower half of the recipe pane, so the
+# tooltip art's translucent centre shows no text through it.
+HOVERED_BY_ROW = 3753
 GEAR_SELECTED = 8  # Waist: the gear page's detail pane shows the Handstitched Leather Belt
 
 
@@ -2231,12 +2233,12 @@ def window_layers(ui, bags=BAGS, rows=None):
     return [(professions_frame(ui, bags, rows)[0], 0, 0), (recipe_tooltip(ui, HOVERED), *beside_window(ui))]
 
 
-def window_top(ui):
-    """The window down to the row after HOVERED_BY_ROW's, with that recipe's tooltip where the "Next to the recipe"
-    setting puts it (UI/Tooltip.lua, ANCHOR_RIGHT): its BOTTOMLEFT at the row's TOPRIGHT."""
+def window_by_row(ui):
+    """The whole window with HOVERED_BY_ROW's tooltip where the "Next to the recipe" setting puts it
+    (UI/Tooltip.lua, ANCHOR_RIGHT): its BOTTOMLEFT at the row's TOPRIGHT."""
     frame, (x, y) = professions_frame(ui, hovered=HOVERED_BY_ROW)
     tip = recipe_tooltip(ui, HOVERED_BY_ROW)
-    canvas = ui.canvas(x + tip.width, y + 88)
+    canvas = ui.canvas(max(frame.width, x + tip.width), frame.height)
     canvas.paste(frame, 0, 0)
     canvas.paste(tip, x, y - tip.height)
     return canvas
@@ -3276,7 +3278,7 @@ def main():
     scale = float(os.environ.get("SCALE", "2"))
     ui = Ui(build=UI_ART_BUILD, scale=scale)
     OUT.mkdir(parents=True, exist_ok=True)
-    scene(ui, [(window_top(ui), 0, 0)], margin=8).save(OUT / "window.png")
+    scene(ui, [(window_by_row(ui), 0, 0)], margin=8).save(OUT / "window.png")
     scene(ui, window_layers(ui, full_bags())).save(OUT / "window-wide.png")
     scene(ui, [(recipe_tooltip(ui, HOVERED), 0, 0)]).save(OUT / "tooltip.png")
     scene(ui, list_options_layers(ui)).save(OUT / "list-options.png")

@@ -1979,47 +1979,32 @@ function Client.load(options)
 	G.GetLocale = function()
 		return c.locale
 	end
-	-- Blizzard_SharedXML/TimeUtil.lua's formatter, with the English unit abbreviations the client uses.
-	G.SecondsToTime = function(seconds, noSeconds, notAbbreviated, maxCount, roundUp)
-		seconds = roundUp and math.ceil(seconds) or math.floor(seconds)
-		maxCount = maxCount or 2
-		local threshold = maxCount > 1 and 1 or 1.5
+	-- Blizzard_SharedXML/TimeUtil.lua's SecondsToTime default path, with the client's English unit abbreviations.
+	G.SecondsToTime = function(seconds)
+		seconds = math.floor(seconds)
 		local parts = {}
-		local function Add(value, short, long)
-			if #parts >= maxCount or value <= 0 then
+		local function Add(value, unit)
+			if #parts >= 2 or value <= 0 then
 				return
 			end
-			local unit = notAbbreviated and (value == 1 and long or long .. "s") or short
 			parts[#parts + 1] = value .. " " .. unit
 		end
-		if seconds >= 86400 * threshold then
-			local days = math.floor(seconds / 86400)
-			if #parts + 1 == maxCount and roundUp then
-				days = math.ceil(seconds / 86400)
-			end
-			Add(days, "day", "day")
+		if seconds >= 86400 then
+			Add(math.floor(seconds / 86400), "day")
 			seconds = seconds % 86400
 		end
-		if #parts < maxCount and seconds >= 3600 * threshold then
-			local hours = math.floor(seconds / 3600)
-			if #parts + 1 == maxCount and roundUp then
-				hours = math.ceil(seconds / 3600)
-			end
-			Add(hours, "hr", "hour")
+		if #parts < 2 and seconds >= 3600 then
+			Add(math.floor(seconds / 3600), "hr")
 			seconds = seconds % 3600
 		end
-		if #parts < maxCount and seconds >= 60 * threshold then
-			local minutes = math.floor(seconds / 60)
-			if #parts + 1 == maxCount and roundUp then
-				minutes = math.ceil(seconds / 60)
-			end
-			Add(minutes, "min", "minute")
+		if #parts < 2 and seconds >= 60 then
+			Add(math.floor(seconds / 60), "min")
 			seconds = seconds % 60
 		end
-		if #parts < maxCount and seconds > 0 and not noSeconds then
-			Add(seconds, "sec", "second")
+		if #parts < 2 and seconds > 0 then
+			Add(seconds, "sec")
 		end
-		return table.concat(parts, ", ")
+		return table.concat(parts, " ")
 	end
 	G.UNIT_SKINNABLE_LEATHER = "Skinnable"
 	G.UNIT_SKINNABLE_HERB, G.UNIT_SKINNABLE_ROCK = "Requires Herbalism", "Requires Mining"

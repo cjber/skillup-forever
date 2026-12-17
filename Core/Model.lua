@@ -643,7 +643,7 @@ local function Rank(recipe, skill)
 	if not chance or chance <= 0 then
 		return nil, chance
 	end
-	if recipe.cooldown or recipe.gatherableUnknown then
+	if recipe.gatherableUnknown then
 		return math.huge, chance
 	end
 	local covered = Model.CoveredCrafts(thresholds, skill, skill + ups, ups, Model.ROUTE_CONFIDENCE)
@@ -651,8 +651,9 @@ local function Rank(recipe, skill)
 	return (cost or 0) / ups, chance
 end
 
--- Among recipes that can gain skill, the most recent pin wins; otherwise a cheaper point, then a better
--- chance, then a buff the player can use, then the lower recipe ID. A tie keeps the best so far.
+-- Among recipes that can gain skill, the most recent pin wins; otherwise a recipe without a cooldown beats one
+-- with a cooldown, then a cheaper point, then a better chance, then a buff the player can use, then the lower
+-- recipe ID. A tie keeps the best so far.
 ---@param recipe SkillUpCandidate
 ---@param key number?
 ---@param chance number?
@@ -671,6 +672,10 @@ local function Beats(recipe, key, chance, best, bestKey, bestChance, buffs)
 	local preference, bestPreference = recipe.preference or 0, best.preference or 0
 	if preference ~= bestPreference then
 		return preference > bestPreference
+	end
+	local hasCooldown, bestHasCooldown = recipe.cooldown ~= nil, best.cooldown ~= nil
+	if hasCooldown ~= bestHasCooldown then
+		return bestHasCooldown
 	end
 	if key ~= bestKey then
 		return key < bestKey
@@ -853,9 +858,6 @@ local function Planner(snapshot)
 		local chance = Model.Chance(recipe.thresholds, skill)
 		if not chance or chance <= 0 then
 			return nil, chance
-		end
-		if recipe.cooldown then
-			return math.huge, chance
 		end
 		local crafts = Covered(recipe.thresholds, skill, skill + ups, ups)
 		local batch

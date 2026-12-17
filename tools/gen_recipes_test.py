@@ -198,12 +198,12 @@ class CooldownTests(unittest.TestCase):
             {"SpellID": "11480", "DifficultyID": "1", "RecoveryTime": "7200000", "CategoryRecoveryTime": "0"},
             # The larger of the two columns wins.
             {"SpellID": "17187", "DifficultyID": "0", "RecoveryTime": "60000", "CategoryRecoveryTime": "169200000"},
-            # A zero recovery is no cooldown field.
-            {"SpellID": "18560", "DifficultyID": "0", "RecoveryTime": "0", "CategoryRecoveryTime": "0"},
+            # A zero recovery is no cooldown field (synthetic spell ID).
+            {"SpellID": "900001", "DifficultyID": "0", "RecoveryTime": "0", "CategoryRecoveryTime": "0"},
             # A spell outside the threshold recipes is ignored.
             {"SpellID": "99999", "DifficultyID": "0", "RecoveryTime": "3600000", "CategoryRecoveryTime": "0"},
         ]
-        cooldowns = cooldowns_by_spell({11479, 11480, 17187, 18560}, rows)
+        cooldowns = cooldowns_by_spell({11479, 11480, 17187, 900001}, rows)
         self.assertEqual(cooldowns, {11479: 3600, 11480: 3600, 17187: 169200})
 
 

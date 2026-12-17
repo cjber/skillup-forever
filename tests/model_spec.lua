@@ -297,6 +297,24 @@ local pooledCooldownRoute = Model.PlanRoute({
 	},
 })
 equal(pooledCooldownRoute.segments[1].recipeID, 20, "a pooled cooldown recipe also loses to a repeatable one")
+local unknownRepeatableRoute = Model.PlanRoute({
+	skill = 2,
+	target = 4,
+	recipes = {
+		{ recipeID = 10, thresholds = flat, netCost = 0, cooldown = 3600 },
+		{
+			recipeID = 20,
+			thresholds = { 1, 1, 3, 5 },
+			netCost = nil,
+			gatherableUnknown = "gather",
+		},
+	},
+})
+equal(
+	unknownRepeatableRoute.segments[1].recipeID,
+	20,
+	"a cooldown recipe with lower ID and better chance still loses to a repeatable unknown-cost one"
+)
 local buffCostly = Model.PlanRoute({
 	skill = 1,
 	target = 3,

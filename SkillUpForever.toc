@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## X-Forever-Core: v1.18.12
 ## Title: SkillUp Forever
-## Notes: Required skill, colour thresholds and skill-up chance for every recipe in the Professions window.
+## Notes: Shows skill-up chances, costs and colour thresholds in the Professions window, with levelling routes and shopping lists.
 ## Notes-deDE: Benötigte Fertigkeit, Farbschwellen und Chance auf Fertigkeitspunkt für jedes Rezept im Berufsfenster.
 ## Notes-esES: Habilidad requerida, umbrales de color y probabilidad de subida para cada receta en la ventana de profesiones.
 ## Notes-esMX: Habilidad requerida, umbrales de color y probabilidad de subida para cada receta en la ventana de profesiones.

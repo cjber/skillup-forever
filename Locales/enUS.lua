@@ -134,3 +134,6 @@ L["Save lists for tracked routes set to Buy reagents and for recipe searches. Tu
 	"Save lists for tracked routes set to Buy reagents and for recipe searches. Turn this off to stop saving lists and keep using Search. If your Auctionator version cannot delete lists for SkillUp, the saved ones stay: delete them in Auctionator's Shopping tab."
 L["Track it again with the Track box on SkillUp's route page."] =
 	"Track it again with the Track box on SkillUp's route page."
+L["Cooldown"] = "Cooldown"
+L["Cooldown remaining"] = "Cooldown remaining"
+L["One craft per cooldown."] = "One craft per cooldown."

@@ -596,3 +596,6 @@ L["Moves the game's own recipe rows instead of replacing the list, meant to keep
 	"Verschiebt die eigenen Rezeptzeilen des Spiels, statt die Liste zu ersetzen, damit Taschengegenstände nutzbar bleiben, wenn sich die Bank neben Berufen öffnet. Pausiert die Sortierung, solange eine Kategorie mit Rezepten eingeklappt ist. Wirkt nach /reload." -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"Verfolgt den Beruf erneut mit dem Kästchen „Verfolgen“ auf SkillUps Seite „Route“." -- mt
+L["Cooldown"] = "Abklingzeit" -- mt
+L["Cooldown remaining"] = "Verbleibende Abklingzeit" -- mt
+L["One craft per cooldown."] = "Eine Herstellung pro Abklingzeit." -- mt

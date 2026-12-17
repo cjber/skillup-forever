@@ -591,3 +591,6 @@ L["Moves the game's own recipe rows instead of replacing the list, meant to keep
 	"通过移动游戏自带的配方行来排序和筛选，而不是替换列表，用于在银行与专业窗口同时打开时保持背包物品可用。折叠包含配方的分类时会暂停排序。输入 /reload 后生效。" -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"在 SkillUp 的“路线”页面勾选“追踪”框即可再次追踪。" -- mt
+L["Cooldown"] = "冷却时间" -- mt
+L["Cooldown remaining"] = "剩余冷却时间" -- mt
+L["One craft per cooldown."] = "每次冷却只能制造一次。" -- mt

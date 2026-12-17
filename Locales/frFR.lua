@@ -602,3 +602,6 @@ L["Moves the game's own recipe rows instead of replacing the list, meant to keep
 	"Déplace les propres lignes de recettes du jeu au lieu de remplacer la liste, afin de garder les objets des sacs utilisables quand la banque s'ouvre à côté des Métiers. Met le tri en pause tant qu'une catégorie contenant des recettes est repliée. Prend effet après /reload." -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"Suivez-le à nouveau avec la case « Suivre » sur la page « Parcours » de SkillUp." -- mt
+L["Cooldown"] = "Temps de recharge" -- mt
+L["Cooldown remaining"] = "Temps de recharge restant" -- mt
+L["One craft per cooldown."] = "Une fabrication par temps de recharge." -- mt

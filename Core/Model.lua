@@ -643,7 +643,7 @@ local function Rank(recipe, skill)
 	if not chance or chance <= 0 then
 		return nil, chance
 	end
-	if recipe.gatherableUnknown then
+	if recipe.cooldown or recipe.gatherableUnknown then
 		return math.huge, chance
 	end
 	local covered = Model.CoveredCrafts(thresholds, skill, skill + ups, ups, Model.ROUTE_CONFIDENCE)
@@ -853,6 +853,9 @@ local function Planner(snapshot)
 		local chance = Model.Chance(recipe.thresholds, skill)
 		if not chance or chance <= 0 then
 			return nil, chance
+		end
+		if recipe.cooldown then
+			return math.huge, chance
 		end
 		local crafts = Covered(recipe.thresholds, skill, skill + ups, ups)
 		local batch

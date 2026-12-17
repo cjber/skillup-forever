@@ -285,6 +285,7 @@ function Client.load(options)
 		recipeItemLevelMin = 0,
 		recipeItemLevelMax = 0,
 		craftable = 999, -- what C_TradeSkillUI.GetCraftableCount answers
+		cooldowns = {}, -- [recipeID] = seconds left on its cooldown, nil when ready
 		auction = {}, -- [itemID] = copper, as Auctionator last saw it
 		auctionAge = 0, -- whole days
 		auctionAutoscan = nil, -- Auctionator's "scan when the auction house opens" option
@@ -1393,6 +1394,9 @@ function Client.load(options)
 		GetCraftableCount = function()
 			return c.craftable
 		end,
+		GetRecipeCooldown = function(recipeID)
+			return c.cooldowns[recipeID]
+		end,
 		-- The client's own name for a profession's skill line, nil for one it does not know.
 		GetTradeSkillDisplayName = function(skillLine)
 			return c.tradeSkillNames[skillLine]
@@ -1974,6 +1978,48 @@ function Client.load(options)
 	c.locale = "enUS"
 	G.GetLocale = function()
 		return c.locale
+	end
+	-- Blizzard_SharedXML/TimeUtil.lua's formatter, with the English unit abbreviations the client uses.
+	G.SecondsToTime = function(seconds, noSeconds, notAbbreviated, maxCount, roundUp)
+		seconds = roundUp and math.ceil(seconds) or math.floor(seconds)
+		maxCount = maxCount or 2
+		local threshold = maxCount > 1 and 1 or 1.5
+		local parts = {}
+		local function Add(value, short, long)
+			if #parts >= maxCount or value <= 0 then
+				return
+			end
+			local unit = notAbbreviated and (value == 1 and long or long .. "s") or short
+			parts[#parts + 1] = value .. " " .. unit
+		end
+		if seconds >= 86400 * threshold then
+			local days = math.floor(seconds / 86400)
+			if #parts + 1 == maxCount and roundUp then
+				days = math.ceil(seconds / 86400)
+			end
+			Add(days, "day", "day")
+			seconds = seconds % 86400
+		end
+		if #parts < maxCount and seconds >= 3600 * threshold then
+			local hours = math.floor(seconds / 3600)
+			if #parts + 1 == maxCount and roundUp then
+				hours = math.ceil(seconds / 3600)
+			end
+			Add(hours, "hr", "hour")
+			seconds = seconds % 3600
+		end
+		if #parts < maxCount and seconds >= 60 * threshold then
+			local minutes = math.floor(seconds / 60)
+			if #parts + 1 == maxCount and roundUp then
+				minutes = math.ceil(seconds / 60)
+			end
+			Add(minutes, "min", "minute")
+			seconds = seconds % 60
+		end
+		if #parts < maxCount and seconds > 0 and not noSeconds then
+			Add(seconds, "sec", "second")
+		end
+		return table.concat(parts, ", ")
 	end
 	G.UNIT_SKINNABLE_LEATHER = "Skinnable"
 	G.UNIT_SKINNABLE_HERB, G.UNIT_SKINNABLE_ROCK = "Requires Herbalism", "Requires Mining"

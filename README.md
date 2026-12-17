@@ -82,6 +82,8 @@ Hover a reagent to see what your routes still need.
 
 Install it from [CurseForge](https://www.curseforge.com/wow/addons/skillup-forever), or take the zip from [Releases](https://github.com/cjber/skillup-forever/releases) and extract it into the client's `Interface/AddOns/` folder (`_forever_` on the live client).
 
+It runs on the WoW: Forever client only: its recipe data and pages are built for Forever's Professions window, so Classic Era, the other classic clients and retail are not supported.
+
 ## Usage
 
 Open a profession and the numbers are already there.

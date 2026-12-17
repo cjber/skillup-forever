@@ -1,5 +1,5 @@
 ## Interface: 16001
-## X-Forever-Core: v1.18.12
+## X-Forever-Core: v1.18.13
 ## Title: SkillUp Forever
 ## Notes: Shows skill-up chances, costs and colour thresholds in the Professions window, with levelling routes and shopping lists.
 ## Notes-deDE: Zeigt Chancen auf Fertigkeitspunkte, Kosten und Farbschwellen im Berufsfenster, mit Levelrouten und Einkaufslisten.

@@ -4,8 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["Nightscape Headband is no longer planned before its trainer will teach it."] =
-	"夜景头带不再在训练师愿意教授之前排入路线。" -- mt
+L["Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."] =
+	"路线不再规划数十次制作带有冷却时间的配方，例如转化。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt
@@ -589,3 +589,8 @@ L["The list keeps the game's own order while the gamepad interface is on."] =
 L["Sort the game's own rows (beta)"] = "排序游戏自带行（测试版）" -- mt
 L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
 	"通过移动游戏自带的配方行来排序和筛选，而不是替换列表，用于在银行与专业窗口同时打开时保持背包物品可用。折叠包含配方的分类时会暂停排序。输入 /reload 后生效。" -- mt
+L["Track it again with the Track box on SkillUp's route page."] =
+	"在 SkillUp 的“路线”页面勾选“追踪”框即可再次追踪。" -- mt
+L["Cooldown"] = "冷却时间" -- mt
+L["Cooldown remaining"] = "剩余冷却时间" -- mt
+L["One craft per cooldown."] = "每次冷却只能制造一次。" -- mt

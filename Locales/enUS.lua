@@ -13,8 +13,8 @@ L["How recipes you have not learned are ordered. Learned recipes keep the select
 	"How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."
 L["Only show gear from my professions"] = "Only show gear from my professions"
 L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
-L["Nightscape Headband is no longer planned before its trainer will teach it."] =
-	"Nightscape Headband is no longer planned before its trainer will teach it."
+L["Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."] =
+	"Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."
@@ -132,3 +132,8 @@ L["Click Search in the Professions window to find missing reagents. Without Auct
 L["Keep Auctionator shopping lists"] = "Keep Auctionator shopping lists"
 L["Save lists for tracked routes set to Buy reagents and for recipe searches. Turn this off to stop saving lists and keep using Search. If your Auctionator version cannot delete lists for SkillUp, the saved ones stay: delete them in Auctionator's Shopping tab."] =
 	"Save lists for tracked routes set to Buy reagents and for recipe searches. Turn this off to stop saving lists and keep using Search. If your Auctionator version cannot delete lists for SkillUp, the saved ones stay: delete them in Auctionator's Shopping tab."
+L["Track it again with the Track box on SkillUp's route page."] =
+	"Track it again with the Track box on SkillUp's route page."
+L["Cooldown"] = "Cooldown"
+L["Cooldown remaining"] = "Cooldown remaining"
+L["One craft per cooldown."] = "One craft per cooldown."

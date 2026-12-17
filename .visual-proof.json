@@ -1,10 +1,10 @@
 {
-  "input_digest": "8d4e7c722c7f0caf175b67a493a89215d4b4443f9e31b89b7dd735b4323ae967",
-  "runtime_sha256": "8d4e7c722c7f0caf175b67a493a89215d4b4443f9e31b89b7dd735b4323ae967",
-  "candidate": "5d2c7170d36d502a9225be5016be38c438f80cde6bdb6b40504d63014a799fb9",
+  "input_digest": "3427594d6aeb7a111012a8d0d7dac6f2e2586dd0a2436dfcd90bcbe854aa4d84",
+  "runtime_sha256": "3427594d6aeb7a111012a8d0d7dac6f2e2586dd0a2436dfcd90bcbe854aa4d84",
+  "candidate": "f82f0d1b1acd7c77639d40b6b090dcc6a77704389c61ed5bac911f63bd4b3176",
   "client_build": "1.60.1.71427 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "4aba248ce4f5fbdf8ce1f4121de8844d9dae48df",
+  "source_commit": "d2e6e5bf0fda2dcc3a45fba1e61b6767f83c55e7",
   "flows": [
     {
       "name": "settings",
@@ -16,14 +16,11 @@
     {
       "name": "route",
       "steps": [
-        "/cast Cooking"
+        "sha256:811112bf59d07e2e5dd581e5bedeb5f9ed8691af9ffe8f41f3c2838a2f59d1ef su-route.lua"
       ],
       "inputs": [
         {
-          "click": [
-            748,
-            505
-          ]
+          "type": "/cast Cooking"
         }
       ],
       "result": "pass"
@@ -31,12 +28,12 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/16fe89b3b039667bb428366f859b2c4b/raw/c88c7b93c5eeb5ece5992c0b5fcf4f3126009818/1-settings.png",
-      "sha256": "7fa73aceccbe7e82ece0b738f02c962243b83c7c0619faa6ca544f55dd786167"
+      "url": "https://gist.githubusercontent.com/cjber/1fbdd4c9cbd312e3f0d6e46b514e7b06/raw/0a060332308a2c2c48bf90bd09da72d76b8e1098/1-settings.png",
+      "sha256": "0c57eca40f843ab59593a9c65152b067bc2aff941f41d483b489b6c1d0570f7f"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/16fe89b3b039667bb428366f859b2c4b/raw/c88c7b93c5eeb5ece5992c0b5fcf4f3126009818/2-route.png",
-      "sha256": "ad7046dcf0244ac42c3444d021488f7cd285b12e72c10bbc5243c5a67d67ecc5"
+      "url": "https://gist.githubusercontent.com/cjber/1fbdd4c9cbd312e3f0d6e46b514e7b06/raw/0a060332308a2c2c48bf90bd09da72d76b8e1098/2-route.png",
+      "sha256": "67ec9085d8a23d481ec8250536f1aec562e78523587d9bf997cc011e2574def0"
     }
   ]
 }

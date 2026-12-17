@@ -4,8 +4,8 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["Nightscape Headband is no longer planned before its trainer will teach it."] =
-	"La Cinta de paisaje nocturno ya no se planifica antes de que su instructor la enseñe." -- mt
+L["Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."] =
+	"Las rutas ya no planifican decenas de creaciones de una receta con tiempo de reutilización, como una transmutación." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt
@@ -598,3 +598,8 @@ L["The list keeps the game's own order while the gamepad interface is on."] =
 L["Sort the game's own rows (beta)"] = "Ordenar las filas propias del juego (beta)" -- mt
 L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
 	"Mueve las filas de recetas propias del juego en lugar de reemplazar la lista, pensado para que los objetos de las bolsas sigan pudiendo usarse cuando el banco se abre junto a Profesiones. Pausa el ordenamiento mientras alguna categoría con recetas esté contraída. Surte efecto tras /reload." -- mt
+L["Track it again with the Track box on SkillUp's route page."] =
+	'Vuélvelo a seguir con la casilla "Seguir" en la página "Ruta" de SkillUp.' -- mt
+L["Cooldown"] = "Reutilización" -- mt
+L["Cooldown remaining"] = "Reutilización restante" -- mt
+L["One craft per cooldown."] = "Una creación por reutilización." -- mt

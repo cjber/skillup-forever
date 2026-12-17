@@ -4,8 +4,8 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
-L["Nightscape Headband is no longer planned before its trainer will teach it."] =
-	"Das Nachtlandschaftsstirnband wird nicht mehr eingeplant, bevor sein Lehrer es beibringt." -- mt
+L["Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."] =
+	"Routen planen nicht mehr dutzende Herstellungen eines Rezepts mit Abklingzeit, etwa einer Transmutation." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt
@@ -594,3 +594,8 @@ L["The list keeps the game's own order while the gamepad interface is on."] =
 L["Sort the game's own rows (beta)"] = "Eigene Zeilen des Spiels sortieren (Beta)" -- mt
 L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
 	"Verschiebt die eigenen Rezeptzeilen des Spiels, statt die Liste zu ersetzen, damit Taschengegenstände nutzbar bleiben, wenn sich die Bank neben Berufen öffnet. Pausiert die Sortierung, solange eine Kategorie mit Rezepten eingeklappt ist. Wirkt nach /reload." -- mt
+L["Track it again with the Track box on SkillUp's route page."] =
+	"Verfolgt den Beruf erneut mit dem Kästchen „Verfolgen“ auf SkillUps Seite „Route“." -- mt
+L["Cooldown"] = "Abklingzeit" -- mt
+L["Cooldown remaining"] = "Verbleibende Abklingzeit" -- mt
+L["One craft per cooldown."] = "Eine Herstellung pro Abklingzeit." -- mt

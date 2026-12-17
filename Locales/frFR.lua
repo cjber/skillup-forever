@@ -5,8 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["Nightscape Headband is no longer planned before its trainer will teach it."] =
-	"Le Bandeau nocturne n'est plus prévu avant que son maître ne l'enseigne." -- mt
+L["Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."] =
+	"Les itinéraires ne planifient plus des dizaines de fabrications d'une recette avec un temps de recharge, comme une transmutation." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt
@@ -600,3 +600,8 @@ L["The list keeps the game's own order while the gamepad interface is on."] =
 L["Sort the game's own rows (beta)"] = "Trier les lignes propres du jeu (bêta)" -- mt
 L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
 	"Déplace les propres lignes de recettes du jeu au lieu de remplacer la liste, afin de garder les objets des sacs utilisables quand la banque s'ouvre à côté des Métiers. Met le tri en pause tant qu'une catégorie contenant des recettes est repliée. Prend effet après /reload." -- mt
+L["Track it again with the Track box on SkillUp's route page."] =
+	"Suivez-le à nouveau avec la case « Suivre » sur la page « Parcours » de SkillUp." -- mt
+L["Cooldown"] = "Temps de recharge" -- mt
+L["Cooldown remaining"] = "Temps de recharge restant" -- mt
+L["One craft per cooldown."] = "Une fabrication par temps de recharge." -- mt

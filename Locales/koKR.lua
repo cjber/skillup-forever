@@ -4,8 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Nightscape Headband is no longer planned before its trainer will teach it."] =
-	"야경 머리띠가 더 이상 전문 기술자가 가르치기 전에 계획되지 않습니다." -- mt
+L["Levelling routes no longer plan dozens of crafts of a recipe with a cooldown, such as a transmute."] =
+	"경로가 변환처럼 재사용 대기시간이 있는 제조법을 수십 번 제작하도록 계획하지 않습니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt
@@ -605,3 +605,8 @@ L["The list keeps the game's own order while the gamepad interface is on."] =
 L["Sort the game's own rows (beta)"] = "게임 기본 행 정렬 (베타)" -- mt
 L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."] =
 	"목록을 교체하는 대신 게임의 제조법 행을 직접 이동하여 전문 기술 창 옆에서 은행이 열려도 가방 아이템을 계속 사용할 수 있도록 합니다. 제조법이 있는 분류가 접혀 있는 동안에는 정렬을 일시 중지합니다. /reload 후 적용됩니다." -- mt
+L["Track it again with the Track box on SkillUp's route page."] =
+	'SkillUp의 경로 페이지에서 "추적" 상자를 선택해 다시 추적하세요.' -- mt
+L["Cooldown"] = "재사용 대기시간" -- mt
+L["Cooldown remaining"] = "남은 재사용 대기시간" -- mt
+L["One craft per cooldown."] = "재사용 대기시간마다 한 번 제작합니다." -- mt

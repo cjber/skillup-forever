@@ -1,5 +1,19 @@
 SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in the Professions window. Its side panel has levelling routes, shopping lists, crafted gear and the buffs each profession makes.
 
+**Known limitations**
+
+- Recipe colours come from the game, but a recipe you have not seen yet uses built-in colour ranges that can be slightly off.
+- Drop chances, and trainer fees and requirements until you visit, come from Classic databases.
+- Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
+- Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
+- With the gamepad interface on, the recipe list keeps the game's own order.
+- Sorting, filtering or showing unlearned recipes can block right-clicking bag items if the bank opens beside Professions, so close Professions first. It can block your free first bank tab; type /reload. The beta setting **Sort the game's own rows** aims to avoid this.
+- Some Demonsage may show no required skill.
+- Herb and ore tooltips show no skill requirements in Brazilian Portuguese; Demonsage and Heavy Thorium Vein show none outside English.
+- Prices need an auction scan or a price addon; until then, steps show a price unknown.
+- **Include Working Overtime estimate** is off by default and adds the Legacy talent's 4% of the base chance per rank; rank five fits 408 crafts, lower ranks are estimated.
+- Two tracked professions that share reagents can count the same bag items twice in the shopping list.
+
 ![Leatherworking levelling from 48 to 60](https://raw.githubusercontent.com/cjber/skillup-forever/main/docs/screenshots/demo.gif)
 
 As Leatherworking rises from 48 to 60, the chances and costs update in place. Handstitched Leather Bracers turn green at 55.
@@ -35,20 +49,6 @@ These images are generated previews of the SkillUp UI.
 - **Shopping lists.** Reagents are counted against bags and bank, and gathered materials are bought unless you choose to gather them; track the list beside quests, buy vendor stock and keep an Auctionator list up to date. At the auction house, click *Search* in Professions for missing reagents.
 - **Trainers, reagents and gathering.** Trainers mark the best recipe to train next. Reagent tooltips, enabled in settings, show what tracked routes need; hold Shift for every recipe that uses the item, and each line names its profession. Herb and ore nodes show the skill they need, coloured at yours.
 - **Crafted gear and buffs.** The gear tab, enabled in settings, shows the newest craft for each slot with its recipe, reagents and learning location. The buffs tab shows what each profession can make for your level on a skill timeline.
-
-**Known limitations**
-
-- Recipe colours come from the game, but a recipe you have not seen yet uses built-in colour ranges that can be slightly off.
-- Drop chances, and trainer fees and requirements until you visit, come from Classic databases.
-- Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
-- Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
-- With the gamepad interface on, the recipe list keeps the game's own order.
-- Sorting, filtering or showing unlearned recipes can block right-clicking bag items if the bank opens beside Professions, so close Professions first. It can block your free first bank tab; type /reload. The beta setting **Sort the game's own rows** aims to avoid this.
-- Some Demonsage may show no required skill.
-- Herb and ore tooltips show no skill requirements in Brazilian Portuguese; Demonsage and Heavy Thorium Vein show none outside English.
-- Prices need an auction scan or a price addon; until then, steps show a price unknown.
-- **Include Working Overtime estimate** is off by default and adds the Legacy talent's 4% of the base chance per rank; rank five fits 408 crafts, lower ranks are estimated.
-- Two tracked professions that share reagents can count the same bag items twice in the shopping list.
 
 ## Prices
 

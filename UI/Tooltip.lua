@@ -1169,6 +1169,32 @@ local function FirstLine(data)
 	return first and ns.Readable(first.leftText)
 end
 
+local function DecorateGatherLine(tooltip, skillLine, required)
+	local profession = ns.PlayerProfessions()[skillLine]
+	if not profession or not required then
+		return false
+	end
+	local label = string.format("%s (%d) You: %d", profession.name, required, profession.skill)
+	local name = tooltip:GetName()
+	for i = 2, tooltip:NumLines() do
+		local font = tooltip.GetLeftLine and tooltip:GetLeftLine(i) or (name and _G[name .. "TextLeft" .. i])
+		local text = font and ns.Readable(font:GetText())
+		if text == profession.name or text == label then
+			if text ~= label then
+				font:SetText(label)
+			end
+			if profession.skill >= required then
+				local line = GatherLines(skillLine, required)[1]
+				if line then
+					tooltip:AddLine(line.right, line.r, line.g, line.b)
+				end
+			end
+			return true
+		end
+	end
+	return false
+end
+
 -- A herb or ore node, by the gameobject entry in its tooltip's GUID.
 ---@param tooltip GameTooltip
 ---@param data TooltipData
@@ -1185,6 +1211,9 @@ local function AddNodeSkill(tooltip, data)
 		local names = ns.NodeSkills[GetLocale()]
 		local name = FirstLine(data)
 		node = names and name and names[name]
+	end
+	if node and (node[1] == 182 or node[1] == 186) and DecorateGatherLine(tooltip, node[1], node[2]) then
+		return
 	end
 	if node then
 		AddGatherLine(tooltip, node[1], node[2])

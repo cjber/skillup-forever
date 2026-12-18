@@ -41,7 +41,7 @@ luajit tools/data_dump.lua Data data.jsonl
 python3 tools/check_refresh.py --old <data-dir> --new <data-dir> --fdb <forever-db.zip>
 ```
 
-`data_dump.lua` loads the five generated files with a stub namespace and writes one JSON line per record the
+`data_dump.lua` loads the six generated files with a stub namespace and writes one JSON line per record the
 player could lose: each recipe's thresholds, a craft's reagents and output, a trainer row (fee and required
 skill), the trainers who teach a recipe, a profession's rank trainings and the quests and books that teach a
 rank, which trainer trains which profession, a recipe's teaching scroll, a scroll's named drops and

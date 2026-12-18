@@ -347,6 +347,7 @@
 ---@field showProfessionTabs boolean
 ---@field showRouteTab boolean
 ---@field showTracker boolean
+---@field combineBank boolean
 ---@field showGearTab boolean
 ---@field ownProfessionsOnly boolean
 ---@field showBuffsTab boolean

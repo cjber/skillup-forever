@@ -1365,11 +1365,7 @@ local function LayoutEntry(self, entry)
 	end
 	local shown = 0
 	for _, item in ipairs(entry.items) do
-		local have = ns.RouteDemand.Held(item)
-		-- Split from the bank, a reagent counts as gathered only once it is in the bags (#1243).
-		if have and not ns.db.combineBank then
-			have = math.min(have, ns.Have(item.itemID, true))
-		end
+		local have = ns.RouteDemand.Gathered(item)
 		if have == nil or have < item.need then
 			if shown == MAX_OBJECTIVES then
 				block:AddObjective("Extra", "...", nil, nil, OBJECTIVE_DASH_STYLE_HIDE)

@@ -349,7 +349,9 @@ local function HasPatternSale(label, right, color)
 				return true
 			end
 			local r, g, b = color:GetRGB()
-			return pair.r == r and pair.g == g and pair.b == b
+			if pair.r == r and pair.g == g and pair.b == b then
+				return true
+			end
 		end
 	end
 	return false

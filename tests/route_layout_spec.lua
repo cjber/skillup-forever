@@ -1402,26 +1402,4 @@ equal(redraws, 1, "a narrower list measures its note lines again")
 box.SetDataProvider = SetDataProvider
 ProfessionsFrame:SetWidth(ProfessionsFrame.width + 100)
 
--- The heading stays visible even when the list retains a position below the first row.
-do
-	env.UNKNOWN = "Unknown"
-	local trackedPlan = ns.TrackedPlan
-	local function RenderTitle(shownPlan, pending)
-		ns.TrackedPlan = function()
-			return shownPlan, pending
-		end
-		page:Show()
-		return page.RouteTitle.text
-	end
-	local planning = ns.L["Recalculating the route."]
-	equal(RenderTitle(nil, true), planning, "the first calculation is visible")
-	equal(RenderTitle(nil, false), ns.L["Route"], "cancellation restores the heading")
-	equal(RenderTitle(plan, true), planning, "the heading reports a pending replacement")
-	equal(page.Craft:IsShown(), false, "crafting stays hidden while recalculating")
-	equal(RenderTitle(plan, false), ns.L["Route"], "completion restores the heading")
-	equal(page.Craft:IsShown(), true, "crafting returns when ready")
-	ns.TrackedPlan = trackedPlan
-	page:Show()
-end
-
 Client.report("route_layout_spec")

@@ -658,7 +658,7 @@ page.PlanRoute = function(profession)
 end
 routeTab:Click()
 equal(synchronous, 0, "showing the Route page leaves a pending plan to the frame queue")
-equal(lists[1].messages[1], "Recalculating the route.", "the Route page shows its pending state")
+equal(page.routeSpec.page.RouteTitle.text, "Recalculating the route.", "the Route page shows its pending state")
 equal(trackButton.checked, false, "Track reflects the selected profession while its route is pending")
 page.TrackedPlan, page.PlanRoute = readTrackedPlan, buildPlan
 lists[1].messages = {}

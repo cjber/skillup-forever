@@ -598,3 +598,4 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "冷却时间" -- mt
 L["Cooldown remaining"] = "剩余冷却时间" -- mt
 L["One craft per cooldown."] = "每次冷却只能制造一次。" -- mt
+L["Recalculating the route."] = "正在重新计算路线。" -- mt

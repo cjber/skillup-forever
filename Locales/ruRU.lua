@@ -643,3 +643,4 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Перезарядка" -- mt
 L["Cooldown remaining"] = "Оставшаяся перезарядка" -- mt
 L["One craft per cooldown."] = "Одно создание за перезарядку." -- mt
+L["Recalculating the route."] = "Маршрут пересчитывается." -- mt

@@ -614,3 +614,4 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "재사용 대기시간" -- mt
 L["Cooldown remaining"] = "남은 재사용 대기시간" -- mt
 L["One craft per cooldown."] = "재사용 대기시간마다 한 번 제작합니다." -- mt
+L["Recalculating the route."] = "경로를 다시 계산하는 중입니다." -- mt

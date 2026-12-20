@@ -1402,4 +1402,75 @@ equal(redraws, 1, "a narrower list measures its note lines again")
 box.SetDataProvider = SetDataProvider
 ProfessionsFrame:SetWidth(ProfessionsFrame.width + 100)
 
+-- #1278: a route being planned or replanned says so, whether no plan has been drawn yet or the previous
+-- plan remains visible, and the message clears when planning finishes or is cancelled.
+do
+	env.UNKNOWN = "Unknown"
+	local trackedPlan = ns.TrackedPlan
+	local planningText = ns.L["Recalculating the route."]
+
+	local function RenderRouteWith(shownPlan, pending)
+		local before = #page.RouteList.scrollBox.frames
+		ns.TrackedPlan = function()
+			return shownPlan, pending
+		end
+		page:Show()
+		local added = {}
+		for index = before + 1, #page.RouteList.scrollBox.frames do
+			added[#added + 1] = page.RouteList.scrollBox.frames[index]
+		end
+		return added
+	end
+
+	local function MessageTexts(frames)
+		local texts = {}
+		for _, frame in ipairs(frames) do
+			if frame.kind == "message" then
+				equal(frame.Text:IsShown(), true, "the route's message is visible")
+				texts[#texts + 1] = frame.Text.text
+			end
+		end
+		return table.concat(texts, " | ")
+	end
+
+	local firstFrames = RenderRouteWith(nil, true)
+	equal(
+		MessageTexts(firstFrames):find(planningText, 1, true) ~= nil,
+		true,
+		"with no plan yet, the route says it is recalculating while it plans"
+	)
+	local cancelledNoPlan = MessageTexts(RenderRouteWith(nil, false))
+	equal(
+		cancelledNoPlan:find(planningText, 1, true),
+		nil,
+		"cancelling the first plan clears the recalculating message"
+	)
+
+	local previousPlanFrames = RenderRouteWith(plan, true)
+	equal(
+		MessageTexts(previousPlanFrames):find(planningText, 1, true) ~= nil,
+		true,
+		"while recalculating with a previous plan, the route says it is recalculating"
+	)
+	local previousRows = 0
+	for _, frame in ipairs(previousPlanFrames) do
+		if frame.kind == "row" then
+			previousRows = previousRows + 1
+		end
+	end
+	equal(previousRows, 2, "the previous plan's rows remain visible while it recalculates")
+	equal(page.Craft:IsShown(), false, "and crafting stays hidden until the new plan is ready")
+
+	local readyPlanFrames = RenderRouteWith(plan, false)
+	equal(
+		MessageTexts(readyPlanFrames):find(planningText, 1, true),
+		nil,
+		"the recalculating message clears when the new plan is ready"
+	)
+	equal(page.Craft:IsShown(), true, "and crafting shows again")
+
+	ns.TrackedPlan = trackedPlan
+	page:Show()
+end
+
 Client.report("route_layout_spec")

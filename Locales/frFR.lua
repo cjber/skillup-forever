@@ -609,3 +609,4 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Temps de recharge" -- mt
 L["Cooldown remaining"] = "Temps de recharge restant" -- mt
 L["One craft per cooldown."] = "Une fabrication par temps de recharge." -- mt
+L["Recalculating the route."] = "Recalcul du parcours." -- mt

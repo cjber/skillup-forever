@@ -117,7 +117,7 @@ G.GameTooltip_AddDisabledLine = G.GameTooltip_AddColoredLine
 G.GameTooltip_AddBlankLineToTooltip = function(self)
 	self:AddLine(" ")
 end
-G.HIGHLIGHT_FONT_COLOR, G.RED_FONT_COLOR = {}, {}
+G.HIGHLIGHT_FONT_COLOR, G.RED_FONT_COLOR = G.CreateColor(1, 1, 1), G.CreateColor(1, 0.1, 0.1)
 G.C_CurrencyInfo = {
 	GetCoinTextureString = function(copper)
 		return tostring(copper)
@@ -308,8 +308,9 @@ function itemTooltip:HookScript(script, fn)
 end
 function itemTooltip.AddLine() end
 local itemPairs = {}
-function itemTooltip.AddDoubleLine(_, left, right)
-	itemPairs[#itemPairs + 1] = { left, right }
+function itemTooltip.AddDoubleLine(_, left, right, ...)
+	local _, _, _, r, g, b = ...
+	itemPairs[#itemPairs + 1] = { left, right, r = r, g = g, b = b }
 end
 function itemTooltip:Clear()
 	for _, hook in ipairs(self.hooks.OnTooltipCleared or {}) do
@@ -341,34 +342,53 @@ c.SetSetting("reagentTooltip", "off")
 c.SetSetting("craftValue", "vendor")
 itemPairs = {}
 itemPosts[#itemPosts](itemTooltip, { id = SCROLL_ITEM })
-local function HasPatternSale(label, right)
+local function HasPatternSale(label, right, color)
 	for _, pair in ipairs(itemPairs) do
 		if pair[1] == label and (not right or pair[2] == right) then
-			return true
+			if not color then
+				return true
+			end
+			local r, g, b = color:GetRGB()
+			return pair.r == r and pair.g == g and pair.b == b
 		end
 	end
 	return false
 end
 equal(
-	HasPatternSale("Vendor sell price", "3 (Net per craft |cffff2020-|r7)"),
+	HasPatternSale("Vendor sell price", "3 (Net per craft |cffff2020-|r7)", ns.COLORS.red),
 	true,
-	"first shared pattern has vendor net"
+	"first shared pattern has a red vendor loss"
 )
 equal(
-	HasPatternSale("Vendor sell price", "6 (Net per craft |cffff2020-|r4)"),
+	HasPatternSale("Vendor sell price", "6 (Net per craft |cffff2020-|r4)", ns.COLORS.red),
 	true,
-	"second shared pattern uses output quantity"
+	"second shared pattern uses output quantity and colors its loss red"
 )
 equal(
-	HasPatternSale("Auction price", "19 (Profit per craft |cff40ff40+|r9)"),
+	HasPatternSale("Auction price", "19 (Profit per craft |cff40ff40+|r9)", ns.COLORS.green),
 	true,
-	"first pattern applies auction cut"
+	"first pattern applies auction cut and colors its profit green"
 )
 equal(
-	HasPatternSale("Auction price", "38 (Profit per craft |cff40ff40+|r28)"),
+	HasPatternSale("Auction price", "38 (Profit per craft |cff40ff40+|r28)", ns.COLORS.green),
 	true,
-	"second pattern applies auction cut and quantity"
+	"second pattern applies auction cut and quantity in green"
 )
+c.items[BANDAGE_ITEM].sell = 10
+ns.Changed("prices")
+itemPairs = {}
+itemPosts[#itemPosts](itemTooltip, { id = SCROLL_ITEM })
+equal(
+	HasPatternSale("Vendor sell price", "10 (Net per craft 0)", G.HIGHLIGHT_FONT_COLOR),
+	true,
+	"a break-even pattern is neutral"
+)
+equal(
+	HasPatternSale("Vendor sell price", "20 (Profit per craft |cff40ff40+|r10)", ns.COLORS.green),
+	true,
+	"and the second pattern's profit is green"
+)
+c.items[BANDAGE_ITEM].sell = 3
 c.auction[BANDAGE_ITEM] = nil
 -- Auctionator's price update is what reports the change; the pattern's lines are cached until it does (#1094).
 ns.Changed("prices")

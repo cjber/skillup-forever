@@ -1162,6 +1162,9 @@ local function Render()
 	LayoutHeader()
 	SetProtected("trackChecked", ns.IsTracked(selected))
 	local plan, planning = ns.TrackedPlan(profession)
+	if planning then
+		page.RouteList:Message(L["Recalculating the route."])
+	end
 	if not plan then
 		currentCraft = nil
 		ShowCraft(false)
@@ -1170,7 +1173,9 @@ local function Render()
 		page.vendorItems = {}
 		page.MoneyText:SetText("")
 		page.Money.money, page.Money.unpriced = nil, nil
-		page.RouteList:Message(planning and "…" or UNKNOWN)
+		if not planning then
+			page.RouteList:Message(UNKNOWN)
+		end
 		page.RouteList:Finish()
 		page.ReagentList:Finish()
 		return

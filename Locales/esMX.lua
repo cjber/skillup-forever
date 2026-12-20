@@ -607,3 +607,4 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Reutilización" -- mt
 L["Cooldown remaining"] = "Reutilización restante" -- mt
 L["One craft per cooldown."] = "Una creación por reutilización." -- mt
+L["Recalculating the route."] = "Recalculando la ruta." -- mt

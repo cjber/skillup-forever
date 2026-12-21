@@ -66,8 +66,7 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
   `CORPSE_RULE_CONFIRMED` in `Core/Model.lua`.
 - Keep tracker sections in the shared column: build one with `ForeverCore.TrackerSection.Create`, give its lines
   `TrackerLine.SetInteractive` and its menu `AddHeaderMenuEntries`; never create the frame, attach it or read an
-  anchor by hand, and never register with Blizzard's tracker manager. Render only after `PLAYER_ENTERING_WORLD` and
-  `VARIABLES_LOADED`, deferred one frame; this supersedes WFA-5's native registration guidance.
+  anchor by hand (WFA-5).
 - Never touch Blizzard's Lua state (WFA-38); restyle a Blizzard element by drawing on top of it.
 - Never stretch art: draw at native aspect through `UI/Art.lua` (`Art.Fit`, `Art.Markup`); `tools/lint_art.py` refuses
   a raw setter elsewhere unless its line says `-- art-ok: reason`.
@@ -89,8 +88,7 @@ and dropping any of them would be a fork or a feature cut:
 
 ## Core flows
 
-The flows players rely on, each walked by a scenario that must stay green (WFA-41). A change to
-how one behaves ships as a CurseForge beta first.
+The flows players rely on; WFA-41 says how a change to one ships.
 
 - One left click on a recipe row selects it in the Professions window under every SkillUp sort, and the window stays open: `tests/sim/sorted_select_scenario.lua`
 - After a recipe-row click, Create crafts the selected recipe (a single craft or Create All) and bag items stay usable: `tests/sim/craft_then_use_scenario.lua`

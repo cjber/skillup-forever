@@ -81,6 +81,7 @@ local function Load(questieDB, atlasLootDB, options)
 			watchers[event] = watcher
 		end,
 	}
+	assert(loadfile("Data/Vendor.lua"))("SkillUpForever", ns)
 	local lib = questieDB and Client.QuestieDB(questieDB)
 	for _, entity in ipairs(options.cost and { lib.Item, lib.Npc, lib.Quest } or {}) do
 		local read = entity.GetAll
@@ -237,6 +238,14 @@ c.ns.SellerFresh = function()
 	return true
 end
 equal(#c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors, 2, "until the player has bought at one")
+
+-- Holiday Spices (#1289): Wulmort Jinglepocket sells it only while Winter Veil is running.
+local HOLIDAY_SPICES, WULMORT = 17194, 13433
+local winter = Database()
+winter.items[HOLIDAY_SPICES] = { vendors = { WULMORT, SELLER } }
+c = Load(winter, nil)
+equal(#c.ns.Catalogue.ItemSources(HOLIDAY_SPICES).vendors, 1, "the Winter Veil vendor is no source")
+equal(c.ns.Catalogue.ItemSources(HOLIDAY_SPICES).vendors[1], SELLER, "the others are")
 
 --[[ Either provider ]]
 

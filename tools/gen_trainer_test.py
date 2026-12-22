@@ -10,6 +10,7 @@ from gen_trainer import (
     ITEM_ONLY,
     ROOT,
     SEEN_REQUIREMENTS,
+    TRAINER_FLOORS,
     dump_tables,
     generate,
     rank_quests,
@@ -148,6 +149,11 @@ class RequirementTests(unittest.TestCase):
         text = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
         self.assertRegex(text, r"\n\t\[2662\] = \{ 50, 15 \},")
         self.assertRegex(text, r"\n\t\[3326\] = \{ 225, 50 \},")
+
+    def test_artisan_tailoring_lessons_wait_for_the_trainer(self):
+        text = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
+        for recipe in TRAINER_FLOORS:
+            self.assertRegex(text, rf"\n\t\[{recipe}\] = \{{ \d+, 200 \}},")
 
     def test_headband_and_pants_have_exact_requirements(self):
         text = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")

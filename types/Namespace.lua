@@ -45,6 +45,7 @@
 ---@field CollectMode fun(): SkillUpCollectMode
 ---@field SetCollectMode fun(mode: SkillUpCollectMode)
 ---@field VendorPatternSides table<integer, ''|'A'|'H'> Bundled recipe item sellers, filtered by the player's faction.
+---@field EventVendors table<integer, true> Vendors that spawn only during a game event, a source only once visited.
 ---@field ShowAllGear fun(): boolean
 ---@field SetShowAllGear fun(show: boolean)
 ---@field PinPreference fun(recipeID: integer): integer

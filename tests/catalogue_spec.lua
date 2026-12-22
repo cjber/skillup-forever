@@ -81,6 +81,7 @@ local function Load(questieDB, atlasLootDB, options)
 			watchers[event] = watcher
 		end,
 	}
+	assert(loadfile("Data/Vendor.lua"))("SkillUpForever", ns)
 	local lib = questieDB and Client.QuestieDB(questieDB)
 	for _, entity in ipairs(options.cost and { lib.Item, lib.Npc, lib.Quest } or {}) do
 		local read = entity.GetAll
@@ -221,6 +222,30 @@ equal(C.NPC(BLUFF_SELLER).side, "H", "friendly to both inside a Horde capital de
 equal(C.NPC(RISE_SELLER).side, "H", "as it does in a part of that city")
 equal(C.NPC(STORMWIND_SELLER).side, "A", "and inside an Alliance capital with the Alliance")
 equal(c.Frame(), false, "nothing is left running once settled")
+
+--[[ Event vendors ]]
+
+-- Ghost Mushroom (#1289): Lhara sells it only while the Darkmoon Faire is in town.
+local GHOST_MUSHROOM, LHARA = 8845, 14846
+local faire = Database()
+faire.items[GHOST_MUSHROOM] = { vendors = { LHARA, SELLER } }
+c = Load(faire, nil)
+equal(#c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors, 1, "the Faire's vendor is no source")
+equal(c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors[1], SELLER, "the others are")
+c = Load(faire, nil)
+c.ns.db.sellers[LHARA] = { items = { [GHOST_MUSHROOM] = true }, name = "Lhara", side = "" }
+c.ns.SellerFresh = function()
+	return true
+end
+equal(#c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors, 2, "until the player has bought at one")
+
+-- Holiday Spices (#1289): Wulmort Jinglepocket sells it only while Winter Veil is running.
+local HOLIDAY_SPICES, WULMORT = 17194, 13433
+local winter = Database()
+winter.items[HOLIDAY_SPICES] = { vendors = { WULMORT, SELLER } }
+c = Load(winter, nil)
+equal(#c.ns.Catalogue.ItemSources(HOLIDAY_SPICES).vendors, 1, "the Winter Veil vendor is no source")
+equal(c.ns.Catalogue.ItemSources(HOLIDAY_SPICES).vendors[1], SELLER, "the others are")
 
 --[[ Either provider ]]
 

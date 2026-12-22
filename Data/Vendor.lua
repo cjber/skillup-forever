@@ -3,6 +3,7 @@
 -- kept to items an npc_vendor or npc_vendor_template row of CMaNGOS classic-db @ 22b5146 offers.
 -- Prices: wago.tools ItemSparse BuyPrice / VendorStackCount, wow_classic_beta 1.60.1.71542, 2026-12-21.
 -- Pattern sides: creature_template spawns and FactionTemplate FriendGroup, condition_id 0.
+-- Event vendors: game_event_creature spawns with a positive event and no other spawn.
 ---@type string, SkillUpNamespace
 local _, ns = ...
 
@@ -236,10 +237,6 @@ ns.VendorPrices = {
 	[17034] = 200, -- Maple Seed
 	[17035] = 400, -- Stranglethorn Seed
 	[17062] = 2200, -- Recipe: Mithril Head Trout
-	[17194] = 2, -- Holiday Spices
-	[17196] = 50, -- Holiday Spirits
-	[17200] = 25, -- Recipe: Gingerbread Cookie
-	[17201] = 240, -- Recipe: Egg Nog
 	[18046] = 12000, -- Recipe: Tender Wolf Steak
 	[18160] = 200, -- Recipe: Thistle Tea
 	[18239] = 3500, -- Pattern: Shadowskin Gloves
@@ -459,8 +456,6 @@ ns.VendorPatternSides = {
 	[16243] = "",
 	[16767] = "",
 	[17062] = "",
-	[17200] = "",
-	[17201] = "",
 	[18046] = "",
 	[18160] = "",
 	[18239] = "",
@@ -488,4 +483,30 @@ ns.VendorPatternSides = {
 	[21358] = "",
 	[22307] = "",
 	[22308] = "",
+}
+
+-- [npc] = true for vendors that spawn only during a game event, so they are a source only once visited
+ns.EventVendors = {
+	[13418] = true, -- Kaymard Copperpinch
+	[13420] = true, -- Penney Copperpinch
+	[13429] = true, -- Nardstrum Copperpinch
+	[13430] = true, -- Jaycrue Copperpinch
+	[13432] = true, -- Seersa Copperpinch
+	[13433] = true, -- Wulmort Jinglepocket
+	[13434] = true, -- Macey Jinglepocket
+	[13435] = true, -- Khole Jinglepocket
+	[13436] = true, -- Guchie Jinglepocket
+	[14480] = true, -- Alowicious Czervik
+	[14481] = true, -- Emmithue Smails
+	[14844] = true, -- Sylannia
+	[14845] = true, -- Stamp Thunderhorn
+	[14846] = true, -- Lhara
+	[14847] = true, -- Professor Thaddeus Paleo
+	[14860] = true, -- Flik
+	[15011] = true, -- Wagner Hammerstrike
+	[15012] = true, -- Javnir Nashak
+	[15197] = true, -- Darkcaller Yanka
+	[15353] = true, -- Katrina Shimmerstar
+	[15354] = true, -- Rachelle Gothena
+	[15898] = true, -- Lunar Festival Vendor
 }

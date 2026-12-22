@@ -1,50 +1,23 @@
 {
-  "input_digest": "08208926164f8bbba8c3ad55b9a48554275c99f161fbb4f101c1f796f4f2bf39",
-  "runtime_sha256": "08208926164f8bbba8c3ad55b9a48554275c99f161fbb4f101c1f796f4f2bf39",
-  "candidate": "7666c05eb40cb397954093b086ec6387f6d559db3968aeeae96b071233023dc0",
-  "client_build": "1.60.1.71542 (Interface 16001)",
+  "input_digest": "873e74ced2de629b6e51735e663aa76e5feb914f64e9b428427d7a29a13a132e",
+  "runtime_sha256": "873e74ced2de629b6e51735e663aa76e5feb914f64e9b428427d7a29a13a132e",
+  "candidate": "03fbcf3d87ac888e46ea38dcecd02b40036e757f4cc89655601c68b2bad67b14",
+  "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "ae0f129629c93e6ad3b87cdc82085d6dd5b970ab",
+  "source_commit": "ee358617802f9fde17571e75a6483ea760dbec53",
   "flows": [
     {
-      "name": "settings-row",
+      "name": "shopping",
       "steps": [
-        "sha256:52352a750d2b8f4030bcc698d52fa886849cd24ca23bfd48ff8ebcb52df01228 su-settings-off.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/skillup"
-        },
-        {
-          "click": [
-            593,
-            407
-          ]
-        }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "route-tooltip-split",
-      "steps": [
-        "sha256:ee642d103904eae40eee66ed4df05f31df5139c79c291e17f34b82a145b16c3f su-tooltip-off.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Cooking"
-        }
+        "sha256:614dc847a11eb200ef32561a9c585dd5c429ec856d32cb6fefc91ebcd04df887 su-shop.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/bad92c9484095b48a8b9640f770b0d29/raw/3c95ff01ea00c0b7145c451ac325d7991387b00e/1-settings-row.png",
-      "sha256": "d52c29efbda9aa93850e2a3ca4e977ad45c7a2a0a8d63f4213e987f2fc4eef9f"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/bad92c9484095b48a8b9640f770b0d29/raw/3c95ff01ea00c0b7145c451ac325d7991387b00e/2-route-tooltip-split.png",
-      "sha256": "018151f584e3f5c6f12668be03451426e9c8cc8f26dc7451a7b7018a812bd8cc"
+      "url": "https://gist.githubusercontent.com/cjber/3265ac5986219c37f0a942b4180b58a0/raw/6e56ca36b9295b7abb111b8464ea6794a8349914/1-shopping.png",
+      "sha256": "a4438e893884800a7ca111f291d329e78eb2358c8fd744a6948492a17f39f5be"
     }
   ]
 }

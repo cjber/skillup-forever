@@ -44,6 +44,10 @@ TRAINER_REQUIREMENTS = {
     3759: 50,  # Embossed Leather Pants, confirmed by a Forever trainer window (#1022)
     12072: 200,  # Black Mageweave Headband, skill 200 supplied by the maintainer for this audit
 }
+# The lowest requirement a recipe can have, where the range rule's value is below what its trainer will teach at.
+# The Artisan Tailoring lessons: a player was refused below 200 by Timothy Worthington (#1290), and the
+# Black Mageweave Headband, which the rule put at 190, is 200 on Forever (#1073).
+TRAINER_FLOORS = dict.fromkeys((12065, 12067, 12069, 12070, 12073, 12074, 12077, 12079), 200)
 # Recipes whose trainer requirement stays at classic-db's: a player on Forever was refused at the value the range
 # rule gives. Their only trainers ask classic-db's requirement or more, so it is the safe side of the true value.
 # Nightscape Headband: refused by Hahrana Ironhide at Leatherworking 180, level 34, rule value 180 (#722).
@@ -203,10 +207,11 @@ def rank_quests(quests, effect_rows):
     }
 
 
-def generate(ids, trainer, effect_rows, moved=None, seen_at=None, trainer_requirements=None):
+def generate(ids, trainer, effect_rows, moved=None, seen_at=None, trainer_requirements=None, floors=None):
     """moved: [recipe] = how far Forever moved its yellow and grey from Classic Era's (gen_thresholds.shifts).
     seen_at: [recipe] = the skill a player crafted it at (SEEN_REQUIREMENTS).
     trainer_requirements: [recipe] = exact Forever trainer requirement (TRAINER_REQUIREMENTS).
+    floors: [recipe] = the lowest requirement the rule may give (TRAINER_FLOORS).
 
     classic-db's required skill is Classic's. Where Forever moved a recipe's range, it moved the skill its
     pattern asks for by as much (all but a few of the patterns both clients have), so the trainer's moves too.
@@ -214,6 +219,7 @@ def generate(ids, trainer, effect_rows, moved=None, seen_at=None, trainer_requir
     moved = moved or {}
     seen_at = seen_at or {}
     trainer_requirements = trainer_requirements or {}
+    floors = floors or {}
     teaches, rank_of = spell_maps(effect_rows)
     fees = defaultdict(Counter)
     classic = {}
@@ -223,7 +229,10 @@ def generate(ids, trainer, effect_rows, moved=None, seen_at=None, trainer_requir
             if taught in ids:
                 needed = trainer_requirements.get(taught)
                 if needed is None:
-                    needed = max(min(required + moved.get(taught, 0), seen_at.get(taught, float("inf"))), 1)
+                    needed = max(
+                        min(required + moved.get(taught, 0), seen_at.get(taught, float("inf"))),
+                        floors.get(taught, 1),
+                    )
                 entry = (cost, needed)
                 fees[taught][entry] += 1
                 # Requirements the clamp to 1 merges keep the strictest, whatever the row order.
@@ -484,6 +493,7 @@ def main():
         moved,
         SEEN_REQUIREMENTS,
         TRAINER_REQUIREMENTS,
+        TRAINER_FLOORS,
     )
     levels = recipe_levels(trained, tables["npc_trainer"], effects)
     trainers = recipe_trainers(trained, tables["npc_trainer"], effects)

@@ -130,11 +130,13 @@ local function NewRow()
 	local name = item:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
 	name:SetWidth(460)
+	name:SetJustifyH("LEFT")
 	local detail = item:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	detail:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
 	detail:SetWidth(460)
 	detail:SetHeight(28)
 	detail:SetWordWrap(true)
+	detail:SetJustifyH("LEFT")
 	return { frame = item, icon = icon, name = name, detail = detail }
 end
 
@@ -274,7 +276,14 @@ local function Refresh()
 	footer:SetText(
 		L["Total for priced items: "]
 			.. ns.FormatNet(ns.Model.RoundMoney(total), false)
-			.. (unpriced > 0 and string.format(L["  %d items have no price yet"], unpriced) or "")
+			.. (
+				unpriced > 0
+					and string.format(
+						unpriced == 1 and L["  %d item has no price yet"] or L["  %d items have no price yet"],
+						unpriced
+					)
+				or ""
+			)
 	)
 end
 

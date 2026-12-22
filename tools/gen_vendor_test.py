@@ -67,5 +67,65 @@ class PatternSellersTest(unittest.TestCase):
         self.assertEqual(sides, {200: ""})
 
 
+class EventVendorsTest(unittest.TestCase):
+    @staticmethod
+    def templates(*npcs):
+        return [{"Entry": str(npc), "Faction": "100", "VendorTemplateId": "0"} for npc in npcs]
+
+    def test_all_spawns_in_an_event_are_event_vendors(self):
+        vendors = [{"entry": "10", "item": "200", "condition_id": "0"}]
+        found = gen_vendor.event_vendors(
+            vendors,
+            [],
+            [{"guid": "1", "id": "10"}, {"guid": "2", "id": "10"}],
+            self.templates(10),
+            [{"guid": "1", "event": "2"}, {"guid": "2", "event": "2"}],
+        )
+        self.assertEqual(found, {10})
+
+    def test_a_template_vendor_counts(self):
+        found = gen_vendor.event_vendors(
+            [],
+            [{"entry": "20", "item": "200", "condition_id": "0"}],
+            [{"guid": "1", "id": "10"}],
+            [{"Entry": "10", "Faction": "100", "VendorTemplateId": "20"}],
+            [{"guid": "1", "event": "2"}],
+        )
+        self.assertEqual(found, {10})
+
+    def test_one_ordinary_spawn_keeps_the_vendor_out(self):
+        found = gen_vendor.event_vendors(
+            [{"entry": "10", "item": "200", "condition_id": "0"}],
+            [],
+            [{"guid": "1", "id": "10"}, {"guid": "2", "id": "10"}],
+            self.templates(10),
+            [{"guid": "1", "event": "2"}],
+        )
+        self.assertEqual(found, set())
+
+    def test_a_negative_event_does_not_count(self):
+        found = gen_vendor.event_vendors(
+            [{"entry": "10", "item": "200", "condition_id": "0"}],
+            [],
+            [{"guid": "1", "id": "10"}],
+            self.templates(10),
+            [{"guid": "1", "event": "-27"}],
+        )
+        self.assertEqual(found, set())
+
+    def test_an_item_sold_by_an_ordinary_vendor_too_stays_priced(self):
+        vendors = [
+            {"entry": "10", "item": "200", "condition_id": "0"},
+            {"entry": "20", "item": "200", "condition_id": "0"},
+            {"entry": "10", "item": "201", "condition_id": "0"},
+        ]
+        creature_rows = [{"guid": "1", "id": "10"}, {"guid": "2", "id": "20"}]
+        templates = self.templates(10, 20)
+        event_only = gen_vendor.event_vendors(vendors, [], creature_rows, templates, [{"guid": "1", "event": "2"}])
+        self.assertEqual(event_only, {10})
+        hidden = gen_vendor.event_only_items(vendors, [], creature_rows, templates, event_only)
+        self.assertEqual(hidden, {201})
+
+
 if __name__ == "__main__":
     unittest.main()

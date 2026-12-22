@@ -356,6 +356,7 @@ L["%s to %d"] = "%s至%d"
 L[" · "] = " · "
 L[", "] = "，"
 L[", price seen %d days ago"] = "，%d 天前的價格"
+L[", price seen %d day ago"] = "，%d 天前的價格" -- mt
 L["/skillup export - show the trainer requirements this character has seen, to paste into a report"] =
 	"/skillup export - 顯示此角色見過的訓練師要求，以便貼到報告中"
 L["/skillup issue - report a bug or request a feature with a ready-made GitHub issue link"] =
@@ -599,3 +600,9 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "冷卻時間" -- mt
 L["Cooldown remaining"] = "剩餘冷卻時間" -- mt
 L["One craft per cooldown."] = "每次冷卻只能製造一次。" -- mt
+L["  %d item has no price yet"] = "  %d 件物品還沒有價格" -- mt
+L["%d reagent has no price"] = "%d 種材料沒有價格" -- mt
+L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =
+	"路線不完整：%d 個配方因成本或出售價值未知而被排除。" -- mt
+L["This route is mostly %s: %d recipe is left out until its costs or sale values are known."] =
+	"此路線主要使用 %s：%d 個配方會在成本或出售價值確定後加入。" -- mt

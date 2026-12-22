@@ -295,6 +295,30 @@ for _, key in ipairs(headingTexts) do
 end
 equal(#WithText(c.ns.L["No tracked profession"]), 0, "no empty text while rows show")
 
+-- Row names and details are left aligned so a long detail starts under its name.
+local rowTexts = 0
+for _, child in ipairs({ body:GetChildren() }) do
+	if child.width == 520 then
+		for _, region in ipairs({ child:GetChildren() }) do
+			if region.text then
+				rowTexts = rowTexts + 1
+				equal(region:GetJustifyH(), "LEFT", "shopping list row text is left aligned")
+			end
+		end
+	end
+end
+equal(rowTexts >= 2, true, "the shopping list rows carry a name and detail")
+
+local footer
+for _, child in ipairs({ window:GetChildren() }) do
+	if child.width == 330 and child.text then
+		footer = child
+	end
+end
+assert(footer, "the shopping list footer was built")
+equal(footer.text:find("  1 item has no price yet", 1, true) ~= nil, true, "one unpriced item reads in the singular")
+equal(footer.text:find("1 items have", 1, true), nil, "and not in the plural")
+
 local tracked = c.ns.db.trackedProfessions
 c.ns.db.trackedProfessions = {}
 c.ns.Changed("tracking")

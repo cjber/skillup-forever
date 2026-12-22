@@ -603,3 +603,9 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Abklingzeit" -- mt
 L["Cooldown remaining"] = "Verbleibende Abklingzeit" -- mt
 L["One craft per cooldown."] = "Eine Herstellung pro Abklingzeit." -- mt
+L["  %d item has no price yet"] = "  %d Gegenstand hat noch keinen Preis" -- mt
+L["%d reagent has no price"] = "%d Reagenz hat keinen Preis" -- mt
+L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =
+	"Route unvollständig: %d Rezept fehlt, weil seine Kosten oder Verkaufswerte unbekannt sind." -- mt
+L["This route is mostly %s: %d recipe is left out until its costs or sale values are known."] =
+	"Diese Route besteht hauptsächlich aus %s: %d Rezept fehlt, bis seine Kosten oder Verkaufswerte bekannt sind." -- mt

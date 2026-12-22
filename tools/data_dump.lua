@@ -227,6 +227,11 @@ for _, id in ipairs(ids(ns.VendorPatternSides or {})) do
 	add({ kind = "vendor_pattern", id = id, side = ns.VendorPatternSides[id] })
 end
 
+-- event_vendor: a vendor who only spawns during a game event
+for _, id in ipairs(ids(ns.EventVendors or {})) do
+	add({ kind = "event_vendor", id = id })
+end
+
 -- vendor_stock: the vendors whose limited stock an item shares
 for _, id in ipairs(ids(ns.LimitedStock or {})) do
 	local stock = {}
@@ -290,6 +295,7 @@ for _, kind in ipairs({
 	"loot",
 	"vendor_price",
 	"vendor_pattern",
+	"event_vendor",
 	"vendor_stock",
 	"node",
 	"node_entry",

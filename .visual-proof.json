@@ -1,10 +1,10 @@
 {
-  "input_digest": "9c907301550b1c0fec93ed931d66eb1ab62eec0d95f2b0f146ede3cfc811a85b",
-  "runtime_sha256": "9c907301550b1c0fec93ed931d66eb1ab62eec0d95f2b0f146ede3cfc811a85b",
-  "candidate": "cd509237762d0bb98dd00d04cfa2fc69590ce46f4820482e0329efad670c02b8",
-  "client_build": "1.60.1.71542 (Interface 16001)",
+  "input_digest": "873e74ced2de629b6e51735e663aa76e5feb914f64e9b428427d7a29a13a132e",
+  "runtime_sha256": "873e74ced2de629b6e51735e663aa76e5feb914f64e9b428427d7a29a13a132e",
+  "candidate": "03fbcf3d87ac888e46ea38dcecd02b40036e757f4cc89655601c68b2bad67b14",
+  "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "6334b62043e16e83ee89c477ba9e7f7c54b4f6c2",
+  "source_commit": "ee358617802f9fde17571e75a6483ea760dbec53",
   "flows": [
     {
       "name": "shopping",
@@ -16,8 +16,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/e7b873f69d88b7df9bb105b90d026aa7/raw/4f92139a6c97a67e1a16b71b378124c435c4b53e/1-shopping.png",
-      "sha256": "324886aca281fa6327ef6fce15cb60144e35b86759a054649378463ada4cf547"
+      "url": "https://gist.githubusercontent.com/cjber/3265ac5986219c37f0a942b4180b58a0/raw/6e56ca36b9295b7abb111b8464ea6794a8349914/1-shopping.png",
+      "sha256": "a4438e893884800a7ca111f291d329e78eb2358c8fd744a6948492a17f39f5be"
     }
   ]
 }

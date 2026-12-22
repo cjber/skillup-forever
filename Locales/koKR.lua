@@ -360,6 +360,7 @@ L["%s to %d"] = "%s, %d까지"
 L[" · "] = " · "
 L[", "] = ", "
 L[", price seen %d days ago"] = ", %d일 전 확인한 가격"
+L[", price seen %d day ago"] = ", %d일 전 확인한 가격" -- mt
 L["/skillup export - show the trainer requirements this character has seen, to paste into a report"] =
 	"/skillup export - 이 캐릭터가 확인한 전문가 요구 조건을 표시합니다. 보고서에 붙여 넣을 수 있습니다."
 L["/skillup issue - report a bug or request a feature with a ready-made GitHub issue link"] =

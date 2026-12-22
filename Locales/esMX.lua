@@ -360,6 +360,7 @@ L["%s to %d"] = "%s a %d"
 L[" · "] = " · "
 L[", "] = ", "
 L[", price seen %d days ago"] = ", precio visto hace %d días"
+L[", price seen %d day ago"] = ", precio visto hace %d día" -- mt
 L["/skillup export - show the trainer requirements this character has seen, to paste into a report"] =
 	"/skillup export - muestra los requisitos de instructor que ha visto este personaje, para pegar en un informe"
 L["/skillup issue - report a bug or request a feature with a ready-made GitHub issue link"] =

@@ -356,6 +356,7 @@ L["%s to %d"] = "%s至%d"
 L[" · "] = " · "
 L[", "] = "，"
 L[", price seen %d days ago"] = "，%d 天前的價格"
+L[", price seen %d day ago"] = "，%d 天前的價格" -- mt
 L["/skillup export - show the trainer requirements this character has seen, to paste into a report"] =
 	"/skillup export - 顯示此角色見過的訓練師要求，以便貼到報告中"
 L["/skillup issue - report a bug or request a feature with a ready-made GitHub issue link"] =

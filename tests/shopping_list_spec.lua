@@ -118,6 +118,12 @@ equal(text:find("SkillUp Forever shopping list", 1, true) ~= nil, true, "text he
 equal(text:find("Auction house", 1, true) ~= nil, true, "text source heading")
 equal(text:find("Silk Cloth", 1, true) ~= nil, true, "text item name")
 equal(text:find("price unknown", 1, true) ~= nil, true, "text marks unpriced items")
+equal(text:find("price seen 3 days ago", 1, true) ~= nil, true, "text dates an auction price")
+c.auctionAge = 1
+c.AuctionatorScan()
+c.Advance(1)
+equal(c.ns.ShoppingText():find("price seen 1 day ago", 1, true) ~= nil, true, "one day old reads in the singular")
+c.auctionAge = 3
 equal(text:find("|T", 1, true), nil, "plain money contains no texture markup")
 local routed
 c.G.ShortestPathForever = {

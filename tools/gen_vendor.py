@@ -226,6 +226,7 @@ def main():
         tables["creature_template"],
         faction_rows,
     )
+    sides = {item: side for item, side in sides.items() if item not in hidden}
     prices, absent = [], []
     price_ids = sorted(set(listed) | set(sides))
     for item_id in price_ids:
@@ -238,7 +239,7 @@ def main():
             raise ValueError(f"ItemSparse {item_id}: VendorStackCount {stack}, so no unit price")
         per_unit = int(row["BuyPrice"]) / stack
         prices.append((item_id, row["Display_lang"], per_unit))
-    sides = {item: side for item, side in sides.items() if item not in hidden and item in {row[0] for row in prices}}
+    sides = {item: side for item, side in sides.items() if item in {row[0] for row in prices}}
     names = {int(row["Entry"]): row["Name"] for row in tables["creature_template"]}
     event_names = {npc: names[npc] for npc in event_only}
     OUTPUT.write_text(render(prices, sides, event_names), encoding="utf-8")

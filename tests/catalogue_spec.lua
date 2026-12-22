@@ -222,6 +222,22 @@ equal(C.NPC(RISE_SELLER).side, "H", "as it does in a part of that city")
 equal(C.NPC(STORMWIND_SELLER).side, "A", "and inside an Alliance capital with the Alliance")
 equal(c.Frame(), false, "nothing is left running once settled")
 
+--[[ Event vendors ]]
+
+-- Ghost Mushroom (#1289): Lhara sells it only while the Darkmoon Faire is in town.
+local GHOST_MUSHROOM, LHARA = 8845, 14846
+local faire = Database()
+faire.items[GHOST_MUSHROOM] = { vendors = { LHARA, SELLER } }
+c = Load(faire, nil)
+equal(#c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors, 1, "the Faire's vendor is no source")
+equal(c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors[1], SELLER, "the others are")
+c = Load(faire, nil)
+c.ns.db.sellers[LHARA] = { items = { [GHOST_MUSHROOM] = true }, name = "Lhara", side = "" }
+c.ns.SellerFresh = function()
+	return true
+end
+equal(#c.ns.Catalogue.ItemSources(GHOST_MUSHROOM).vendors, 2, "until the player has bought at one")
+
 --[[ Either provider ]]
 
 c = Load(Database(), nil)

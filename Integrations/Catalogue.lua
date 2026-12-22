@@ -148,11 +148,22 @@ local function Cached(cache, id, read)
 	return record or nil
 end
 
+-- The Darkmoon Faire's vendors, who only spawn while the Faire is in town (classic-db's game_event_creature).
+-- QuestieDB lists them like any other, so they are a source only once the player has stood at one.
+local FAIRE_VENDORS = { [14844] = true, [14845] = true, [14846] = true, [14847] = true, [14860] = true }
+
 -- Questie's record of an item, with every vendor the player has seen selling it among its vendors.
 ---@param itemID integer
 ---@return SkillUpItemSources?
 local function ReadItem(itemID)
 	local found = Q.Item(itemID)
+	if found then
+		for index = #found.vendors, 1, -1 do
+			if FAIRE_VENDORS[found.vendors[index]] then
+				table.remove(found.vendors, index)
+			end
+		end
+	end
 	for npcID, seller in pairs(ns.db.sellers) do
 		if seller.items[itemID] and ns.SellerFresh(seller) then
 			found = found or { vendors = {}, quests = {}, drops = {} }

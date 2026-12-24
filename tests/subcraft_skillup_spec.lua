@@ -600,6 +600,27 @@ do
 	AssertExactCompletion(synthNs, synthPlan, "multi-step credited synthetic route")
 end
 
+-- A bag change on a followed route keeps its stored completion equal to the exact route completion.
+for _, case in ipairs({ { 1, 60, 33 }, { 2, 60, 34 }, { 3, 60, 35 } }) do
+	local bagClient, first = Tailoring(case[1], case[2])
+	local bagNs = bagClient.ns
+	assert(first.target == case[2], "the followed route starts at its target")
+	bagClient.bags[2996] = case[3]
+	bagClient.Fire("BAG_UPDATE_DELAYED")
+	bagClient.Advance(0)
+	local followed = bagNs.PlanRoute(bagNs.RouteProfessions()[TAILORING])
+	AssertExactCompletion(bagNs, followed, "Tailoring " .. case[1] .. " to " .. case[2] .. " after 33..35 bolts")
+end
+for _, held in ipairs({ 1, 5, 24, 40 }) do
+	local bagClient = Tailoring(18, 43)
+	local bagNs = bagClient.ns
+	bagClient.bags[2996] = held
+	bagClient.Fire("BAG_UPDATE_DELAYED")
+	bagClient.Advance(0)
+	local followed = bagNs.PlanRoute(bagNs.RouteProfessions()[TAILORING])
+	AssertExactCompletion(bagNs, followed, "Tailoring 18 to 43 after " .. held .. " held bolts")
+end
+
 -- At skill 30 under the 75 cap, the maker credit raises the parent to 75 and stops there: its crafts budget
 -- must be chosen for the capped parent range, not trimmed after the old budget was made.
 do

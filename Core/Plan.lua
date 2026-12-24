@@ -1524,6 +1524,53 @@ local function CreditHolds(skillLine, part, fromSkill, credit)
 	return ns.Model.CraftsChance(OwnMakes(skillLine, part), fromSkill, fromSkill + credit) >= ns.Model.ROUTE_CONFIDENCE
 end
 
+---@class SkillUpCompletionStep
+---@field fromSkill number
+---@field subcraftSkill? integer
+---@field toSkill number
+---@field thresholds? number[]
+---@field skillUps? integer
+---@field crafts number
+
+-- Exact route completion from each step's real start, credit, end, thresholds, skill ups and crafts, with its
+-- expansion: credited steps use their own sub-crafts then their parent crafts, other steps their parent crafts.
+-- Also returns the credited step with the lowest exact chance, for SettleCredit.
+---@param skillLine integer
+---@param steps SkillUpCompletionStep[]
+---@param expanded SkillUpExpanded[]
+---@return number completion
+---@return integer? lowestIndex
+local function RouteCompletion(skillLine, steps, expanded)
+	local completion = 1
+	local lowestIndex, lowestChance
+	for index, step in ipairs(steps) do
+		local credit = step.subcraftSkill or 0
+		local chance
+		if credit > 0 then
+			local makes = OwnMakes(skillLine, expanded[index])
+			makes[#makes + 1] = {
+				thresholds = step.thresholds,
+				skillUps = step.skillUps or 1,
+				crafts = step.crafts,
+			}
+			chance = ns.Model.CraftsChance(makes, step.fromSkill, step.toSkill)
+		else
+			chance = ns.Model.CompletionChance(
+				step.thresholds,
+				step.fromSkill,
+				step.toSkill,
+				step.skillUps or 1,
+				step.crafts
+			)
+		end
+		completion = completion * chance
+		if credit > 0 and (not lowestChance or chance < lowestChance) then
+			lowestChance, lowestIndex = chance, index
+		end
+	end
+	return completion, lowestIndex
+end
+
 -- Budget the segments' parent legs jointly and write their crafts.
 ---@param segments SkillUpSegment[]
 ---@param restockCost number
@@ -1616,32 +1663,8 @@ local function SettleCredit(skillLine, segments, expanded)
 	local completion
 	while true do
 		Settle()
-		completion = 1
-		local lowestIndex, lowestChance
-		for index, segment in ipairs(segments) do
-			local chance
-			if (segment.subcraftSkill or 0) > 0 then
-				local makes = OwnMakes(skillLine, expanded[index])
-				makes[#makes + 1] = {
-					thresholds = segment.thresholds,
-					skillUps = segment.skillUps or 1,
-					crafts = segment.crafts,
-				}
-				chance = ns.Model.CraftsChance(makes, segment.fromSkill, segment.toSkill)
-			else
-				chance = ns.Model.CompletionChance(
-					segment.thresholds,
-					segment.fromSkill,
-					segment.toSkill,
-					segment.skillUps or 1,
-					segment.crafts
-				)
-			end
-			completion = completion * chance
-			if (segment.subcraftSkill or 0) > 0 and (not lowestChance or chance < lowestChance) then
-				lowestChance, lowestIndex = chance, index
-			end
-		end
+		local lowestIndex
+		completion, lowestIndex = RouteCompletion(skillLine, segments, expanded)
 		if completion >= ns.Model.ROUTE_CONFIDENCE or not lowestIndex then
 			break
 		end
@@ -1934,7 +1957,8 @@ end
 
 -- A followed route kept across a bag change takes its sub-crafts from today's bags: held inputs may now make an
 -- intermediate, or held copies cover it, so the steps match what Reagents asks for (#858). The crafts stay.
--- False when a step credits more points than its sub-crafts can give, so the caller rebuilds it.
+-- False when a step credits more points than its sub-crafts can give, or the exact route falls below confidence,
+-- so the caller rebuilds it.
 ---@param plan SkillUpPlan
 ---@param expanded SkillUpExpanded[]
 ---@return boolean
@@ -1942,7 +1966,11 @@ local function RefreshSubcrafts(plan, expanded)
 	local modifier = plan.profession.modifier
 	-- Prepare costs before editing the committed route. Cost reads can yield or fail.
 	local materials, cost = {}, plan.cost
+	local credited = false
 	for index, craft in ipairs(plan.crafts) do
+		if (craft.subcraftSkill or 0) > 0 then
+			credited = true
+		end
 		if
 			not CreditHolds(
 				plan.profession.skillLine,
@@ -1962,6 +1990,24 @@ local function RefreshSubcrafts(plan, expanded)
 			local after = PricedStepCost(craft.recipeID, craft.crafts, revised, value, net, newReused) or 0
 			cost = cost - before + after
 		end
+	end
+	if credited then
+		local steps = {}
+		for index, craft in ipairs(plan.crafts) do
+			steps[index] = {
+				fromSkill = StepStart(craft) + modifier,
+				subcraftSkill = craft.subcraftSkill,
+				toSkill = craft.to + modifier,
+				thresholds = ns.Model.Get(craft.recipeID),
+				skillUps = craft.skillUps,
+				crafts = craft.crafts,
+			}
+		end
+		local completion = RouteCompletion(plan.profession.skillLine, steps, expanded)
+		if completion < ns.Model.ROUTE_CONFIDENCE then
+			return false
+		end
+		plan.completion = completion
 	end
 	plan.cost, planExpansions[plan] = cost, expanded
 	for index, craft in ipairs(plan.crafts) do

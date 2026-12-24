@@ -1,22 +1,15 @@
 {
-  "input_digest": "5388e62dcdb7705ef0c736aed35026174b42b76cf130aedb6c56e2d5628d1f5f",
-  "runtime_sha256": "5388e62dcdb7705ef0c736aed35026174b42b76cf130aedb6c56e2d5628d1f5f",
-  "candidate": "94b277fff7b6582efd274ff8575205cb0fcc561f5f8eaf9586450b5c275c5e91",
+  "input_digest": "04e7ab04a3d4db5d0714035af04465b0039a08a806e22341f8d84c7c77c859dc",
+  "runtime_sha256": "04e7ab04a3d4db5d0714035af04465b0039a08a806e22341f8d84c7c77c859dc",
+  "candidate": "a0d679eb08ca34b4da63781dd015b719f23db71a4878f6675db367eca538fd21",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "937be84b9a79e61bae279738adfee4971e705096",
+  "source_commit": "76fd02322bc7ce4c68b070094ca3ef1188759cb2",
   "flows": [
     {
-      "name": "tooltip",
+      "name": "sorted",
       "steps": [
-        "sha256:d2ef1006a49ce980baf1654abbde61b8e5cf52cbf02fd3c7dbe2134baf89b36e tooltip.lua"
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "replanned",
-      "steps": [
-        "sha256:13de9340cc3ca7277adc3495edb8e0d4929af6888a2313800fe707b34bdca7f2 replanned.lua"
+        "sha256:d9f7b50b055f7a2b02755ed66c5d17836cdd58f97921e09cbe5c71fcf7bad3b9 sorted.lua"
       ],
       "inputs": [
         {
@@ -26,30 +19,69 @@
       "result": "pass"
     },
     {
-      "name": "recalculating",
+      "name": "collapsed",
       "steps": [
-        "sha256:39890a7a79a5508595ca5bf3581e3c347fae44a4ee379dc13340e775f094ae0c recalculating.lua"
+        "sha256:a64c2bf0e4bec46f180633726197d33c25d491f155f4d730189c7f881fe110c4 collapsed.lua"
       ],
       "inputs": [
         {
           "type": "/cast Leatherworking"
         }
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "opened",
+      "steps": [
+        "sha256:55006a1e828702dd3c4ea93ac956f8362386f9502a7d2114abd2350c41615824 opened.lua"
+      ],
+      "inputs": [
+        {
+          "type": "/cast Leatherworking"
+        }
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "route",
+      "steps": [
+        "sha256:4402d55688155844793a0fad85ab4a4703a9ce6298f18a9946b0a1f54aa909af route.lua"
+      ],
+      "inputs": [
+        {
+          "type": "/cast Leatherworking"
+        }
+      ],
+      "result": "pass"
+    },
+    {
+      "name": "shopping",
+      "steps": [
+        "sha256:f8d90b0667d735bb8c830fa6c3a64e84a74e0f3a3a629b0714e08ff5f143f31a shopping.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/fdffbed557c1ee1183a0b5efd982eb88/raw/565e9b4dfff35249645234da02ba454c85b7c725/1-tooltip.png",
-      "sha256": "6421acbdf9be640c08b8e6acc0cdf2b476e4996c2fd81a72c570769e62ca07bf"
+      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/1-sorted.png",
+      "sha256": "4ae637ccad68e6e77a835f3a8aa037cdb8b840610e1d17d1dea0414c4b12d161"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/fdffbed557c1ee1183a0b5efd982eb88/raw/565e9b4dfff35249645234da02ba454c85b7c725/2-replanned.png",
-      "sha256": "16130ed607bf497c38e4d38ac625596dd81296dd3658e8a58e5c9772748ea12e"
+      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/2-collapsed.png",
+      "sha256": "e64b751699edb38e9505847da658209db342d127292c5906d33bb7289447b627"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/fdffbed557c1ee1183a0b5efd982eb88/raw/565e9b4dfff35249645234da02ba454c85b7c725/3-recalculating.png",
-      "sha256": "be0f0c5eae8b5fa6ad0918fc613e118f896a1a32d8eebd81a78a026882be6363"
+      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/3-opened.png",
+      "sha256": "95719b1c1f9a013126b8939a3a0680fb68500eeb31c6263afc9febc7fdadf4f7"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/4-route.png",
+      "sha256": "219bc8c5bc1a9c802652e78cdd173b367c9acf439b4288b4fac559f1edf3f9b3"
+    },
+    {
+      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/5-shopping.png",
+      "sha256": "ff33c5dc113cdde3884cf766eed3ffdc2cd8fc8b4049bb5cf596a7bfb61f7420"
     }
   ]
 }

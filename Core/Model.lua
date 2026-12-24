@@ -570,7 +570,8 @@ function Model.BudgetSegments(segments, confidence, restockCost)
 	for index = 1, count do
 		local segment = segments[index]
 		local thresholds = segment.thresholds
-		local leg = thresholds and NewLeg(thresholds, segment.fromSkill, segment.toSkill, segment.skillUps)
+		local fromSkill = segment.fromSkill + (segment.subcraftSkill or 0)
+		local leg = thresholds and NewLeg(thresholds, fromSkill, segment.toSkill, segment.skillUps)
 			or { crafts = 0, p = 0 }
 		legs[index] = leg
 		budgets[index] = leg.crafts
@@ -720,6 +721,8 @@ local function Planner(snapshot)
 	-- A walk can reuse a batch quote at any skill until it spends from the pool or stock ledger.
 	---@type table<integer, table<number, number|false>>
 	local stockQuotes = {}
+	-- Per recipe, its same-profession sub-crafts per craft, or false when it has none.
+	local subcraftBase = {}
 
 	---@param recipe SkillUpCandidate
 	---@param skill number
@@ -894,6 +897,48 @@ local function Planner(snapshot)
 		return (cost or 0) / ups, chance
 	end
 
+	-- The expected skill points a step's same-profession sub-crafts give first, at the skill where each is made and
+	-- bounded by `maxSkill`. The list holds the crafts Expand would make after held copies, deepest first; the
+	-- expectation is left unrounded so a step's accumulated points are only credited when whole.
+	---@param list {recipeID: integer, crafts: number}[]
+	---@param parentCrafts number
+	---@param skill number
+	---@param maxSkill number
+	---@return number
+	local function ExpectedSubcraftPoints(list, parentCrafts, skill, maxSkill)
+		local expected = 0
+		for _, sub in ipairs(list) do
+			local maker = byID[sub.recipeID]
+			local count = parentCrafts * sub.crafts
+			if maker and count and count > 0 then
+				local t, ups = maker.thresholds, math.max(maker.skillUps or 1, 1)
+				local full = math.floor(count)
+				local fraction = count - full
+				local last = full + (fraction > 0 and 1 or 0)
+				for index = 1, last do
+					if index % 64 == 0 then
+						ns.PlanCheckpoint()
+					end
+					local at = skill + math.ceil(expected - 1e-9)
+					if at >= maxSkill then
+						break
+					end
+					local chance = Model.Chance(t, at)
+					if not chance or chance <= 0 then
+						break
+					end
+					local gain = Model.Gain(t, at, ups, maxSkill - at)
+					if gain <= 0 then
+						break
+					end
+					local weight = index <= full and 1 or fraction
+					expected = expected + chance * gain * weight
+				end
+			end
+		end
+		return expected
+	end
+
 	-- A fresh copy of what the bags and bank hold, for one walk to take reagents out of.
 	---@return table<integer, number>
 	local function CopyHeld()
@@ -966,7 +1011,8 @@ local function Planner(snapshot)
 			segment.cost = cost
 			segment.reagentCost = reagentCost
 			if not route.completion then
-				segment.crafts = Covered(t, segment.fromSkill, segment.toSkill, segment.skillUps)
+				local parentFrom = segment.fromSkill + (segment.subcraftSkill or 0)
+				segment.crafts = Covered(t, parentFrom, segment.toSkill, segment.skillUps)
 			end
 			if candidate and IsPooled(candidate) then
 				local pooledCost
@@ -1009,6 +1055,7 @@ local function Planner(snapshot)
 		local pool = CopyHeld()
 		stockQuotes = {}
 		local stock
+		local segment, subExpected, maxSub = nil, 0, nil
 		while route.reachedSkill < target do
 			ns.PlanCheckpoint()
 			local skill = route.reachedSkill
@@ -1042,16 +1089,35 @@ local function Planner(snapshot)
 				route.stopReason = "no_recipe"
 				break
 			end
-			local segment = route.segments[#route.segments]
 			if not segment or segment.recipeID ~= best.recipeID then
 				segment = { recipeID = best.recipeID, fromSkill = skill, toSkill = skill, skillUps = best.skillUps }
 				route.segments[#route.segments + 1] = segment
+				subExpected = 0
+				maxSub = snapshot.subcraftCap and math.max(0, snapshot.subcraftCap(skill) - skill) or nil
 			end
-			segment.toSkill = skill + gain
-			route.reachedSkill = skill + gain
+			local recipeSubs = subcraftBase[best.recipeID]
+			if recipeSubs == nil then
+				recipeSubs = snapshot.subcrafts and snapshot.subcrafts(best.recipeID, 1) or false
+				subcraftBase[best.recipeID] = recipeSubs
+			end
+			local parentCrafts
+			if recipeSubs and #recipeSubs > 0 then
+				parentCrafts = ExpectedCrafts(best.thresholds, skill)
+				local list = next(pool) and snapshot.subcrafts(best.recipeID, parentCrafts, pool) or recipeSubs
+				subExpected = subExpected + ExpectedSubcraftPoints(list, parentCrafts, skill, target)
+			end
+			local whole = math.floor(subExpected + 1e-9)
+			local already = segment.subcraftSkill or 0
+			local extraSkill =
+				math.max(0, math.min(whole - already, (maxSub or math.huge) - already, target - skill - gain))
+			segment.toSkill = skill + gain + extraSkill
+			if already + extraSkill > 0 then
+				segment.subcraftSkill = already + extraSkill
+			end
+			route.reachedSkill = segment.toSkill
 			if IsPooled(best) then
 				stockQuotes = {}
-				local expected = ExpectedCrafts(best.thresholds, skill)
+				local expected = parentCrafts or ExpectedCrafts(best.thresholds, skill)
 				if best.stockSensitive and stockCost then
 					stock = stock or {}
 					stockCost(best.recipeID, expected, pool, stock, true)

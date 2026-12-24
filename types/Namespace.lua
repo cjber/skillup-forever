@@ -484,6 +484,8 @@ SkillUpForeverDB = nil
 ---@field buffs? table<integer, true> Recipes whose product is a buff this character's level can use: they win a tie.
 ---@field restockCost? number Copper for one trip to buy more when a leg falls short; 0 leaves it out.
 ---@field held? table<integer, integer> What the bags and bank hold of every reagent those recipes could use.
+---@field subcrafts? fun(recipeID: integer, crafts: number, pool?: table<integer, number>): {recipeID: integer, crafts: number}[] Same-profession sub-crafts per craft, deepest first.
+---@field subcraftCap? fun(skill: number): number Effective cap a step starting at skill may credit sub-craft skill up to.
 
 ---@class SkillUpSegment
 ---@field recipeID integer
@@ -491,6 +493,7 @@ SkillUpForeverDB = nil
 ---@field toSkill number
 ---@field crafts number
 ---@field skillUps? integer
+---@field subcraftSkill? integer Expected skill points the step's sub-crafts credit before its parent crafts.
 ---@field thresholds? number[] The recipe's skill range, kept for the joint budget.
 ---@field cost? number The recipe's net cost per craft, before its time.
 ---@field reagentCost? number What one craft's reagents cost, before the crafted item's value.
@@ -526,6 +529,7 @@ SkillUpForeverDB = nil
 ---@field cooldown? number Seconds between crafts for a recipe with a cooldown.
 ---@field points number Skill points the step reaches.
 ---@field skillUps integer Skill points one craft grants.
+---@field subcraftSkill? integer Expected skill points its sub-crafts credit before this craft starts.
 ---@field color string The recipe's colour where the craft starts.
 ---@field station? string Where the client says the recipe is made.
 ---@field raw SkillUpRawInput[] Missing inputs after expanding sub-crafts.
@@ -552,6 +556,7 @@ SkillUpForeverDB = nil
 ---@field rank? SkillUpRank
 ---@field training? SkillUpPlanTraining
 ---@field subcraft? SkillUpSubCraft
+---@field afterSubcrafts? boolean A rank that waits for the craft's sub-crafts to reach it.
 ---@field craft? SkillUpPlanCraft
 ---@field band? SkillUpPlanBand The skill band the step is walked in.
 

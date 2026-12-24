@@ -780,7 +780,7 @@
     },
     {
       "source": "UI/DetailsBar.lua",
-      "sha256": "c4c199110307d785af3b7bc713ae530399b4e8ed8f70a9d7d158127b3a28213a",
+      "sha256": "eab7b2d676ac51222e9fdf94bf6dbdbc154245e96da90a2cfee87429280a0107",
       "review": "Read AttachDetailsBar, Refresh and the CreateSkillBar/LayoutSkillBar calls into Tooltip.lua. This file sets no localized phrase itself; it reparents the shared skill bar. Tooltip producer coverage and dynamic threshold values are excluded. Reviewed #1302: only when and where the bar is placed changed; no font or widget binding changed.",
       "bindings": []
     }

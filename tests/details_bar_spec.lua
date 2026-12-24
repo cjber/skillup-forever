@@ -191,6 +191,17 @@ equal(details:IsShown(), false, "and hides when the reagents run down to it")
 target.shown = false
 selectRecipe()
 equal(details:IsShown(), true, "a recipe without a target slot is measured from its reagents")
+for _, window in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild" }) do
+	local own = G.C_TradeSkillUI[window]
+	G.C_TradeSkillUI[window] = function()
+		return true
+	end
+	selectRecipe()
+	equal(details:IsShown(), false, window .. ": the bottom strip is the window's own, so the band stays hidden")
+	G.C_TradeSkillUI[window] = own
+	selectRecipe()
+	equal(details:IsShown(), true, window .. ": and it is back in the player's own window")
+end
 minimized = true
 selectRecipe()
 equal(details.points[1][2], outputText, "the minimized window draws no description, so the band is under the name")

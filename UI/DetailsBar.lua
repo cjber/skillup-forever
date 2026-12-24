@@ -140,7 +140,9 @@ function ns.RefreshDetailsBar()
 	frame:ClearAllPoints()
 	if HasDescription(info and info.recipeID) then
 		local y = ns.IsAuctionRowShown() and ABOVE_AUCTION_ROW_Y or BOTTOM_Y
-		if ns.DetailsBarBottomRoom(form, height, y) == false then
+		-- A linked or guild window's bottom strip holds its own lines and other addons' rows (#1189).
+		local taken = C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild()
+		if taken or ns.DetailsBarBottomRoom(form, height, y) == false then
 			frame:Hide()
 			return
 		end

@@ -55,6 +55,7 @@ Credit for the reports and requests behind the addon.
 | [viceaperez](https://github.com/viceaperez) | Optional beta setting to sort the game's own recipe rows so bag right-clicks keep working | GitHub; #1201 |
 | [zazomazzo](https://github.com/zazomazzo) | Herb tooltips use Forever's later yellow-to-green point | GitHub; #1196 |
 | [MatthewSokol](https://github.com/MatthewSokol) | API for live auction prices and on-demand replans; alt counts exclude current character with surnames | GitHub; #1158, #1159 |
+| martinboy1974 | Thresholds bar shows on opening the window, and for Enchanting | CurseForge; #1302 |
 | TheCyberKnight | Recipe names stay readable beside the skill-up chance | CurseForge; thread 100067037; #1126 |
 | leepeque | SkillUp pages stay visible under Naowh Forever's professions skin | CurseForge; thread 100079215; #1152 |
 | airplaner | The route opens in the skill bracket you are in | Discord; message 1580647291113439262; #1182 |

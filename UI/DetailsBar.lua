@@ -6,20 +6,23 @@ if ns.broken then
 end
 
 -- The recipe tooltip's skill bar on the crafting page itself (#172): the selected recipe's orange, yellow, green
--- and grey thresholds with the pip at your skill, just under the recipe, instead of only on the hover. It draws
+-- and grey thresholds with the pip at your skill, on the recipe's page instead of only on the hover. It draws
 -- the tooltip's own bar (ns.CreateSkillBar and ns.LayoutSkillBar) from the same numbers.
 
 -- The details pane stacks the recipe's icon and name, the client's own description slot beneath them, then the
 -- reagents header. The bar goes in the name's column, under the name or the tool requirement the client draws
 -- below it, so it clears the icon; and it only draws where the client has left it that room above the reagents
 -- header, so a wrapped name or a tool line that filled the space keeps it hidden instead of covering anything.
--- A native description takes that space too, and keeps the bar hidden as before (#660, #674).
+-- A native description takes that space too (#660, #674), so a described recipe, which is every enchant, has the bar
+-- along the bottom of the pane instead (#1302). Straight under the reagents is where Auctionator and CraftProfit
+-- draw their lines (#476).
 local BAR_GAP = 6
+-- The reagents' own left edge, and clear above the client's Track Recipe checkbox.
+local BOTTOM_X, BOTTOM_Y = 28, 43
 
 ---@class SkillUpDetailsBar : Frame
 ---@field bar SkillUpBar
 ---@field form SkillUpSchematicForm
----@field nativeDescription FontString?
 
 ---@type SkillUpDetailsBar?
 local frame
@@ -27,14 +30,14 @@ local frame
 local recipeID
 local waitingForLayout = false
 
----@param description FontString?
+-- Whether the client writes a description on the recipe's page. Asked of the client, not read off the pane, which
+-- fills it in late while the recipe's items load. The minimized window has none.
+---@param id integer?
 ---@return boolean
-local function DescriptionVisible(description)
-	return description ~= nil
-		and description.IsShown ~= nil
-		and description:IsShown()
-		and description.GetText ~= nil
-		and (description:GetText() or "") ~= ""
+local function HasDescription(id)
+	return id ~= nil
+		and not ProfessionsUtil.IsCraftingMinimized()
+		and (ns.Readable(C_TradeSkillUI.GetRecipeDescription(id, {})) or "") ~= ""
 end
 
 -- What the bar draws for a recipe at a skill: its four thresholds and where the player's skill sits on them.
@@ -93,6 +96,26 @@ function ns.DetailsBarRoom(form, anchor, height)
 	return bottom - top >= height + BAR_GAP
 end
 
+-- Whether the reagents, and an enchant's target slot under them, stop short of the bar along the pane's bottom.
+-- nil before the client has laid the pane out.
+---@param form SkillUpSchematicForm
+---@param height number
+---@return boolean? room
+function ns.DetailsBarBottomRoom(form, height)
+	local lowest = form.OptionalReagents
+	if not lowest or not lowest:IsShown() then
+		lowest = form.Reagents
+	end
+	if not lowest or not lowest:IsShown() then
+		return true
+	end
+	local bottom, floor = lowest:GetBottom(), form:GetBottom()
+	if bottom == nil or floor == nil then
+		return nil
+	end
+	return bottom - floor >= BOTTOM_Y + height + BAR_GAP
+end
+
 local function Refresh()
 	if not frame then
 		return
@@ -104,31 +127,30 @@ local function Refresh()
 	end
 	local ctx = ns.SkillContext()
 	local t, skill = ns.DetailsBar(recipeID and ns.RangeThresholds(ctx, recipeID), ctx and ctx.skill)
+	if t == nil or skill == nil or not ns.db.detailsBar then
+		frame:Hide()
+		return
+	end
+	local height = frame.bar:GetHeight()
+	-- The description on the page is the open recipe's; the thresholds are its highest learned rank's.
+	local info = form.GetRecipeInfo and form:GetRecipeInfo()
 	local anchor = ns.DetailsBarAnchor(form)
-	if
-		t == nil
-		or skill == nil
-		or not ns.db.detailsBar
-		or DescriptionVisible(frame.nativeDescription)
-		or anchor == nil
-		or ns.DetailsBarRoom(form, anchor, frame.bar:GetHeight()) == false
-	then
-		frame:SetShown(false)
+	frame:ClearAllPoints()
+	if HasDescription(info and info.recipeID) then
+		if ns.DetailsBarBottomRoom(form, height) == false then
+			frame:Hide()
+			return
+		end
+		frame:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", BOTTOM_X, BOTTOM_Y)
+	elseif anchor and ns.DetailsBarRoom(form, anchor, height) ~= false then
+		frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -BAR_GAP)
+	else
+		frame:Hide()
 		return
 	end
 	ns.LayoutSkillBar(frame.bar, t, skill)
-	frame:ClearAllPoints()
-	frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -BAR_GAP)
 	frame.bar:Show()
 	frame:SetShown(true)
-end
-
--- The window's selection is kept even while the bar is hidden, so turning the setting back on draws it again.
----@param _ Frame
----@param info TradeSkillRecipeInfo?
-local function OnRecipeSelected(_, info)
-	recipeID = ns.DetailsBarRecipe(info)
-	Refresh()
 end
 
 -- Parent the bar to the schematic so it shares the native recipe's visibility when the preview replaces it.
@@ -142,7 +164,6 @@ function ns.AttachDetailsBar()
 	end
 	local details = CreateFrame("Frame", nil, form) --[[@as SkillUpDetailsBar]]
 	details.form = form
-	details.nativeDescription = form.Description
 	details.bar = ns.LayoutSkillBar(ns.CreateSkillBar(), { 1, 26, 41, 56 }, 1)
 	details:SetSize(250, details.bar:GetHeight())
 	details.bar:SetParent(details)
@@ -150,10 +171,10 @@ function ns.AttachDetailsBar()
 	details.bar:SetPoint("TOPLEFT", details, "TOPLEFT")
 	details:Hide()
 	frame = details
-	EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", OnRecipeSelected, details)
+	-- The selection is kept even while the bar is hidden, so turning the setting back on draws it again.
 	local function SyncSelection()
-		local info = form.GetRecipeInfo and form:GetRecipeInfo()
-		OnRecipeSelected(details, info)
+		recipeID = ns.DetailsBarRecipe(form.GetRecipeInfo and form:GetRecipeInfo())
+		Refresh()
 	end
 	local function RefreshAfterLayout()
 		if waitingForLayout then
@@ -173,6 +194,9 @@ function ns.AttachDetailsBar()
 		details:Hide()
 	end)
 	form:HookScript("OnShow", RefreshAfterLayout)
+	-- The client announces a selection before it lays that recipe out, so placing the bar then would place it by the
+	-- last recipe's page (#1302).
+	EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", RefreshAfterLayout, details)
 	ns.WhenEvent("TRADE_SKILL_SHOW", RefreshAfterLayout)
 	ns.WhenStale("detailsBar", Refresh)
 	SyncSelection()

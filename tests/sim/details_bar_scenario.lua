@@ -40,7 +40,7 @@ scenario("The selected recipe's skill band clears the recipe icon and the Reagen
 	local form = frame.CraftingPage.SchematicForm
 	local band
 	local function find(child)
-		if child.bar ~= nil and child.nativeDescription ~= nil then
+		if child.bar ~= nil and child.form ~= nil then
 			band = child
 			return
 		end
@@ -83,4 +83,126 @@ scenario("The selected recipe's skill band clears the recipe icon and the Reagen
 	sim:openProfessions(197)
 	assert(visibleOnOpen == false, "the previous band stays hidden until the reopened pane is laid out")
 	assert(band:IsVisible(), "the current band draws after the reopened pane is laid out")
+end)
+
+-- #1302: the client writes a recipe's description after it announces the selection, so the band must be placed from the
+-- pane it ends up with, not the one the last recipe left. A description takes the band's place under the name, so the
+-- band goes along the pane's bottom, which is where every enchant (a description, a rod and a target slot) shows it.
+local DESCRIBED, PLAIN, ENCHANT, OTHER_ENCHANT = 2964, 12079, 7426, 7771
+
+local function Band(form)
+	for _, child in ipairs({ form:GetChildren() }) do
+		if child.bar ~= nil and child.form ~= nil then
+			return child
+		end
+	end
+end
+
+local function AssertClear(form, band, label)
+	assert(band:IsVisible(), label .. ": the band shows")
+	local function Clear(region, name)
+		if region:IsShown() then
+			assert(
+				band:GetBottom() >= region:GetTop() or band:GetTop() <= region:GetBottom(),
+				("%s: the band clears the %s"):format(label, name)
+			)
+		end
+	end
+	Clear(form.OutputText, "name")
+	Clear(form.RequiredTools, "tool line")
+	Clear(form.Description, "description")
+	Clear(form.Reagents, "reagents")
+	Clear(form.OptionalReagents, "enchant's target")
+	Clear(form.TrackRecipeCheckbox, "Track Recipe checkbox")
+	assert(band:GetBottom() >= form:GetBottom(), label .. ": the band stays inside the details pane")
+end
+
+local function OpenAndClick(sim, profession, descriptions, tools)
+	sim.world.professions = { profession }
+	sim:login()
+	sim.impl["C_TradeSkillUI.GetRecipeDescription"] = function(recipeID)
+		return descriptions[recipeID] or ""
+	end
+	sim.impl["C_TradeSkillUI.GetRecipeRequirements"] = function()
+		return tools
+	end
+	-- An enchant makes no item and has a slot for its target. The sim reports item 0, where the pane's setup stops.
+	local schematic = sim.impl["C_TradeSkillUI.GetRecipeSchematic"]
+	sim.impl["C_TradeSkillUI.GetRecipeSchematic"] = function(...)
+		local result = schematic(...)
+		if result and result.outputItemID == 0 then
+			result.outputItemID, result.recipeType = nil, sim.G.Enum.TradeskillRecipeType.Enchant
+		end
+		return result
+	end
+	local form = sim:openProfessions(profession.skillLineID).CraftingPage.SchematicForm
+	sim:advance(0.3)
+	local band = assert(Band(form), "the band is attached to the details pane")
+	AssertClear(form, band, "on open")
+	for _ = 1, 2 do
+		for _, recipe in ipairs(profession.recipes) do
+			for _, row in ipairs(sim:recipeRows()) do
+				if row.recipeInfo.recipeID == recipe.id then
+					sim:click(row.frame)
+					sim:advance(0.3)
+					break
+				end
+			end
+			assert(form:GetRecipeInfo().recipeID == recipe.id, recipe.name .. " is selected")
+			AssertClear(form, band, recipe.name)
+		end
+	end
+	sim:closeProfessions()
+	sim:expectNoErrors(ADDON)
+end
+
+scenario("The skill band follows each selected recipe, with or without a description", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	OpenAndClick(sim, {
+		skillLineID = 197,
+		name = "Tailoring",
+		skill = 93,
+		max = 150,
+		categories = { { id = 1, name = "Cloth" } },
+		recipes = {
+			{ id = DESCRIBED, name = "Bolt of Woolen Cloth", category = 1, itemID = 4303, reagents = { { 2592, 3 } } },
+			{
+				id = PLAIN,
+				name = "Double-Stitched Woolen Shoulders",
+				category = 1,
+				itemID = 7048,
+				reagents = { { 4338, 3 }, { 10290, 1 } },
+			},
+		},
+	}, { [DESCRIBED] = "A bolt of woolen cloth." }, {})
+end)
+
+scenario("Enchanting recipes, with a description and a rod, show the skill band", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	OpenAndClick(sim, {
+		skillLineID = 333,
+		name = "Enchanting",
+		skill = 40,
+		max = 75,
+		categories = { { id = 1, name = "Enchants" } },
+		recipes = {
+			{
+				id = ENCHANT,
+				name = "Enchant Chest - Minor Absorption",
+				category = 1,
+				reagents = { { 10940, 2 }, { 10938, 1 } },
+			},
+			{
+				id = OTHER_ENCHANT,
+				name = "Enchant Cloak - Minor Protection",
+				category = 1,
+				reagents = { { 10940, 3 } },
+			},
+		},
+	}, {
+		[ENCHANT] = "Permanently enchant a chest to have a 2% chance per hit of giving you 10 points of damage absorption.",
+		[OTHER_ENCHANT] = "Permanently enchant a cloak to provide 10 additional armor.",
+	}, { { name = "Runed Copper Rod", met = true } })
 end)

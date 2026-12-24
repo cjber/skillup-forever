@@ -690,6 +690,10 @@ local ns = {
 	end,
 	SetOnlyBuffsForLevel = noop,
 }
+function ns.RecipeOutput(recipeID)
+	local recipe = ns.RecipeData and ns.RecipeData[recipeID]
+	return recipe and recipe.output or { itemID = recipeID, quantity = 1 }
+end
 function ns.CanGather(itemID)
 	if ns.LootedFrom[itemID] then
 		return "loot"

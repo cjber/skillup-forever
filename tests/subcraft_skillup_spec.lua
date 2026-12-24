@@ -1,6 +1,6 @@
 -- Run from the repository root: luajit tests/subcraft_skillup_spec.lua
--- Issue #1296: a route must credit the expected skill points its own sub-crafts give, so later steps start
--- higher, parent budgets only cover what the parent supplies, and steps the sub-crafts make unnecessary vanish.
+-- Issue #1296: a route credits the skill points its own sub-crafts give at the route's confidence, so later
+-- steps start higher and parent budgets only cover what the parent supplies.
 local Client = dofile("tests/client.lua")
 local equal = Client.equal
 
@@ -8,9 +8,43 @@ local TAILORING, LEATHERWORKING = 197, 165
 local LINEN, THREAD, BLEACH = 2589, 2320, 2324
 local BOLT, BAG = 2963, 3755
 
+local function StepStart(craft)
+	return craft.from - (craft.subcraftSkill or 0)
+end
+
+local function SameProfessionSubs(ns, skillLine, craft)
+	local subs = {}
+	for _, sub in ipairs(craft.subcrafts or {}) do
+		local recipe = ns.RecipeData[sub.recipeID]
+		if recipe and recipe.skillLine == skillLine then
+			subs[#subs + 1] = sub
+		end
+	end
+	return subs
+end
+
+-- Whether the same-profession sub-crafts listed on a craft, in their list order, cover its credited points
+-- from the step's real start at the route's confidence.
+local function CreditCovered(ns, profession, craft)
+	local credit = craft.subcraftSkill or 0
+	if credit <= 0 then
+		return true
+	end
+	local from = StepStart(craft) + profession.modifier
+	local to = from + credit
+	local makes = {}
+	for _, sub in ipairs(SameProfessionSubs(ns, profession.skillLine, craft)) do
+		makes[#makes + 1] = {
+			thresholds = ns.Model.Get(sub.recipeID),
+			skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(sub.recipeID) or 1,
+			crafts = sub.crafts,
+		}
+	end
+	return ns.Model.CraftsCover(makes, from, to, ns.Model.ROUTE_CONFIDENCE)
+end
+
 -- Tailoring at 18 with Bolt of Linen Cloth and Linen Bag, and every other Tailoring recipe skipped so the
--- route is just these two. The old plan made the eight bolts as one step, then made 21 bolts as sub-crafts for
--- Linen Bags while the skill stayed at 26, then repeated the same two recipes for the rest of the route.
+-- route is just these two.
 local function Tailoring(skill, target, setup)
 	local c = Client.load({ auctionator = false, saved = { vendor = { [LINEN] = 20, [THREAD] = 10, [BLEACH] = 20 } } })
 	c.level = 60
@@ -32,57 +66,84 @@ local function Tailoring(skill, target, setup)
 	return c, ns.PlanRoute(ns.RouteProfessions()[TAILORING])
 end
 
--- Expected points from crafting `crafts` of a recipe, at the skill where each is crafted: the route's own
--- conservative estimate used to check the gap the sub-crafts leave before their parent step.
-local function ExpectedPoints(ns, recipeID, crafts, skill, target)
-	local thresholds = ns.Model.Get(recipeID)
-	local ups = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1
-	local total = 0
-	local full = math.floor(crafts)
-	local fraction = crafts - full
-	for index = 1, full + (fraction > 0 and 1 or 0) do
-		local at = skill + math.ceil(total)
-		local chance = ns.Model.Chance(thresholds, at)
-		if not chance or chance <= 0 or at >= target then
-			break
+-- How many bolts a route builds as their own steps and as sub-crafts, how many its bags use, and how many bags
+-- it crafts.
+local function BoltCounts(routeNs, routePlan)
+	local boltSteps, boltSubs, bagsUse, bagCrafts = 0, 0, 0, 0
+	for _, craft in ipairs(routePlan.crafts) do
+		if craft.recipeID == BOLT then
+			boltSteps = boltSteps + craft.crafts
 		end
-		local gain = ns.Model.Gain(thresholds, at, ups, target - at)
-		local weight = index <= full and 1 or fraction
-		total = total + chance * gain * weight
+		for _, sub in ipairs(SameProfessionSubs(routeNs, TAILORING, craft)) do
+			if sub.recipeID == BOLT then
+				boltSubs = boltSubs + sub.crafts
+			end
+		end
+		if craft.recipeID == BAG then
+			bagCrafts = bagCrafts + craft.crafts
+			for _, reagent in ipairs(routeNs.Reagents(BAG) or {}) do
+				if reagent.itemID == 2996 then
+					bagsUse = bagsUse + reagent.quantity * craft.crafts
+				end
+			end
+		end
 	end
-	return math.floor(total)
+	return boltSteps, boltSubs, bagsUse, bagCrafts
 end
 
--- The tailoring route: the Bag step needs Bolt sub-crafts, and those alone should leave the parent at a higher
--- skill than the route's previous step ended at; the old plan started the Bag at 26 as if the bolts gave none.
+-- The odds behind a credit, worked by hand: orange crafts always give a point, a half-way yellow craft gives one
+-- half the time, grey crafts give none, and makes add up in order.
+do
+	local cover = Client.load({ auctionator = false }).ns.Model.CraftsCover
+	local orange, half, grey = { 1, 100, 110, 120 }, { 1, 2, 3, 18 }, { 1, 2, 3, 4 }
+	equal(cover({ { thresholds = orange, crafts = 5 } }, 10, 15, 0.95), true, "five orange crafts give five points")
+	equal(cover({ { thresholds = orange, crafts = 4 } }, 10, 15, 0.95), false, "four do not")
+	equal(cover({ { thresholds = orange, skillUps = 5, crafts = 1 } }, 10, 15, 0.95), true, "a five-point craft does")
+	equal(cover({ { thresholds = grey, crafts = 99 } }, 10, 11, 0.95), false, "grey crafts never give a point")
+	equal(
+		cover({ { thresholds = grey, crafts = 9 }, { thresholds = orange, crafts = 1 } }, 10, 11, 0.95),
+		true,
+		"a later maker still counts"
+	)
+	equal(cover({}, 10, 10, 0.95), true, "no points need no crafts")
+	equal(cover({ { thresholds = half, crafts = 5 } }, 10, 11, 0.95), true, "five even chances reach 96.9%")
+	equal(cover({ { thresholds = half, crafts = 4 } }, 10, 11, 0.95), false, "four reach only 93.8%")
+end
+
+-- The tailoring route: the Bag step needs Bolt sub-crafts, and those alone credit skill before the parent at
+-- the route's confidence.
 local c, plan = Tailoring(18, 43)
 local ns = c.ns
 equal(plan.reached, 43, "the Tailoring route reaches its target")
-local bagIndex
+local bagIndex, creditedBag
 for index, craft in ipairs(plan.crafts) do
 	if craft.recipeID == BAG then
 		bagIndex = bagIndex or index
 		local previous = plan.crafts[index - 1]
 		local bolts = 0
-		for _, sub in ipairs(craft.subcrafts or {}) do
+		for _, sub in ipairs(SameProfessionSubs(ns, TAILORING, craft)) do
 			if sub.recipeID == BOLT then
 				bolts = bolts + sub.crafts
 			end
 		end
 		assert(bolts > 0, "the Linen Bag step still lists the bolts it needs")
 		assert(previous, "the Bag follows the earlier step")
-		assert(
-			craft.from > previous.to,
-			"the bolts credit skill before the Bag step: expected " .. craft.from .. " > " .. previous.to
-		)
-		assert(
-			craft.from - previous.to <= ExpectedPoints(ns, BOLT, bolts, previous.to, plan.target),
-			"the credited bolt skill-ups are never more than expected"
-		)
+		assert(StepStart(craft) == previous.to, "the Bag step starts where the previous step ends")
+		if (craft.subcraftSkill or 0) > 0 then
+			creditedBag = true
+			assert(
+				craft.from > previous.to,
+				"the bolts credit skill before the Bag step: expected " .. craft.from .. " > " .. previous.to
+			)
+			assert(CreditCovered(ns, plan.profession, craft), "the credited bolt points are covered at 95%")
+			assert(craft.points < craft.to - previous.to, "the Bag parent supplies fewer points than the whole step")
+		else
+			equal(craft.from, previous.to, "an uncredited Bag step starts at its parent")
+		end
 	end
 end
 assert(bagIndex, "the route crafts Linen Bags")
-assert(#plan.crafts <= 4, "the sub-craft skill-ups remove the skipped repeat steps: got " .. #plan.crafts)
+assert(creditedBag, "a Bag step still credits bolts it makes")
 
 -- Parent budgets cover only the points the parent supplies, so the whole route's parent legs still finish at
 -- the model's confidence.
@@ -100,6 +161,74 @@ for _, craft in ipairs(plan.crafts) do
 		)
 end
 assert(product >= ns.Model.ROUTE_CONFIDENCE - 1e-9, "the parent craft budgets still cover the whole route at 95%")
+assert(plan.completion >= ns.Model.ROUTE_CONFIDENCE - 1e-9, "the plan reports at least the route confidence")
+
+-- Spare bolts from an earlier Bolt step are reused before making or buying more: the plan does not make every
+-- bag bolt again, and the reagent list, money, step costs and NextCraft all agree on the same bolts.
+do
+	local boltSteps, boltSubs, bagsUse, bagCrafts = BoltCounts(ns, plan)
+	local madeBolts = boltSteps + boltSubs
+	assert(bagsUse > 0, "the route uses bolts")
+	assert(madeBolts >= bagsUse, "the plan makes at least the bolts its bags use")
+	assert(
+		madeBolts == bagsUse or madeBolts == boltSteps,
+		"the plan makes exactly the bolts its bags use, or only bolt steps make more: made "
+			.. madeBolts
+			.. " for "
+			.. bagsUse
+	)
+	local need = {}
+	for _, row in ipairs(ns.RouteReagents(plan)) do
+		need[row.itemID] = row.need
+	end
+	equal(need[2996], nil, "the shopping list never buys bolts the plan makes")
+	equal(need[2589], madeBolts * 2, "Linen Cloth covers exactly the bolts made")
+	equal(need[2320], bagCrafts * 3, "Thread covers exactly the bags made")
+	for _, craft in ipairs(plan.crafts) do
+		for _, item in ipairs(craft.raw or {}) do
+			assert(item.itemID ~= 2996, "no step buys bolts an earlier step makes")
+		end
+	end
+	local money = ns.PlanMoney(plan)
+	equal(money.unknown, 0, "every route reagent is priced")
+	equal(money.buy, (need[2589] or 0) * 20 + (need[2320] or 0) * 10, "PlanMoney buys each reagent once")
+	local stepCost = 0
+	for _, craft in ipairs(plan.crafts) do
+		stepCost = stepCost + (ns.StepCost(craft.recipeID, craft.crafts, craft) or 0)
+	end
+	equal(stepCost, plan.cost, "StepCost sums to the plan's craft cost")
+	c.G.Professions = {
+		GetProfessionInfo = function()
+			return { professionName = "Tailoring", professionID = TAILORING }
+		end,
+	}
+	c.G.C_TradeSkillUI.GetCraftableCount = function()
+		return 99
+	end
+	local nextCraft = ns.NextCraft(plan)
+	equal(nextCraft.recipeID, BOLT, "NextCraft starts on the first Bolt step")
+	equal(nextCraft.planned, plan.crafts[1].crafts, "NextCraft plans the first Bolt step's crafts")
+	equal(nextCraft.count, plan.crafts[1].crafts, "NextCraft asks for the first Bolt step's crafts")
+
+	local followed, followedFirst = Tailoring(18, 43)
+	local followedNs = followed.ns
+	local first = followedFirst.crafts[1]
+	equal(first.recipeID, BOLT, "the followed fixture starts with Bolt")
+	followed.bags[2996] = first.crafts
+	followed.professions[1].rank = 18 + first.crafts
+	followed.Fire("SKILL_LINES_CHANGED")
+	followed.Fire("BAG_UPDATE_DELAYED")
+	followed.Advance(0)
+	local after = followedNs.PlanRoute(followedNs.RouteProfessions()[TAILORING])
+	equal(after.target, 43, "the followed route keeps its target after making the bolts")
+	local afterSteps, afterSubs = BoltCounts(followedNs, after)
+	equal(afterSteps + afterSubs, madeBolts - first.crafts, "the followed route asks for the same remaining bolts")
+	for _, craft in ipairs(after.crafts) do
+		for _, item in ipairs(craft.raw or {}) do
+			assert(item.itemID ~= 2996, "the followed route never rebuys bolts it made")
+		end
+	end
+end
 
 -- Sub-crafts of another profession never credit the planned profession's skill: a Tailoring recipe whose only
 -- intermediate is made by Leatherworking starts its parent at the same skill as the route start.
@@ -144,7 +273,6 @@ do
 	other.items[INTERMEDIATE] = { sell = 0 }
 	other.ns.db.routeTargets[TAILORING] = 30
 	other.ns.Changed("target")
-	-- The Tailoring planner uses the other profession's maker even though it is not a Tailoring recipe.
 	local otherPlan = other.ns.PlanRoute(other.ns.RouteProfessions()[TAILORING])
 	equal(otherPlan.crafts[1].from, 18, "another profession's sub-crafts do not credit Tailoring")
 	local found = false
@@ -167,16 +295,13 @@ do
 			end
 		end
 	end
-	local held, heldPlan = Tailoring(18, 43, function(bagClient)
+	local _, heldPlan = Tailoring(18, 43, function(bagClient)
 		bagClient.bags[HELD_BOLT] = 500
 	end)
-	local heldNs = held.ns
 	local craft = BagCraft(heldPlan)
 	assert(craft, "the held bolts still leave a Bag step")
 	equal(#(craft.subcrafts or {}), 0, "held bolts need no sub-crafts")
 	equal(craft.subcraftSkill, nil, "and a fresh plan credits no bolt skill")
-	assert(held and heldNs)
-
 	local changed, changedPlan = Tailoring(18, 43)
 	local changedNs = changed.ns
 	local before = BagCraft(changedPlan)
@@ -281,7 +406,7 @@ local function Engineering(skill, parentThresholds, subThresholds, extra)
 	return client, planNs, planNs.PlanRoute(planNs.RouteProfessions()[ENGINEERING])
 end
 do
-	local _, planNs, route = Engineering(1, { 1, 200, 210, 220 }, { 1, 200, 210, 220 })
+	local _, _, route = Engineering(1, { 1, 200, 210, 220 }, { 1, 200, 210, 220 })
 	equal(route.reached, 125, "the Engineering route crosses the old cap only after the rank")
 	local rankIndex
 	local rank
@@ -301,7 +426,6 @@ do
 	end
 	assert(parentCraft, "the parent craft is planned")
 	assert(parentCraft.to <= 75, "sub-craft credit before the rank stays within the cap it trains past")
-	assert(planNs)
 end
 
 -- At skill 30 under the 75 cap, the maker credit raises the parent to 75 and stops there: its crafts budget
@@ -310,7 +434,8 @@ do
 	local _, planNs, route = Engineering(30, { 1, 200, 210, 220 }, { 1, 200, 210, 220 })
 	local craft = route.crafts[1]
 	assert(craft, "the parent craft is planned")
-	assert(craft.from <= 75, "the credited parent starts within the cap")
+	assert(StepStart(craft) == 30, "the step starts at the real skill")
+	assert(craft.to <= 75, "the credited parent ends within the cap")
 	local completion = 1
 	for _, step in ipairs(route.crafts) do
 		local thresholds = planNs.Model.Get(step.recipeID)
@@ -328,10 +453,9 @@ do
 	assert(completion >= planNs.Model.ROUTE_CONFIDENCE - 1e-9, "the plan's steps cover their ranges at 95%")
 end
 
--- Skill 72 under the 75 cap: the expected maker skill pushes the parent step to start past the cap; NextCraft
--- must not show a zero-craft parent because of that.
-do
-	local client, planNs, route = Engineering(72, { 1, 200, 210, 220 }, { 1, 200, 210, 220 })
+-- Issue #1296 c: Engineering at 60, 65, 70, 72 and 74 under the 75 cap; at 74 of 75 NextCraft asks for 1.
+for _, skill in ipairs({ 60, 65, 70, 72, 74 }) do
+	local client, planNs, route = Engineering(skill, { 1, 200, 210, 220 }, { 1, 200, 210, 220 })
 	client.G.Professions = {
 		GetProfessionInfo = function()
 			return { professionName = "Engineering", professionID = 202 }
@@ -341,11 +465,15 @@ do
 		return 99
 	end
 	local craft = route.crafts[1]
-	assert(craft and craft.from > 75, "the fixture has a parent starting past the cap")
+	assert(craft and craft.to > skill, "the fixture has a route step: " .. skill)
 	local nextCraft = planNs.NextCraft(route)
 	assert(nextCraft.text, "NextCraft gives an instruction")
 	assert(nextCraft.text:find("Craft 0", 1, true) == nil, "NextCraft never says Craft 0x: " .. nextCraft.text)
-	assert((nextCraft.planned or nextCraft.count or 0) > 0, "NextCraft asks for a real craft")
+	assert((nextCraft.planned or nextCraft.count or 0) > 0, "NextCraft asks for a real craft at " .. skill)
+	if skill == 74 then
+		equal(nextCraft.count, 1, "NextCraft asks for one craft at 74 of 75")
+		equal(nextCraft.planned, 1, "and plans one craft there")
+	end
 end
 
 -- Another recipe that becomes better once sub-crafts lift the skill: the parent range is chosen point by point,
@@ -423,11 +551,12 @@ do
 	local madePlan = madeNs.PlanRoute(madeNs.RouteProfessions()[TAILORING])
 	local first = madePlan.crafts[1]
 	local toMake = 0
-	for _, sub in ipairs(first.subcrafts or {}) do
+	for _, sub in ipairs(SameProfessionSubs(madeNs, TAILORING, first)) do
 		toMake = toMake + sub.crafts
 	end
-	equal(first.from - (first.subcraftSkill or 0), 27, "the first step starts at the real skill")
+	equal(StepStart(first), 27, "the first step starts at the real skill")
 	assert((first.subcraftSkill or 0) <= toMake, "no more credit than the sub-crafts still to make")
+	assert(CreditCovered(madeNs, madePlan.profession, first), "the credit is covered by the sub-crafts to make")
 end
 
 -- A small Engineering profession: PARENT is made from MAKER's intermediate.
@@ -478,23 +607,57 @@ for _, skill in ipairs({ 50, 56, 60, 63 }) do
 		local thresholds = rankNs.Model.Get(craft.recipeID)
 		assert(craft.to <= thresholds[4], "step ends at " .. craft.to .. " past grey " .. thresholds[4])
 		assert(rankNs.Model.CompletionChance(thresholds, craft.from, craft.to, 1, craft.crafts) > 0, "step is walkable")
+		assert(CreditCovered(rankNs, pinned.profession, craft), "credit is covered at the route confidence")
 	end
 end
 
--- Either side of a rank, a step is credited only the points its own sub-crafts give.
+-- Either side of a rank, a step is credited only the points its own sub-crafts give at the route confidence.
 for _, yield in ipairs({ 1, 2, 3 }) do
-	local _, split = Pinned(1, { 1, 200, 210, 220 }, yield, 90)
+	local splitNs, split = Pinned(1, { 1, 200, 210, 220 }, yield, 90)
 	for _, craft in ipairs(split.crafts) do
 		local made = 0
-		for _, sub in ipairs(craft.subcrafts or {}) do
+		for _, sub in ipairs(SameProfessionSubs(splitNs, split.profession.skillLine, craft)) do
 			made = made + sub.crafts
 		end
 		assert(
 			(craft.subcraftSkill or 0) <= made,
 			"credit " .. (craft.subcraftSkill or 0) .. " from " .. made .. " crafts"
 		)
-		assert(craft.from - (craft.subcraftSkill or 0) >= 50 or craft.to <= 75, "no step spans the untrained rank")
+		assert(CreditCovered(splitNs, split.profession, craft), "credit is what the sub-crafts cover at 95%")
+		assert(StepStart(craft) - split.profession.modifier >= 50 or craft.to <= 75, "no step spans the untrained rank")
 	end
+end
+
+-- Issue #1296 d: Tailoring 119 to 137 under a 150 cap with White Woolen Dress known, its Bolt maker usable and
+-- the other recipes skipped, stays one step and is not split at the rank threshold.
+do
+	local DRESS, MAKER = 8467, 2964
+	local dressClient = Client.load({
+		auctionator = false,
+		saved = { vendor = { [2321] = 100, [2324] = 10, [2997] = 100, [2592] = 10 } },
+	})
+	dressClient.level = 60
+	dressClient.professions = { { name = "Tailoring", id = TAILORING, rank = 119, max = 150 } }
+	local dressNs = dressClient.ns
+	dressClient.spells[DRESS], dressClient.spells[MAKER] = "White Woolen Dress", "Bolt of Woolen Cloth"
+	dressClient.known[DRESS], dressClient.known[MAKER] = true, true
+	for recipeID, recipe in pairs(dressNs.RecipeData) do
+		if recipe.skillLine == TAILORING and recipeID ~= DRESS and recipeID ~= MAKER then
+			dressNs.SetSkipped(recipeID, true)
+		end
+	end
+	dressNs.db.routeTargets[TAILORING] = 137
+	dressNs.Changed("target")
+	local dressPlan = dressNs.PlanRoute(dressNs.RouteProfessions()[TAILORING])
+	equal(dressPlan.reached, 137, "the Dress route reaches 137")
+	equal(#dressPlan.crafts, 1, "the Dress route has one step and is not split")
+	equal(#dressPlan.ranks, 0, "no rank is trained on the way")
+	local craft = dressPlan.crafts[1]
+	equal(craft.recipeID, DRESS, "the step is White Woolen Dress")
+	equal(craft.subcraftSkill, nil, "the grey Bolt maker credits no points")
+	equal(StepStart(craft), 119, "the step starts at the real skill")
+	equal(craft.to, 137, "and ends at the target")
+	assert(dressPlan.completion >= dressNs.Model.ROUTE_CONFIDENCE - 1e-9, "the step covers its range at 95%")
 end
 
 -- Making the bolts the route asked for keeps the route and its shopping target.
@@ -509,6 +672,185 @@ do
 	rolling.Advance(0)
 	local followed = rollingNs.PlanRoute(rollingNs.RouteProfessions()[TAILORING])
 	equal(followed.target, target, "the followed route keeps its target once the first bolts are made")
+end
+
+-- Issue #1296 a: a new target after a bag change is planned afresh and follows the new target, never the kept
+-- route, and a further bag event or a profession modifier change does not restore the old target.
+local function AssertNewTarget(nextTarget, modifier)
+	local client, first = Tailoring(18, 43)
+	local nodeNs = client.ns
+	assert(first.target == 43, "the fixture starts at target 43")
+	client.bags[2996] = 500
+	client.Fire("BAG_UPDATE_DELAYED")
+	client.Advance(0)
+	nodeNs.db.routeTargets[TAILORING] = nextTarget
+	nodeNs.Changed("target")
+	if modifier then
+		client.professions[1].modifier = modifier
+		client.Fire("SKILL_LINES_CHANGED")
+		client.Advance(0)
+	end
+	local after = nodeNs.PlanRoute(nodeNs.RouteProfessions()[TAILORING])
+	equal(after.target, nextTarget, "a new target after a bag change is planned: " .. nextTarget)
+	if modifier then
+		equal(after.profession.modifier, modifier, "the new modifier is planned too")
+	end
+	client.Fire("BAG_UPDATE_DELAYED")
+	client.Advance(0)
+	local again = nodeNs.PlanRoute(nodeNs.RouteProfessions()[TAILORING])
+	equal(again.target, nextTarget, "and another bag event keeps the new target: " .. nextTarget)
+	if modifier then
+		equal(again.profession.modifier, modifier, "and the new modifier")
+	end
+end
+AssertNewTarget(60)
+AssertNewTarget(30)
+AssertNewTarget(60, 10)
+
+do
+	local client, first = Tailoring(18, 43)
+	local nodeNs = client.ns
+	assert(first.target == 43, "the sequential fixture starts at target 43")
+	client.bags[2996] = 500
+	client.Fire("BAG_UPDATE_DELAYED")
+	client.Advance(0)
+	nodeNs.db.routeTargets[TAILORING] = 60
+	nodeNs.Changed("target")
+	equal(
+		nodeNs.PlanRoute(nodeNs.RouteProfessions()[TAILORING]).target,
+		60,
+		"the target moves to 60 after the bag change"
+	)
+	nodeNs.db.routeTargets[TAILORING] = 30
+	nodeNs.Changed("target")
+	equal(nodeNs.PlanRoute(nodeNs.RouteProfessions()[TAILORING]).target, 30, "then to 30")
+	client.Fire("BAG_UPDATE_DELAYED")
+	client.Advance(0)
+	equal(nodeNs.PlanRoute(nodeNs.RouteProfessions()[TAILORING]).target, 30, "and 30 survives another bag event")
+end
+
+-- Issue #1296 b: bolts become a cheap vendor item, so no step lists Bolt sub-crafts or credits them; every step
+-- starts where the previous ends and the route still completes at the model's confidence.
+do
+	local priced, initial = Tailoring(18, 43)
+	local pricedNs = priced.ns
+	assert(initial, "the fixture plans before the price move")
+	pricedNs.db.vendor[2996] = 1
+	pricedNs.Changed("prices")
+	local moved = pricedNs.PlanRoute(pricedNs.RouteProfessions()[TAILORING])
+	equal(moved.target, 43, "the price move keeps the target")
+	local previous = moved.profession.base
+	for _, craft in ipairs(moved.crafts) do
+		equal(craft.subcraftSkill, nil, "a step without sub-craft credit stores nil")
+		equal(#SameProfessionSubs(pricedNs, TAILORING, craft), 0, "no Bolt sub-craft is listed for a bought bolt")
+		equal(StepStart(craft), previous, "each step starts where the previous ends")
+		previous = craft.to
+	end
+	equal(previous, moved.reached, "the steps reach the route's end")
+	assert(moved.completion >= pricedNs.Model.ROUTE_CONFIDENCE - 1e-9, "the moved-price route completes at 95%")
+	local again = pricedNs.PlanRoute(pricedNs.RouteProfessions()[TAILORING])
+	assert(again.completion >= pricedNs.Model.ROUTE_CONFIDENCE - 1e-9, "a repeated ask keeps 95% completion")
+	for _, craft in ipairs(again.crafts) do
+		equal(craft.subcraftSkill, nil, "a repeated ask still credits no bought bolt")
+	end
+end
+
+-- Issue #1296 e: a Leatherworking route followed craft by craft with random skill-ups keeps every step's
+-- credit covered by its own listed sub-crafts, contiguous from the real skill, within grey and non-empty.
+do
+	local LW, PARENT, MAKER = 165, 9811, 9812
+	local ITEM, INTERMEDIATE, RAW = 9801, 9802, 9803
+	local function Recipe(reagent, item)
+		return {
+			skillLine = LW,
+			reagents = { { itemID = reagent, quantity = 1 } },
+			output = { itemID = item, quantity = 1 },
+		}
+	end
+	local client = Client.load({
+		auctionator = false,
+		data = {
+			Thresholds = {
+				[PARENT] = { 1, 200, 210, 220 },
+				[MAKER] = { 1, 15, 50, 65 },
+			},
+			RecipeData = {
+				[PARENT] = Recipe(INTERMEDIATE, ITEM),
+				[MAKER] = Recipe(RAW, INTERMEDIATE),
+			},
+			VendorPrices = { [RAW] = 10 },
+			ItemSellPrices = {},
+			TrainerFees = {},
+			TrainerRanks = { [LW] = { { 150, 450, 50, 10 } } },
+			GatheredBy = {},
+			LootedFrom = {},
+		},
+	})
+	client.level = 60
+	client.professions = { { name = "Leatherworking", id = LW, rank = 45, max = 150 } }
+	for itemID = ITEM, RAW do
+		client.items[itemID] = { name = "Item " .. itemID, sell = 0 }
+	end
+	client.spells[PARENT], client.spells[MAKER] = "Parent", "Maker"
+	client.known[PARENT], client.known[MAKER] = true, true
+	client.bags[RAW] = 500
+	local lwNs = client.ns
+	lwNs.db.routeTargets[LW] = 60
+	lwNs.Changed("target")
+	local seed = 7
+	local function Random(max)
+		seed = (seed * 1103515245 + 12345) % 2147483648
+		return math.floor(seed / 65536) % max
+	end
+	local crafts = 0
+	local function Check(route)
+		local previous = client.professions[1].rank
+		for _, craft in ipairs(route.crafts) do
+			local thresholds = lwNs.Model.Get(craft.recipeID)
+			local credit = craft.subcraftSkill or 0
+			assert(craft.to > craft.from, "no empty step")
+			assert(craft.crafts > 0, "no step asks for zero crafts")
+			assert(craft.to <= thresholds[4], "no step goes past grey")
+			equal(StepStart(craft), previous, "each step is contiguous from the real skill")
+			assert(
+				credit == 0 or #SameProfessionSubs(lwNs, LW, craft) > 0,
+				"step credit comes with its listed sub-crafts"
+			)
+			assert(CreditCovered(lwNs, route.profession, craft), "step credit is covered by its own sub-crafts")
+			previous = craft.to
+		end
+	end
+	while true do
+		local route = lwNs.PlanRoute(lwNs.RouteProfessions()[LW])
+		if client.professions[1].rank >= 60 then
+			break
+		end
+		Check(route)
+		local step = route.steps[1]
+		local recipeID = step and (step.subcraft and step.subcraft.recipeID or step.craft and step.craft.recipeID)
+		assert(recipeID, "the followed route still has a next craft")
+		local recipe = lwNs.RecipeData[recipeID]
+		for _, reagent in ipairs(recipe.reagents) do
+			local have = client.bags[reagent.itemID] or 0
+			assert(have >= reagent.quantity, "the followed craft has its reagent")
+			client.bags[reagent.itemID] = have - reagent.quantity
+		end
+		local out = recipe.output
+		client.bags[out.itemID] = (client.bags[out.itemID] or 0) + out.quantity
+		local rank = client.professions[1].rank
+		local thresholds = lwNs.Model.Get(recipeID)
+		local chance = lwNs.Model.Chance(thresholds, rank) or 0
+		if chance > 0 and Random(1000) < chance * 1000 then
+			rank = math.min(client.professions[1].max, rank + (lwNs.RecipeSkillUps(recipeID) or 1))
+			client.professions[1].rank = rank
+			client.Fire("SKILL_LINES_CHANGED")
+		end
+		client.Fire("BAG_UPDATE_DELAYED")
+		client.Advance(0)
+		crafts = crafts + 1
+		assert(crafts < 500, "the followed route reaches its target")
+	end
+	assert(crafts > 0, "the route crafted at least once")
 end
 
 Client.report("subcraft_skillup_spec")

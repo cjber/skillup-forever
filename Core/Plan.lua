@@ -484,109 +484,6 @@ local function Snapshot(profession, target, known)
 		end
 	end
 	snapshot.restockCost = ns.db and ns.db.restockCost or 0
-	-- Same-profession sub-crafts Expand would make for one craft of this recipe, memoised for the snapshot; when
-	-- the pool holds one of their intermediates, the same walk is run for the given crafts after those held copies.
-	local planMakers, planSubcrafts, planIntermediates = {}, {}, {}
-	---@param itemID integer
-	---@return SkillUpMakerChoice?
-	local function PlanMaker(itemID)
-		local maker = planMakers[itemID]
-		if maker == nil then
-			maker = ns.SubCraft and ns.SubCraft(itemID) or false
-			if maker and (not maker.quantity or maker.quantity <= 0) then
-				maker = false
-			end
-			planMakers[itemID] = maker
-		end
-		return maker or nil
-	end
-	---@param recipeID integer
-	---@param crafts number
-	---@param depth integer
-	---@param making table<integer, true>
-	---@param held table<integer, number>?
-	---@param result {recipeID: integer, crafts: number}[]
-	---@param intermediates table<integer, true>?
-	local function CollectSubcrafts(recipeID, crafts, depth, making, held, result, intermediates)
-		for _, reagent in ipairs((ns.Reagents and ns.Reagents(recipeID)) or {}) do
-			if depth < MAX_SUB_DEPTH and not making[reagent.itemID] then
-				local maker = PlanMaker(reagent.itemID)
-				if maker then
-					if intermediates then
-						intermediates[reagent.itemID] = true
-					end
-					local units = reagent.quantity * crafts
-					local have = held and held[reagent.itemID] or 0
-					local used = math.min(have, units)
-					if used > 0 then
-						held[reagent.itemID] = have - used
-					end
-					local makerCrafts = (units - used) / maker.quantity
-					if makerCrafts > 0 then
-						making[reagent.itemID] = true
-						CollectSubcrafts(maker.recipeID, makerCrafts, depth + 1, making, held, result, intermediates)
-						making[reagent.itemID] = nil
-						local recipe = ns.RecipeData and ns.RecipeData[maker.recipeID]
-						if recipe and recipe.skillLine == profession.skillLine then
-							result[#result + 1] = { recipeID = maker.recipeID, crafts = makerCrafts }
-						end
-					end
-				end
-			end
-		end
-	end
-	---@param recipeID integer
-	---@param crafts number
-	---@param pool table<integer, number>?
-	---@return {recipeID: integer, crafts: number}[]
-	snapshot.subcrafts = function(recipeID, crafts, pool)
-		local base = planSubcrafts[recipeID]
-		if not base then
-			base = {}
-			local intermediates = {}
-			CollectSubcrafts(recipeID, 1, 0, {}, nil, base, intermediates)
-			planSubcrafts[recipeID], planIntermediates[recipeID] = base, intermediates
-		end
-		local heldAny = false
-		if pool then
-			for itemID in pairs(planIntermediates[recipeID]) do
-				if (pool[itemID] or 0) > 0 then
-					heldAny = true
-					break
-				end
-			end
-		end
-		if not heldAny then
-			return base
-		end
-		local held = {}
-		for itemID in pairs(planIntermediates[recipeID]) do
-			---@cast pool table<integer, number>
-			local count = pool[itemID]
-			if count and count > 0 then
-				held[itemID] = count
-			end
-		end
-		local result = {}
-		CollectSubcrafts(recipeID, crafts, 0, {}, held, result, nil)
-		for _, entry in ipairs(result) do
-			entry.crafts = entry.crafts / crafts
-		end
-		return result
-	end
-	-- How far a step at `skill` may credit sub-craft points: where the next rank is trained, else the cap.
-	local planRanks = NextRanks(profession)
-	local planModifier = profession.modifier
-	snapshot.subcraftLimit = function(skill)
-		local cap = profession.max + planModifier
-		for _, rank in ipairs(planRanks) do
-			if rank.reqSkill + planModifier > skill then
-				return rank.reqSkill + planModifier
-			end
-			cap = rank.cap + planModifier
-		end
-		return cap
-	end
 	return snapshot
 end
 
@@ -1198,6 +1095,11 @@ local function ExpandRoute(crafts)
 		local sensitive = ns.RecipeUsesStock and ns.RecipeUsesStock(craft.recipeID)
 		local subcrafts, raw, used, held, wholeBatches =
 			Expand(craft.recipeID, craft.crafts, 0, {}, bags, reserved[index], sensitive and ledger or nil, ledger)
+		-- Spare output from an earlier craft is used before making or buying an item, so a later step reuses it.
+		local output = ns.RecipeOutput(craft.recipeID)
+		if output and output.itemID then
+			ledger[-output.itemID] = (ledger[-output.itemID] or 0) + craft.crafts * output.quantity
+		end
 		expanded[index] = {
 			subcrafts = subcrafts,
 			raw = raw,
@@ -1464,6 +1366,13 @@ local function Walk(plan)
 	return steps
 end
 
+-- A craft's skill before its step's sub-crafts credit it.
+---@param craft SkillUpPlanCraft
+---@return number
+local function StepStart(craft)
+	return craft.from - (craft.subcraftSkill or 0)
+end
+
 -- A plan's steps, in Walk's order, and each step's skill band: the brackets the held cap spans from the one the
 -- skill is in, then the caps its ranks raise. The route page groups steps by these without working the ranks out
 -- again (#574). At 210 under Artisan's 300 the route starts in Expert and reaches Artisan at 225 (#1182).
@@ -1489,7 +1398,7 @@ local function Lay(plan)
 	local starts, start = {}, nil
 	for index = #plan.steps, 1, -1 do
 		local craft = plan.steps[index].craft
-		start = craft and craft.from - (craft.subcraftSkill or 0) or start
+		start = craft and StepStart(craft) or start
 		starts[index] = craft and craft.from or start
 	end
 	local bandIndex, ranksSeen = 1, 0
@@ -1504,6 +1413,129 @@ local function Lay(plan)
 		end
 		step.band = bands[bandIndex] or bands[#bands]
 	end
+end
+
+-- A step's own-profession sub-crafts, in their list order, as the makes Model.CraftsCover reads.
+---@param skillLine integer
+---@param part SkillUpExpanded
+---@return {thresholds: number[]?, skillUps: integer?, crafts: number}[]
+local function OwnMakes(skillLine, part)
+	local makes = {}
+	for _, sub in ipairs(part.subcrafts or {}) do
+		local recipe = ns.RecipeData[sub.recipeID]
+		if recipe and recipe.skillLine == skillLine then
+			makes[#makes + 1] = {
+				thresholds = ns.Model.Get(sub.recipeID),
+				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(sub.recipeID) or 1,
+				crafts = sub.crafts,
+			}
+		end
+	end
+	return makes
+end
+
+-- Whether a step's expansion makes enough of its own profession's sub-crafts, in their list order, to credit
+-- `credit` skill points from `fromSkill`.
+---@param skillLine integer
+---@param part SkillUpExpanded
+---@param fromSkill number
+---@param credit number
+---@return boolean
+local function CreditHolds(skillLine, part, fromSkill, credit)
+	if credit <= 0 then
+		return true
+	end
+	return ns.Model.CraftsCover(OwnMakes(skillLine, part), fromSkill, fromSkill + credit, ns.Model.ROUTE_CONFIDENCE)
+end
+
+-- Budget the segments' parent legs jointly and write their crafts.
+---@param segments SkillUpSegment[]
+---@param restockCost number
+---@return number completion
+local function BudgetAll(segments, restockCost)
+	local budgets, completion = ns.Model.BudgetSegments(segments, ns.Model.ROUTE_CONFIDENCE, restockCost)
+	for index, segment in ipairs(segments) do
+		segment.crafts = budgets[index]
+	end
+	return completion
+end
+
+-- Settle every step's sub-craft credit, returning its final expansion and completion, or nil when no step has
+-- own-profession sub-crafts.
+---@param skillLine integer
+---@param segments SkillUpSegment[]
+---@param expanded SkillUpExpanded[]?
+---@return SkillUpExpanded[]?
+---@return number?
+local function SettleCredit(skillLine, segments, expanded)
+	local restockCost = ns.db and ns.db.restockCost or 0
+	expanded = expanded or ExpandRoute(segments)
+	local candidates = {}
+	for index, segment in ipairs(segments) do
+		local span = segment.toSkill - segment.fromSkill
+		if span > 1 and #OwnMakes(skillLine, expanded[index]) > 0 then
+			candidates[#candidates + 1] = { index = index, lo = 0, hi = span - 1 }
+		end
+	end
+	if #candidates == 0 then
+		return nil
+	end
+	repeat
+		local active = false
+		for _, candidate in ipairs(candidates) do
+			local segment = segments[candidate.index]
+			local mid
+			if candidate.lo < candidate.hi then
+				active = true
+				mid = math.floor((candidate.lo + candidate.hi + 1) / 2)
+			else
+				mid = candidate.lo
+			end
+			candidate.mid = mid
+			local thresholds = segment.thresholds
+			---@cast thresholds number[]
+			segment.crafts = ns.Model.CoveredCrafts(
+				thresholds,
+				segment.fromSkill + mid,
+				segment.toSkill,
+				segment.skillUps or 1,
+				ns.Model.ROUTE_CONFIDENCE
+			)
+		end
+		if active then
+			local round = ExpandRoute(segments)
+			for _, candidate in ipairs(candidates) do
+				if candidate.lo < candidate.hi then
+					local segment = segments[candidate.index]
+					if CreditHolds(skillLine, round[candidate.index], segment.fromSkill, candidate.mid) then
+						candidate.lo = candidate.mid
+					else
+						candidate.hi = candidate.mid - 1
+					end
+				end
+			end
+		end
+	until not active
+	for _, candidate in ipairs(candidates) do
+		local credit = candidate.lo
+		segments[candidate.index].subcraftSkill = credit > 0 and credit or nil
+	end
+	local completion
+	repeat
+		completion = BudgetAll(segments, restockCost)
+		expanded = ExpandRoute(segments)
+		local failed = false
+		for _, candidate in ipairs(candidates) do
+			local segment = segments[candidate.index]
+			local credit = segment.subcraftSkill or 0
+			if not CreditHolds(skillLine, expanded[candidate.index], segment.fromSkill, credit) then
+				failed = true
+				credit = credit - 1
+				segment.subcraftSkill = credit > 0 and credit or nil
+			end
+		end
+	until not failed
+	return expanded, completion
 end
 
 -- The planner's route, which is in effective skill, as the plan a player reads.
@@ -1525,6 +1557,11 @@ local function Finish(profession, target, route)
 			SplitAtRank(route.segments, rank, m)
 		end
 	end
+	local restockCost = ns.db and ns.db.restockCost or 0
+	-- Credit comes only from this step's own sub-crafts, settled here.
+	for _, segment in ipairs(route.segments) do
+		segment.subcraftSkill = nil
+	end
 	-- Reuse the model's budget unless a rank split changed its segments. Rebuilding a held route has no
 	-- prior completion result, so it also budgets the current segments here.
 	local completion = route.completion
@@ -1533,15 +1570,14 @@ local function Finish(profession, target, route)
 			segment.thresholds = ns.Model.Get(segment.recipeID)
 			segment.reagentCost = RecipeCosts(segment.recipeID)
 		end
-		local budgets
-		budgets, completion =
-			ns.Model.BudgetSegments(route.segments, ns.Model.ROUTE_CONFIDENCE, ns.db and ns.db.restockCost or 0)
-		for index, segment in ipairs(route.segments) do
-			segment.crafts = budgets[index]
-		end
+		completion = BudgetAll(route.segments, restockCost)
+	end
+	local expanded = ExpandRoute(route.segments)
+	local settled, settledCompletion = SettleCredit(profession.skillLine, route.segments, expanded)
+	if settled then
+		expanded, completion = settled, settledCompletion
 	end
 	local crafts = {}
-	local expanded = ExpandRoute(route.segments)
 	for index, segment in ipairs(route.segments) do
 		local part = expanded[index]
 		local parentFrom = segment.fromSkill + (segment.subcraftSkill or 0)
@@ -1782,32 +1818,25 @@ local function Affordable(expandedRoute)
 	return true
 end
 
--- The points the same-profession sub-crafts in a step's expansion can still give.
----@param skillLine integer
----@param list SkillUpSubCraft[]?
----@return number
-local function SubcraftPoints(skillLine, list)
-	local points = 0
-	for _, sub in ipairs(list or {}) do
-		local recipe = ns.RecipeData[sub.recipeID]
-		if recipe and recipe.skillLine == skillLine then
-			points = points + sub.crafts * (ns.RecipeSkillUps and ns.RecipeSkillUps(sub.recipeID) or 1)
-		end
-	end
-	return points
-end
-
 -- A followed route kept across a bag change takes its sub-crafts from today's bags: held inputs may now make an
 -- intermediate, or held copies cover it, so the steps match what Reagents asks for (#858). The crafts stay.
--- False when a step credits more points than its sub-crafts can still give, so the caller budgets it again.
+-- False when a step credits more points than its sub-crafts can give, so the caller rebuilds it.
 ---@param plan SkillUpPlan
 ---@param expanded SkillUpExpanded[]
 ---@return boolean
 local function RefreshSubcrafts(plan, expanded)
+	local modifier = plan.profession.modifier
 	-- Prepare costs before editing the committed route. Cost reads can yield or fail.
 	local materials, cost = {}, plan.cost
 	for index, craft in ipairs(plan.crafts) do
-		if (craft.subcraftSkill or 0) > SubcraftPoints(plan.profession.skillLine, expanded[index].subcrafts) then
+		if
+			not CreditHolds(
+				plan.profession.skillLine,
+				expanded[index],
+				StepStart(craft) + modifier,
+				craft.subcraftSkill or 0
+			)
+		then
 			return false
 		end
 		local revised = ExpandedMaterialCost(expanded[index])
@@ -1946,24 +1975,13 @@ local function Rebuild(profession, target, plan, fresh)
 		stopReason = plan.stopReason,
 	}
 	for index, craft in ipairs(plan.crafts) do
-		local thresholds = ns.Model.Get(craft.recipeID)
-		---@cast thresholds number[]
 		local ups = ns.RecipeSkillUps and ns.RecipeSkillUps(craft.recipeID) or 1
-		local parentFrom = craft.from + modifier
-		local subcraftSkill = craft.subcraftSkill
 		route.segments[index] = {
 			recipeID = craft.recipeID,
-			fromSkill = parentFrom - (subcraftSkill or 0),
+			fromSkill = StepStart(craft) + modifier,
 			toSkill = craft.to + modifier,
-			subcraftSkill = subcraftSkill,
 			skillUps = ups,
-			crafts = ns.Model.CoveredCrafts(
-				thresholds,
-				parentFrom,
-				craft.to + modifier,
-				ups,
-				ns.Model.ROUTE_CONFIDENCE
-			),
+			crafts = 0,
 		}
 	end
 	for _, step in ipairs(plan.training) do
@@ -2012,22 +2030,14 @@ local function Advance(profession, plan, excluded)
 	local level = UnitLevel("player") or 0
 	local trainingCost = 0
 	local at = base
-	-- Credit stands for sub-crafts still to make, so today's bags say how much of it is left.
-	local expanded = ExpandRoute(plan.crafts)
-	for index, craft in ipairs(plan.crafts) do
+	for _, craft in ipairs(plan.crafts) do
 		if craft.to > base then
-			local totalFrom = craft.from - (craft.subcraftSkill or 0)
-			local startAt = math.max(base, totalFrom)
-			local subcraftSkill = math.min(
-				math.max(base, craft.from) - startAt,
-				SubcraftPoints(profession.skillLine, expanded[index].subcrafts)
-			)
-			local from = startAt + subcraftSkill
+			local from = math.max(base, StepStart(craft))
 			local recipeID = craft.recipeID
 			local thresholds = ns.Model.Get(recipeID)
 			local ups = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1
 			if
-				startAt ~= at
+				from ~= at
 				or Skipped(recipeID)
 				or not thresholds
 				or craft.to + modifier > thresholds[4]
@@ -2051,9 +2061,8 @@ local function Advance(profession, plan, excluded)
 			end
 			segments[#segments + 1] = {
 				recipeID = recipeID,
-				fromSkill = startAt + modifier,
+				fromSkill = from + modifier,
 				toSkill = craft.to + modifier,
-				subcraftSkill = subcraftSkill > 0 and subcraftSkill or nil,
 				skillUps = ups,
 				crafts = 0,
 			}
@@ -2195,12 +2204,17 @@ function ns.PlanRoute(profession)
 			kept = nil
 		elseif RefreshSubcrafts(kept.plan, expanded) then
 			kept.bags = bagEpoch
-		else
-			advanced = Advance(profession, kept.plan, StillUnpriced(profession, kept.plan))
-			if not advanced then
-				Forget(cache, kept.key)
-				kept = nil
+		elseif ns.RouteFollowable(kept.plan) then
+			-- A credit no longer holds: rebuild the kept route in its own frame before the normal flow decides.
+			local rebuilt = Rebuild(kept.plan.profession, kept.plan.target, kept.plan, kept.plan)
+			kept.plan = rebuilt
+			if cache.plans[kept.key] ~= nil then
+				cache.plans[kept.key] = rebuilt
 			end
+			kept.bags = bagEpoch
+		else
+			Forget(cache, kept.key)
+			kept = nil
 		end
 	end
 	-- A plan made before the last bag change is not today's choice: the bags may now favour another recipe. A
@@ -2607,11 +2621,12 @@ function ns.NextCraft(plan)
 	end
 	-- Past the cap a craft gives no skill-up until the next rank is trained.
 	local crafts, m = craft.crafts, profession.modifier
-	if profession.max > 0 and craft.to > profession.max and craft.from < profession.max then
+	local stepStart = StepStart(craft)
+	if profession.max > 0 and craft.to > profession.max and stepStart < profession.max then
 		local thresholds = ns.Model.Get(craft.recipeID)
 		---@cast thresholds number[]
 		local ups = ns.RecipeSkillUps and ns.RecipeSkillUps(craft.recipeID) or 1
-		crafts = ns.Model.CoveredCrafts(thresholds, craft.from + m, profession.max + m, ups)
+		crafts = ns.Model.CoveredCrafts(thresholds, stepStart + m, profession.max + m, ups)
 	end
 	-- Resolve the ordered prerequisites backwards from the parent demand. Each held item is
 	-- allocated once, including intermediates shared by different branches of the recipe.

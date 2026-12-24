@@ -457,6 +457,58 @@ function Model.CoveredCrafts(thresholds, from, to, skillUps, confidence)
 	return guaranteed + crafts
 end
 
+-- The chance making `makes` in turn from `from` reaches `to`: one odds distribution over points, using each
+-- maker's thresholds and gain rule at every state.
+---@param makes {thresholds: number[]?, skillUps: integer?, crafts: number}[]
+---@param from number
+---@param to number
+---@return number
+function Model.CraftsChance(makes, from, to)
+	if to <= from then
+		return 1
+	end
+	local needed = to - from
+	local odds, next_ = { [0] = 1 }, {}
+	for _, make in ipairs(makes) do
+		local thresholds = make.thresholds
+		if thresholds then
+			local ups = math.max(make.skillUps or 1, 1)
+			for _ = 1, make.crafts do
+				ns.PlanCheckpoint()
+				for points in pairs(next_) do
+					next_[points] = nil
+				end
+				for points, mass in pairs(odds) do
+					if points >= needed then
+						next_[needed] = (next_[needed] or 0) + mass
+					else
+						local skill = from + points
+						local chance = Model.Chance(thresholds, skill)
+						local gain = chance and chance > 0 and Model.Gain(thresholds, skill, ups, needed - points) or 0
+						if gain > 0 then
+							if chance < 1 then
+								local stay = mass * (1 - chance)
+								if stay > 0 then
+									next_[points] = (next_[points] or 0) + stay
+								end
+							end
+							local moved = points + gain
+							next_[moved] = (next_[moved] or 0) + mass * chance
+						else
+							next_[points] = (next_[points] or 0) + mass
+						end
+					end
+				end
+				odds, next_ = next_, odds
+				if (odds[needed] or 0) >= 1 then
+					return 1
+				end
+			end
+		end
+	end
+	return odds[needed] or 0
+end
+
 -- One leg's odds are advanced one craft at a time, so a budget search works out only the crafts it places,
 -- not the whole run to certainty. `Peek` holds the next craft's chance and state until the leg is chosen.
 ---@class SkillUpBudgetLeg
@@ -570,7 +622,8 @@ function Model.BudgetSegments(segments, confidence, restockCost)
 	for index = 1, count do
 		local segment = segments[index]
 		local thresholds = segment.thresholds
-		local leg = thresholds and NewLeg(thresholds, segment.fromSkill, segment.toSkill, segment.skillUps)
+		local fromSkill = segment.fromSkill + (segment.subcraftSkill or 0)
+		local leg = thresholds and NewLeg(thresholds, fromSkill, segment.toSkill, segment.skillUps)
 			or { crafts = 0, p = 0 }
 		legs[index] = leg
 		budgets[index] = leg.crafts

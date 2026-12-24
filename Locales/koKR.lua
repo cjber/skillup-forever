@@ -4,7 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Bags and bank counted apart."] = "가방과 은행을 따로 집계합니다." -- mt
+L["Bag items work again after you visit the bank with Professions open."] =
+	"전문 기술 창을 연 채 은행에 다녀와도 가방 아이템을 다시 사용할 수 있습니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt

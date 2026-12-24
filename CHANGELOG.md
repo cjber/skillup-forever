@@ -10,6 +10,18 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.1] - 2026-12-24
+
+### Fixed
+
+- Recipe tooltips show losses in red, profits in green and break-even sales without a minus sign.
+- The route list tells you when it is recalculating, even while the previous route is visible.
+- Routes now count the skill points from making their own sub-crafts and reuse items made by earlier steps, such as bolts for Linen Bags, so the main recipe needs fewer crafts and nothing is made or bought twice.
+- **Bag items work again after you visit the bank with Professions open.** Sorting or filtering recipes, or showing unlearned ones, could stop you using items from your bags. SkillUp now moves the game's own recipe rows instead of replacing the list. A category you collapsed shows as its heading while you sort or filter; click it to add its recipes. To go back, turn off **Sort the game's own rows** under **Tooltips and sorting** and type `/reload`. Thanks viceaperez and user_u3qj3p91fnml4kx1.
+- Routes wait for Tailoring 200 before sending you to train the Artisan lessons.
+- Holiday vendors such as the Darkmoon Faire and Winter Veil sellers no longer count as a place to buy reagents or set their prices unless you have visited them. Routes no longer send you to a holiday vendor who is not there.
+- **Shopping list rows line up on the left, and counts of one read in the singular.** Item names and details in the Shopping list now start at the same left edge, and one missing price or left-out recipe says "1 item", "1 reagent" or "1 recipe" instead of the plural.
+
 ## [1.24.0] - 2026-12-18
 
 <!-- discord-image: docs/screenshots/reagent-bank.png -->

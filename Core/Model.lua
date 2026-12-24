@@ -1055,7 +1055,7 @@ local function Planner(snapshot)
 		local pool = CopyHeld()
 		stockQuotes = {}
 		local stock
-		local segment, subExpected, maxSub = nil, 0, nil
+		local segment, subExpected, limit = nil, 0, nil
 		while route.reachedSkill < target do
 			ns.PlanCheckpoint()
 			local skill = route.reachedSkill
@@ -1089,11 +1089,15 @@ local function Planner(snapshot)
 				route.stopReason = "no_recipe"
 				break
 			end
-			if not segment or segment.recipeID ~= best.recipeID then
+			-- A rank ends a step that makes sub-crafts, so each side is credited only what its own give.
+			if
+				not segment
+				or segment.recipeID ~= best.recipeID
+				or (limit and skill >= limit and snapshot.subcraftLimit(skill) > limit)
+			then
 				segment = { recipeID = best.recipeID, fromSkill = skill, toSkill = skill, skillUps = best.skillUps }
 				route.segments[#route.segments + 1] = segment
-				subExpected = 0
-				maxSub = snapshot.subcraftCap and math.max(0, snapshot.subcraftCap(skill) - skill) or nil
+				subExpected, limit = 0, nil
 			end
 			local recipeSubs = subcraftBase[best.recipeID]
 			if recipeSubs == nil then
@@ -1103,13 +1107,15 @@ local function Planner(snapshot)
 			local parentCrafts
 			if recipeSubs and #recipeSubs > 0 then
 				parentCrafts = ExpectedCrafts(best.thresholds, skill)
+				limit = limit or snapshot.subcraftLimit(skill)
 				local list = next(pool) and snapshot.subcrafts(best.recipeID, parentCrafts, pool) or recipeSubs
 				subExpected = subExpected + ExpectedSubcraftPoints(list, parentCrafts, skill, target)
 			end
 			local whole = math.floor(subExpected + 1e-9)
 			local already = segment.subcraftSkill or 0
-			local extraSkill =
-				math.max(0, math.min(whole - already, (maxSub or math.huge) - already, target - skill - gain))
+			-- Sub-craft points stop at the next rank, the target and the parent's grey.
+			local highest = math.min(limit or math.huge, target, best.thresholds[4])
+			local extraSkill = math.max(0, math.min(whole - already, highest - skill - gain))
 			segment.toSkill = skill + gain + extraSkill
 			if already + extraSkill > 0 then
 				segment.subcraftSkill = already + extraSkill

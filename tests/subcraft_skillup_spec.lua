@@ -296,11 +296,11 @@ do
 	local parentCraft
 	for _, craft in ipairs(route.crafts) do
 		if craft.recipeID == 3949 then
-			parentCraft = craft
+			parentCraft = parentCraft or craft
 		end
 	end
 	assert(parentCraft, "the parent craft is planned")
-	assert(parentCraft.from <= 75, "the parent starts within the cap it trains past, not at 63 beyond it")
+	assert(parentCraft.to <= 75, "sub-craft credit before the rank stays within the cap it trains past")
 	assert(planNs)
 end
 
@@ -428,6 +428,87 @@ do
 	end
 	equal(first.from - (first.subcraftSkill or 0), 27, "the first step starts at the real skill")
 	assert((first.subcraftSkill or 0) <= toMake, "no more credit than the sub-crafts still to make")
+end
+
+-- A small Engineering profession: PARENT is made from MAKER's intermediate.
+local function Pinned(skill, parentThresholds, yield, target, extra)
+	local ENGINEERING, PARENT, MAKER, OTHER = 202, 3949, 3956, 3999
+	local function Recipe(reagent, item, quantity)
+		return {
+			skillLine = ENGINEERING,
+			reagents = { { itemID = reagent, quantity = 1 } },
+			output = { itemID = item, quantity = quantity },
+		}
+	end
+	local data = {
+		Thresholds = { [PARENT] = parentThresholds, [MAKER] = { 1, 200, 210, 220 }, [OTHER] = extra },
+		RecipeData = {
+			[PARENT] = Recipe(9702, 9701, 1),
+			[MAKER] = Recipe(9703, 9702, yield),
+			[OTHER] = extra and Recipe(9710, 9711, 1),
+		},
+		VendorPrices = { [9703] = 10, [9710] = 5 },
+		ItemSellPrices = {},
+		TrainerFees = {},
+		TrainerRanks = { [ENGINEERING] = { { 150, 450, 50, 10 } } },
+		GatheredBy = {},
+		LootedFrom = {},
+	}
+	local pinnedClient = Client.load({ auctionator = false, data = data })
+	pinnedClient.level = 60
+	pinnedClient.professions = { { name = "Engineering", id = ENGINEERING, rank = skill, max = 75 } }
+	for recipeID in pairs(data.RecipeData) do
+		pinnedClient.spells[recipeID], pinnedClient.known[recipeID] = "Recipe " .. recipeID, true
+	end
+	for itemID = 9701, 9711 do
+		pinnedClient.items[itemID] = { name = "Item " .. itemID, sell = 0 }
+	end
+	pinnedClient.ns.db.routeTargets[ENGINEERING] = target
+	pinnedClient.ns.Changed("target")
+	if extra then
+		pinnedClient.ns.SetPinned(PARENT, true)
+	end
+	return pinnedClient.ns, pinnedClient.ns.PlanRoute(pinnedClient.ns.RouteProfessions()[ENGINEERING])
+end
+
+-- Sub-craft points never carry a step past its recipe's grey skill.
+for _, skill in ipairs({ 50, 56, 60, 63 }) do
+	local rankNs, pinned = Pinned(skill, { 1, 45, 55, 65 }, 1, 100, { 65, 200, 210, 220 })
+	for _, craft in ipairs(pinned.crafts) do
+		local thresholds = rankNs.Model.Get(craft.recipeID)
+		assert(craft.to <= thresholds[4], "step ends at " .. craft.to .. " past grey " .. thresholds[4])
+		assert(rankNs.Model.CompletionChance(thresholds, craft.from, craft.to, 1, craft.crafts) > 0, "step is walkable")
+	end
+end
+
+-- Either side of a rank, a step is credited only the points its own sub-crafts give.
+for _, yield in ipairs({ 1, 2, 3 }) do
+	local _, split = Pinned(1, { 1, 200, 210, 220 }, yield, 90)
+	for _, craft in ipairs(split.crafts) do
+		local made = 0
+		for _, sub in ipairs(craft.subcrafts or {}) do
+			made = made + sub.crafts
+		end
+		assert(
+			(craft.subcraftSkill or 0) <= made,
+			"credit " .. (craft.subcraftSkill or 0) .. " from " .. made .. " crafts"
+		)
+		assert(craft.from - (craft.subcraftSkill or 0) >= 50 or craft.to <= 75, "no step spans the untrained rank")
+	end
+end
+
+-- Making the bolts the route asked for keeps the route and its shopping target.
+do
+	local rolling, first = Tailoring(18)
+	local rollingNs = rolling.ns
+	local target = first.target
+	rolling.bags[2996] = 8
+	rolling.professions[1].rank = 26
+	rolling.Fire("SKILL_LINES_CHANGED")
+	rolling.Fire("BAG_UPDATE_DELAYED")
+	rolling.Advance(0)
+	local followed = rollingNs.PlanRoute(rollingNs.RouteProfessions()[TAILORING])
+	equal(followed.target, target, "the followed route keeps its target once the first bolts are made")
 end
 
 Client.report("subcraft_skillup_spec")

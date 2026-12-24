@@ -16,6 +16,7 @@ ns.Credits = {
 			name = "MatthewSokol",
 			what = "API for live auction prices and on-demand replans; alt counts exclude current character with surnames",
 		},
+		{ name = "martinboy1974", what = "Thresholds bar shows on opening the window, and for Enchanting" },
 		{ name = "TheCyberKnight", what = "Recipe names stay readable beside the skill-up chance" },
 		{ name = "leepeque", what = "SkillUp pages stay visible under Naowh Forever's professions skin" },
 		{ name = "airplaner", what = "The route opens in the skill bracket you are in" },

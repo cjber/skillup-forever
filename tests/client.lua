@@ -1367,7 +1367,15 @@ function Client.load(options)
 			return c.traitNodes[configID] and c.traitNodes[configID][nodeID]
 		end,
 	}
+	G.ProfessionsUtil = {
+		IsCraftingMinimized = function()
+			return false
+		end,
+	}
 	G.C_TradeSkillUI = {
+		GetRecipeDescription = function()
+			return ""
+		end,
 		GetRecipeItemLevelFilter = function()
 			return c.recipeItemLevelMin, c.recipeItemLevelMax
 		end,

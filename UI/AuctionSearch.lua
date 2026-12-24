@@ -430,7 +430,17 @@ local function Redraw()
 		bar.Count:SetText("")
 		seeded = false
 	end
-	bar:SetShown(shown and not ns.IsRecipePreviewShown())
+	shown = shown and not ns.IsRecipePreviewShown()
+	if shown ~= bar:IsShown() then
+		bar:SetShown(shown)
+		-- A described recipe's thresholds bar sits above this row (#1302).
+		ns.RefreshDetailsBar()
+	end
+end
+
+---@return boolean
+function ns.IsAuctionRowShown()
+	return bar ~= nil and bar:IsShown()
 end
 
 local function Refresh()

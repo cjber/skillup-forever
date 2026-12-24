@@ -63,12 +63,12 @@ equal(ns.DetailsBar(nil, 40), nil, "no thresholds, no bar")
 equal(ns.DetailsBar({ 1, 30, 45, 60 }, nil), nil, "no skill, no bar")
 equal(ns.DetailsBar({ 1, 30, 45 }, 40), nil, "a threshold set of the wrong size is no bar")
 
-local description = { shown = true, text = "Craft a Basic Campfire." }
-function description:IsShown()
-	return self.shown
+local description, minimized = "Craft a Basic Campfire.", false
+G.C_TradeSkillUI.GetRecipeDescription = function()
+	return description
 end
-function description:GetText()
-	return self.text
+G.ProfessionsUtil.IsCraftingMinimized = function()
+	return minimized
 end
 -- Which recipe: the selected one, or the higher rank of it this character has learned, as the tooltip draws it.
 local base = { recipeID = BANDAGE }
@@ -130,7 +130,6 @@ equal(math.abs(made.marker.points[1][4] - BAR_FILL_WIDTH) < 0.001, true, "past g
 -- hidden, so showing their parent alone must not count as showing the content.
 local create = G.CreateFrame
 local details
-description.text = "Craft a Basic Campfire."
 -- The pane's own frames around the bar, in the pane's coordinates (y grows upwards): the recipe icon, the
 -- recipe's name and its optional tool line in the icon's column, and the reagent header beneath them.
 local function paneFrame()
@@ -146,10 +145,14 @@ tools.shown = false
 local reagents = paneFrame()
 reagents.left, reagents.top, reagents.height = 27, 520, 20
 local form = paneFrame()
-form.Description = description
+form.left, form.top, form.height = 0, 640, 480
 form.OutputText = outputText
 form.RequiredTools = tools
 form.Reagents = reagents
+local target = paneFrame()
+target.left, target.top, target.height = 27, 480, 70
+target.shown = false
+form.OptionalReagents = target
 local liveInfo = higher
 function form.GetRecipeInfo()
 	return liveInfo
@@ -170,9 +173,39 @@ local function selectRecipe()
 	for _, callback in ipairs(c.callbacks["ProfessionsRecipeListMixin.Event.OnRecipeSelected"]) do
 		callback.callback(callback.owner, higher)
 	end
+	equal(details:IsShown(), false, "the band waits for the client to lay the picked recipe out")
+	c.Advance(0)
 end
 ns.AttachDetailsBar()
-equal(details:IsShown(), false, "a native recipe description suppresses the overlapping details container")
+equal(details:IsShown(), true, "a described recipe has a band as soon as the window opens")
+equal(details.points[1][1], "BOTTOMLEFT", "along the pane's bottom, clear of the description")
+equal(details.points[1][2], form, "whatever the description's length")
+
+-- An enchant's target slot sits under its reagents, and the band needs the room beneath that.
+target.shown = true
+selectRecipe()
+equal(details:IsShown(), true, "the band shows under an enchant's target slot")
+target.top = 300
+selectRecipe()
+equal(details:IsShown(), false, "and hides when the reagents run down to it")
+target.shown = false
+selectRecipe()
+equal(details:IsShown(), true, "a recipe without a target slot is measured from its reagents")
+for _, window in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild" }) do
+	local own = G.C_TradeSkillUI[window]
+	G.C_TradeSkillUI[window] = function()
+		return true
+	end
+	selectRecipe()
+	equal(details:IsShown(), false, window .. ": the bottom strip is the window's own, so the band stays hidden")
+	G.C_TradeSkillUI[window] = own
+	selectRecipe()
+	equal(details:IsShown(), true, window .. ": and it is back in the player's own window")
+end
+minimized = true
+selectRecipe()
+equal(details.points[1][2], outputText, "the minimized window draws no description, so the band is under the name")
+minimized = false
 equal(
 	details:GetHeight(),
 	details.bar:GetHeight(),
@@ -182,9 +215,9 @@ equal(
 -- With no description the bar sits under the recipe's name, in the name's own column: the client's frame is
 -- the anchor, so it clears the icon and moves with the pane (#674). The old fixed TOPLEFT on the card overlapped
 -- the icon's lower half and ran the "You" line into the reagents header.
-description.text = ""
+description = ""
 selectRecipe()
-equal(details:IsShown(), true, "an empty native description restores the details container")
+equal(details:IsShown(), true, "a recipe with no description has its band too")
 local anchorPoint = details.points[1]
 equal(anchorPoint[1], "TOPLEFT", "the bar is anchored by its top left")
 equal(anchorPoint[2], outputText, "under the recipe's own name")
@@ -227,11 +260,11 @@ selectRecipe()
 equal(ns.DetailsBarRoom(form, outputText, details.bar:GetHeight()), true, "the laid out pane measures again")
 equal(details:IsShown(), true, "and the bar stays under the name")
 
-description.text = "Craft a Basic Campfire."
+description = "Craft a Basic Campfire."
 selectRecipe()
-equal(details:IsShown(), false, "a repopulated native description suppresses the details container again")
+equal(details.points[1][2], form, "a described recipe picked next moves the band back to the bottom")
 
-description.text = ""
+description = ""
 selectRecipe()
 form:Hide()
 equal(details:IsShown(), false, "closing the form hides the previous recipe's band")

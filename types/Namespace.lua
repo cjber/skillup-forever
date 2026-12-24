@@ -198,6 +198,9 @@
 ---@field DetailsBarRecipe fun(info: TradeSkillRecipeInfo?): integer? the recipe the details bar draws
 ---@field DetailsBarAnchor fun(form: SkillUpSchematicForm): FontString? the pane's frame the bar sits under
 ---@field DetailsBarRoom fun(form: SkillUpSchematicForm, anchor: FontString, height: number): boolean? whether the pane leaves the bar its room, nil before it is laid out
+---@field DetailsBarBottomRoom fun(form: SkillUpSchematicForm, height: number, y: number): boolean? the same for the bar along the pane's bottom
+---@field RefreshDetailsBar fun()
+---@field IsAuctionRowShown fun(): boolean
 ---@field AuctionatorAutoscan fun(): boolean?
 ---@field SyncAuctionShoppingLists fun()
 ---@field RoutePriceUpdateSkillLine fun(): integer?

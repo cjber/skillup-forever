@@ -1,87 +1,28 @@
 {
-  "input_digest": "04e7ab04a3d4db5d0714035af04465b0039a08a806e22341f8d84c7c77c859dc",
-  "runtime_sha256": "04e7ab04a3d4db5d0714035af04465b0039a08a806e22341f8d84c7c77c859dc",
-  "candidate": "a0d679eb08ca34b4da63781dd015b719f23db71a4878f6675db367eca538fd21",
+  "input_digest": "a244fb30653897b84f6e9a0eb0455384096f3a4bf56d90d4ffc4bb809a42c287",
+  "runtime_sha256": "a244fb30653897b84f6e9a0eb0455384096f3a4bf56d90d4ffc4bb809a42c287",
+  "candidate": "fdd3d3e1b3a06ab6e1d6a4dd784e91ae1e04d568bd8c1ad82bb5cb1723804e2e",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "76fd02322bc7ce4c68b070094ca3ef1188759cb2",
+  "source_commit": "0934a37a3337115393602b1d12a314a7218926bc",
   "flows": [
     {
-      "name": "sorted",
+      "name": "details",
       "steps": [
-        "sha256:d9f7b50b055f7a2b02755ed66c5d17836cdd58f97921e09cbe5c71fcf7bad3b9 sorted.lua"
+        "sha256:db61ac9e4ff349ad08763cbaf2e85af24c45f43b90382b7cf2ae49e973e96fbf details.lua"
       ],
       "inputs": [
         {
           "type": "/cast Leatherworking"
         }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "collapsed",
-      "steps": [
-        "sha256:a64c2bf0e4bec46f180633726197d33c25d491f155f4d730189c7f881fe110c4 collapsed.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Leatherworking"
-        }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "opened",
-      "steps": [
-        "sha256:55006a1e828702dd3c4ea93ac956f8362386f9502a7d2114abd2350c41615824 opened.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Leatherworking"
-        }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "route",
-      "steps": [
-        "sha256:4402d55688155844793a0fad85ab4a4703a9ce6298f18a9946b0a1f54aa909af route.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Leatherworking"
-        }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "shopping",
-      "steps": [
-        "sha256:f8d90b0667d735bb8c830fa6c3a64e84a74e0f3a3a629b0714e08ff5f143f31a shopping.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/1-sorted.png",
-      "sha256": "4ae637ccad68e6e77a835f3a8aa037cdb8b840610e1d17d1dea0414c4b12d161"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/2-collapsed.png",
-      "sha256": "e64b751699edb38e9505847da658209db342d127292c5906d33bb7289447b627"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/3-opened.png",
-      "sha256": "95719b1c1f9a013126b8939a3a0680fb68500eeb31c6263afc9febc7fdadf4f7"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/4-route.png",
-      "sha256": "219bc8c5bc1a9c802652e78cdd173b367c9acf439b4288b4fac559f1edf3f9b3"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/86ccb7c9d444a9bc7571ade9f430e394/raw/2709331782e59f1c88374d029ce6e37ad7d5a65a/5-shopping.png",
-      "sha256": "ff33c5dc113cdde3884cf766eed3ffdc2cd8fc8b4049bb5cf596a7bfb61f7420"
+      "url": "https://gist.githubusercontent.com/cjber/fa4798429cc1b9347def7c1531aa9941/raw/af5e95cafae145a39dd15ef622d268abf6fd8d43/1-details.png",
+      "sha256": "7e37b93c7a3017c0220f3fef65bf0f3bf986276eb8a97c05bd23dca8535bfc14"
     }
   ]
 }

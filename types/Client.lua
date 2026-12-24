@@ -125,6 +125,7 @@ ProfessionsFrame = nil
 ---@field OutputText? FontString
 ---@field RequiredTools? FontString
 ---@field Reagents? SkillUpSchematicReagents
+---@field OptionalReagents? Frame
 ---@field GetRecipeInfo? fun(self: SkillUpSchematicForm): TradeSkillRecipeInfo?
 
 ---@class SkillUpSchematicReagents : Frame
@@ -267,6 +268,10 @@ ScrollBoxConstants = {}
 ---@field AddInitializedFrameCallback fun(box: SkillUpRecipeScrollBox, callback: fun(owner: any, row: SkillUpRecipeRow, node: SkillUpTreeNode), owner: any)
 
 Professions = {}
+---@class SkillUpProfessionsUtil
+---@field IsCraftingMinimized fun(): boolean
+---@type SkillUpProfessionsUtil
+ProfessionsUtil = nil
 ---@return SkillUpProfessionInfo?
 function Professions.GetProfessionInfo() end
 ---@param info TradeSkillRecipeInfo

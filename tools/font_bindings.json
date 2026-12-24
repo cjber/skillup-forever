@@ -564,8 +564,8 @@
     },
     {
       "source": "UI/AuctionSearch.lua",
-      "sha256": "b50b019df1fa8398eb817e1dfc98d823d1961ba59d4de54daa7ca705a4f97413",
-      "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler. Reviewed #561: the Price route button uses the same SharedButtonSmallTemplate with all three inherited font states bound. Its tooltip draws on SkillUp's own tooltip like Search; tooltip fonts stay excluded by policy. Reviewed #1108: the reagent row spans the schematic and truncates its labels; the count seeds from the sliced plan. Reviewed #1128: the row re-reads the schematic's GetRecipeInfo for Search, hover, Price route and redraws, and reseeds the count for the recipe it shows. Same FontObjects; no binding or phrase changes. Reviewed #1189: Redraw hides the row in a linked or guild profession window; same widgets and FontObjects, no binding or phrase changes. Reviewed #1213: the crafting list is written by profession through its renamed list; no widget, font or phrase binding changed.",
+      "sha256": "bf71d500d29b7a9ce37da9ac3ce69cbfb0cca036ef7c389d0637f95ceed57650",
+      "review": "Read AttachAuctionSearch, Refresh, OnRecipeSelected and search callbacks. bar.Label and bar.Crafts explicitly use GameFontNormal with no override. bar.Search uses SharedButtonSmallTemplate: pinned ThreeSliceButtonTemplate.xml supplies normal/highlight/disabled GameFontNormal/GameFontHighlight/GameFontDisable, all bound. Count is numeric game state. Tooltips, chat search messages and dynamic reagent names are excluded. Reviewed #860: the Search tooltip names the kept or crafting list and skips a nil note; tooltip text only, no widget font change. Reviewed #880: house events refresh bar visibility and the Search button uses the existing click handler. Reviewed #561: the Price route button uses the same SharedButtonSmallTemplate with all three inherited font states bound. Its tooltip draws on SkillUp's own tooltip like Search; tooltip fonts stay excluded by policy. Reviewed #1108: the reagent row spans the schematic and truncates its labels; the count seeds from the sliced plan. Reviewed #1128: the row re-reads the schematic's GetRecipeInfo for Search, hover, Price route and redraws, and reseeds the count for the recipe it shows. Same FontObjects; no binding or phrase changes. Reviewed #1189: Redraw hides the row in a linked or guild profession window; same widgets and FontObjects, no binding or phrase changes. Reviewed #1213: the crafting list is written by profession through its renamed list; no widget, font or phrase binding changed. Reviewed #1302: Redraw tells the thresholds bar when the row shows or hides; no widget, font or phrase binding changed.",
       "bindings": [
         {
           "font": "GameFontNormal",
@@ -780,8 +780,8 @@
     },
     {
       "source": "UI/DetailsBar.lua",
-      "sha256": "f30a936102332ed1fe0a9cf4d9fe03191ee739fd316183168b1f00b4afd9730c",
-      "review": "Read AttachDetailsBar, Refresh and the CreateSkillBar/LayoutSkillBar calls into Tooltip.lua. This file sets no localized phrase itself; it reparents the shared skill bar. Tooltip producer coverage and dynamic threshold values are excluded.",
+      "sha256": "eab7b2d676ac51222e9fdf94bf6dbdbc154245e96da90a2cfee87429280a0107",
+      "review": "Read AttachDetailsBar, Refresh and the CreateSkillBar/LayoutSkillBar calls into Tooltip.lua. This file sets no localized phrase itself; it reparents the shared skill bar. Tooltip producer coverage and dynamic threshold values are excluded. Reviewed #1302: only when and where the bar is placed changed; no font or widget binding changed.",
       "bindings": []
     }
   ]

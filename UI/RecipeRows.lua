@@ -98,30 +98,11 @@ local function AnchorNativeRow(row, anchor, indent, y)
 	row:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -RIGHT_PADDING, y)
 end
 
----@param plan SkillUpRecipeListPlan
----@param list SkillUpRecipeNodeData[]
----@return boolean
-local function HasCollapsedEntry(plan, list)
-	for _, data in ipairs(list) do
-		if plan.collapsedData[data] then
-			return true
-		end
-	end
-	return false
-end
-
 ---@param source SkillUpTreeProvider
 ---@param plan SkillUpRecipeListPlan
 ---@return SkillUpRecipeRowItem[]?, table<SkillUpTreeNode, SkillUpRecipeRowItem>?, SkillUpRecipeRowItem[]?, number
 local function BuildItems(source, plan)
 	if plan.mode == "native" then
-		return nil, nil, nil, 0
-	end
-	if plan.mode == "flat" then
-		if HasCollapsedEntry(plan, plan.learned) or HasCollapsedEntry(plan, plan.unlearned) then
-			return nil, nil, nil, 0
-		end
-	elseif HasCollapsedEntry(plan, plan.unlearned) then
 		return nil, nil, nil, 0
 	end
 
@@ -132,18 +113,48 @@ local function BuildItems(source, plan)
 	---@type SkillUpRecipeRowItem[]
 	local addonItems = {}
 
-	local function AppendUnlearned(hasLearned)
+	---@param node SkillUpTreeNode
+	---@param height number
+	---@param indent number
+	local function PushNative(node, height, indent)
+		local item = { kind = "native", node = node, y = 0, height = height, indent = indent }
+		PushItem(items, item)
+		byNode[node] = item
+	end
+
+	-- The client creates no row for a recipe in a collapsed category, so the category's own heading stands in for
+	-- it: a click there opens the category and its recipes join the list.
+	---@param list SkillUpRecipeNodeData[]
+	local function PushCollapsedHeadings(list)
+		for _, data in ipairs(list) do
+			local node = plan.collapsedByData[data]
+			if node and not byNode[node] then
+				PushNative(node, CATEGORY_HEIGHT, 0)
+			end
+		end
+	end
+
+	---@param data SkillUpRecipeNodeData
+	local function PushRecipe(data)
+		local node = plan.nodeByData[data]
+		if node and not plan.collapsedByData[data] then
+			PushNative(node, ROW_HEIGHT, 0)
+		end
+	end
+
+	local function AppendUnlearned()
 		if #plan.unlearned == 0 then
 			return
 		end
 		local divider = {
 			kind = "divider",
 			y = 0,
-			height = hasLearned and 70 or 30,
+			height = #plan.learned > 0 and 70 or 30,
 			indent = 0,
 		}
 		PushItem(items, divider)
 		PushItem(addonItems, divider)
+		PushCollapsedHeadings(plan.unlearned)
 		for _, data in ipairs(plan.unlearned) do
 			local info = data.recipeInfo
 			if info and info.skillUpUnlearned then
@@ -151,28 +162,17 @@ local function BuildItems(source, plan)
 				PushItem(items, item)
 				PushItem(addonItems, item)
 			else
-				local node = plan.nodeByData[data]
-				if node then
-					local item = { kind = "native", node = node, y = 0, height = ROW_HEIGHT, indent = 0 }
-					PushItem(items, item)
-					byNode[node] = item
-				end
+				PushRecipe(data)
 			end
 		end
 	end
 
 	if plan.mode == "flat" then
+		PushCollapsedHeadings(plan.learned)
 		for _, data in ipairs(plan.learned) do
-			local node = plan.nodeByData[data]
-			if node then
-				local item = { kind = "native", node = node, y = 0, height = ROW_HEIGHT, indent = 0 }
-				PushItem(items, item)
-				byNode[node] = item
-			end
+			PushRecipe(data)
 		end
-		AppendUnlearned(#plan.learned > 0)
 	else
-		local learnedCount = 0
 		---@param parentNode SkillUpTreeNode
 		---@param depth integer
 		local function Walk(parentNode, depth)
@@ -186,22 +186,10 @@ local function BuildItems(source, plan)
 			for index, child in ipairs(children) do
 				local data = child:GetData()
 				if data.recipeInfo and data.recipeInfo.learned then
-					learnedCount = learnedCount + 1
-					local item =
-						{ kind = "native", node = child, y = 0, height = ROW_HEIGHT, indent = depth * INDENT_STEP }
-					PushItem(items, item)
-					byNode[child] = item
+					PushNative(child, ROW_HEIGHT, depth * INDENT_STEP)
 				elseif data.categoryInfo then
 					if ns.HasLearnedRecipe(child) then
-						local item = {
-							kind = "native",
-							node = child,
-							y = 0,
-							height = CATEGORY_HEIGHT,
-							indent = depth * INDENT_STEP,
-						}
-						PushItem(items, item)
-						byNode[child] = item
+						PushNative(child, CATEGORY_HEIGHT, depth * INDENT_STEP)
 						if not (child.IsCollapsed and child:IsCollapsed()) then
 							Walk(child, depth + 1)
 						end
@@ -216,8 +204,8 @@ local function BuildItems(source, plan)
 			end
 		end
 		Walk(source:GetRootNode(), 0)
-		AppendUnlearned(learnedCount > 0)
 	end
+	AppendUnlearned()
 
 	local y = 0
 	for _, item in ipairs(items) do

@@ -83,6 +83,31 @@ local function ClickAnotherRow(sim, page)
 	)
 end
 
+-- The player collapses the second category, and later clicks its heading in SkillUp's list to open it again.
+local function CollapseAndReopen(sim, box)
+	local heading, category
+	box:ForEachFrame(function(_, node)
+		local info = node:GetData().categoryInfo
+		if info and info.name == "Meat" then
+			category = node
+		end
+	end)
+	assert(category, "the client's list has the category")
+	sim.run(function()
+		category:SetCollapsed(true)
+	end)
+	sim:advance(0.2)
+	box:ForEachFrame(function(row, node)
+		if node == category then
+			heading = row
+		end
+	end)
+	assert(heading and heading:GetEffectiveAlpha() > 0, "the collapsed category's heading stays in the sorted list")
+	sim:click(heading, "LeftButton")
+	sim:advance(0.2)
+	assert(not category:IsCollapsed(), "clicking the heading opens the category")
+end
+
 local CASES = {
 	{ label = "client's own list keeps bag items usable when the bank opens beside Professions" },
 	{
@@ -161,6 +186,17 @@ local CASES = {
 		unlearned = true,
 		label = "client-listed unlearned recipes keep bag items usable by default beside Professions",
 	},
+	{
+		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
+		collapsed = true,
+		label = "a sorted list with a category collapsed and reopened keeps bag items usable (#1305)",
+	},
+	{
+		db = { sortMode = "cost", showUnlearned = true, priceSource = "naowh", craftValue = "auction" },
+		unlearned = true,
+		collapsed = true,
+		label = "unlearned recipes in a collapsed and reopened category keep bag items usable (#1305)",
+	},
 }
 
 for _, case in ipairs(CASES) do
@@ -172,7 +208,7 @@ for _, case in ipairs(CASES) do
 			recipes[index] = {
 				id = recipe.id,
 				name = recipe.name,
-				category = 1,
+				category = case.collapsed and index > 2 and 2 or 1,
 				itemID = recipe.itemID,
 				difficulty = recipe.difficulty,
 				reagents = { { recipe.reagent, 1 } },
@@ -185,7 +221,7 @@ for _, case in ipairs(CASES) do
 				name = "Cooking",
 				skill = 120,
 				max = 225,
-				categories = { { id = 1, name = "Food" } },
+				categories = { { id = 1, name = "Food" }, { id = 2, name = "Meat" } },
 				recipes = recipes,
 			},
 		}
@@ -266,6 +302,10 @@ for _, case in ipairs(CASES) do
 			sim:closeProfessions()
 			sim:expectNoErrors(ADDON)
 			return
+		end
+
+		if case.collapsed then
+			CollapseAndReopen(sim, page.RecipeList.ScrollBox)
 		end
 
 		-- Phase 1: on open, before clicking any row.

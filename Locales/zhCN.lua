@@ -599,6 +599,7 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "冷却时间" -- mt
 L["Cooldown remaining"] = "剩余冷却时间" -- mt
 L["One craft per cooldown."] = "每次冷却只能制造一次。" -- mt
+L["Recalculating the route."] = "正在重新计算路线。" -- mt
 L["  %d item has no price yet"] = "  %d 件物品还没有价格" -- mt
 L["%d reagent has no price"] = "%d 种材料没有价格" -- mt
 L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =

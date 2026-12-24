@@ -258,6 +258,9 @@ end
 ---@param profit boolean
 ---@return string
 function ns.FormatSigned(copper, profit)
+	if copper == 0 then
+		return Money(0)
+	end
 	return (profit and "|cff40ff40+|r" or "|cffff2020-|r") .. Money(copper)
 end
 
@@ -704,7 +707,8 @@ local function PatternProfitLines(itemID)
 		do
 			local label, value = sale[1], sale[2]
 			if value then
-				local net = d.cost - value.copper
+				local net = math.floor(d.cost - value.copper + 0.5)
+				local color = net > 0 and ns.COLORS.red or net < 0 and ns.COLORS.green or HIGHLIGHT_FONT_COLOR
 				lines[#lines + 1] = DoubleLine(
 					L[label],
 					string.format(
@@ -713,7 +717,7 @@ local function PatternProfitLines(itemID)
 						L[net < 0 and "Profit per craft" or "Net per craft"],
 						ns.FormatSigned(math.abs(net), net < 0)
 					),
-					ns.COLORS.green
+					color
 				)
 			end
 		end

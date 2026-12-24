@@ -1156,6 +1156,7 @@ local function Render()
 		page.vendorItems = {}
 		page.MoneyText:SetText("")
 		page.Money.money, page.Money.unpriced = nil, nil
+		page.RouteTitle:SetText(L["Route"])
 		page.RouteList:Message(L["Learn a crafting profession to plan a route."])
 		page.RouteList:Finish()
 		page.ReagentList:Finish()
@@ -1166,6 +1167,7 @@ local function Render()
 	LayoutHeader()
 	SetProtected("trackChecked", ns.IsTracked(selected))
 	local plan, planning = ns.TrackedPlan(profession)
+	page.RouteTitle:SetText(planning and L["Recalculating the route."] or L["Route"])
 	if not plan then
 		currentCraft = nil
 		ShowCraft(false)
@@ -1174,7 +1176,9 @@ local function Render()
 		page.vendorItems = {}
 		page.MoneyText:SetText("")
 		page.Money.money, page.Money.unpriced = nil, nil
-		page.RouteList:Message(planning and "…" or UNKNOWN)
+		if not planning then
+			page.RouteList:Message(UNKNOWN)
+		end
 		page.RouteList:Finish()
 		page.ReagentList:Finish()
 		return
@@ -1248,13 +1252,13 @@ local function CommitTarget(editBox)
 end
 
 ---@param name string
----@return Frame
+---@return Frame, FontString
 local function CreateInset(name)
 	local inset = CreateFrame("Frame", nil, page, "InsetFrameTemplate") --[[@as Frame]]
 	local title = inset:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	title:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 4, 4)
 	title:SetText(name)
-	return inset
+	return inset, title
 end
 
 local function CreateHeader()
@@ -1522,7 +1526,8 @@ local function CreatePage()
 	LayoutHeader()
 	page:HookScript("OnSizeChanged", LayoutHeader)
 
-	local route = CreateInset(L["Route"])
+	local route, title = CreateInset(L["Route"])
+	page.RouteTitle = title
 	route:SetPoint("TOPLEFT", 16, -88)
 	-- The route gets the wider half: its names are longer and its rows carry more facts.
 	route:SetPoint("BOTTOMRIGHT", page, "BOTTOM", ROUTE_SHARE - 6, 44)

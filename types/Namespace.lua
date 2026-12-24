@@ -1058,6 +1058,7 @@ SkillUpForeverDB = nil
 ---@field ShoppingList Button
 ---@field Replan Button
 ---@field vendorItems SkillUpNeededItem[]
+---@field RouteTitle FontString
 ---@field RouteList SkillUpList
 ---@field ReagentList SkillUpList
 

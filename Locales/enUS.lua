@@ -136,6 +136,7 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Cooldown"
 L["Cooldown remaining"] = "Cooldown remaining"
 L["One craft per cooldown."] = "One craft per cooldown."
+L["Recalculating the route."] = "Recalculating the route."
 L["  %d item has no price yet"] = "  %d item has no price yet"
 L["%d reagent has no price"] = "%d reagent has no price"
 L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =

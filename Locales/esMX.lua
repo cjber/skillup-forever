@@ -608,6 +608,7 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Reutilización" -- mt
 L["Cooldown remaining"] = "Reutilización restante" -- mt
 L["One craft per cooldown."] = "Una creación por reutilización." -- mt
+L["Recalculating the route."] = "Recalculando la ruta." -- mt
 L["  %d item has no price yet"] = "  %d objeto aún no tiene precio" -- mt
 L["%d reagent has no price"] = "%d reactivo no tiene precio" -- mt
 L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =

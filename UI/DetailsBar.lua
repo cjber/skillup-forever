@@ -17,8 +17,9 @@ end
 -- along the bottom of the pane instead (#1302). Straight under the reagents is where Auctionator and CraftProfit
 -- draw their lines (#476).
 local BAR_GAP = 6
--- The reagents' own left edge, and clear above the client's Track Recipe checkbox.
-local BOTTOM_X, BOTTOM_Y = 28, 43
+-- The reagents' own left edge, clear above the client's Track Recipe checkbox, or above SkillUp's own auction house row
+-- while it shows there.
+local BOTTOM_X, BOTTOM_Y, ABOVE_AUCTION_ROW_Y = 28, 43, 70
 
 ---@class SkillUpDetailsBar : Frame
 ---@field bar SkillUpBar
@@ -100,8 +101,9 @@ end
 -- nil before the client has laid the pane out.
 ---@param form SkillUpSchematicForm
 ---@param height number
+---@param y number the bar's bottom above the pane's
 ---@return boolean? room
-function ns.DetailsBarBottomRoom(form, height)
+function ns.DetailsBarBottomRoom(form, height, y)
 	local lowest = form.OptionalReagents
 	if not lowest or not lowest:IsShown() then
 		lowest = form.Reagents
@@ -113,10 +115,10 @@ function ns.DetailsBarBottomRoom(form, height)
 	if bottom == nil or floor == nil then
 		return nil
 	end
-	return bottom - floor >= BOTTOM_Y + height + BAR_GAP
+	return bottom - floor >= y + height + BAR_GAP
 end
 
-local function Refresh()
+function ns.RefreshDetailsBar()
 	if not frame then
 		return
 	end
@@ -137,11 +139,12 @@ local function Refresh()
 	local anchor = ns.DetailsBarAnchor(form)
 	frame:ClearAllPoints()
 	if HasDescription(info and info.recipeID) then
-		if ns.DetailsBarBottomRoom(form, height) == false then
+		local y = ns.IsAuctionRowShown() and ABOVE_AUCTION_ROW_Y or BOTTOM_Y
+		if ns.DetailsBarBottomRoom(form, height, y) == false then
 			frame:Hide()
 			return
 		end
-		frame:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", BOTTOM_X, BOTTOM_Y)
+		frame:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", BOTTOM_X, y)
 	elseif anchor and ns.DetailsBarRoom(form, anchor, height) ~= false then
 		frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -BAR_GAP)
 	else
@@ -174,7 +177,7 @@ function ns.AttachDetailsBar()
 	-- The selection is kept even while the bar is hidden, so turning the setting back on draws it again.
 	local function SyncSelection()
 		recipeID = ns.DetailsBarRecipe(form.GetRecipeInfo and form:GetRecipeInfo())
-		Refresh()
+		ns.RefreshDetailsBar()
 	end
 	local function RefreshAfterLayout()
 		if waitingForLayout then
@@ -197,7 +200,14 @@ function ns.AttachDetailsBar()
 	-- The client announces a selection before it lays that recipe out, so placing the bar then would place it by the
 	-- last recipe's page (#1302).
 	EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", RefreshAfterLayout, details)
+	-- It writes the description once the recipe's items have loaded, which can be after that frame and moves the reagents.
+	-- A frame over it reports its new size without a hook on the client's pane.
+	local description = CreateFrame("Frame", nil, form)
+	description:SetAllPoints(form.Description)
+	description:SetScript("OnSizeChanged", function()
+		C_Timer.After(0, ns.RefreshDetailsBar)
+	end)
 	ns.WhenEvent("TRADE_SKILL_SHOW", RefreshAfterLayout)
-	ns.WhenStale("detailsBar", Refresh)
+	ns.WhenStale("detailsBar", ns.RefreshDetailsBar)
 	SyncSelection()
 end

@@ -117,6 +117,15 @@ local function AssertClear(form, band, label)
 	assert(band:GetBottom() >= form:GetBottom(), label .. ": the band stays inside the details pane")
 end
 
+-- SkillUp's own search row along the bottom of the crafting page, by the auction house.
+local function AuctionRow(form)
+	for _, child in ipairs({ form:GetParent():GetChildren() }) do
+		if child.Search and child.Count and child.PriceRoute then
+			return child
+		end
+	end
+end
+
 local function OpenAndClick(sim, profession, descriptions, tools)
 	sim.world.professions = { profession }
 	sim:login()
@@ -152,8 +161,7 @@ local function OpenAndClick(sim, profession, descriptions, tools)
 			AssertClear(form, band, recipe.name)
 		end
 	end
-	sim:closeProfessions()
-	sim:expectNoErrors(ADDON)
+	return form, band
 end
 
 scenario("The skill band follows each selected recipe, with or without a description", {
@@ -176,6 +184,8 @@ scenario("The skill band follows each selected recipe, with or without a descrip
 			},
 		},
 	}, { [DESCRIBED] = "A bolt of woolen cloth." }, {})
+	sim:closeProfessions()
+	sim:expectNoErrors(ADDON)
 end)
 
 scenario("Enchanting recipes, with a description and a rod, show the skill band", {
@@ -205,4 +215,71 @@ scenario("Enchanting recipes, with a description and a rod, show the skill band"
 		[ENCHANT] = "Permanently enchant a chest to have a 2% chance per hit of giving you 10 points of damage absorption.",
 		[OTHER_ENCHANT] = "Permanently enchant a cloak to provide 10 additional armor.",
 	}, { { name = "Runed Copper Rod", met = true } })
+	sim:closeProfessions()
+	sim:expectNoErrors(ADDON)
+end)
+
+scenario("A described recipe's skill band clears SkillUp's search row at the auction house", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local G = sim.G
+	local form, band = OpenAndClick(sim, {
+		skillLineID = 197,
+		name = "Tailoring",
+		skill = 93,
+		max = 150,
+		categories = { { id = 1, name = "Cloth" } },
+		recipes = {
+			{ id = DESCRIBED, name = "Bolt of Woolen Cloth", category = 1, itemID = 4303, reagents = { { 2592, 3 } } },
+		},
+	}, { [DESCRIBED] = "A bolt of woolen cloth." }, {})
+	local bottom = band:GetBottom()
+	-- The category menu needs names from the engine before the auction house can load.
+	for _, api in ipairs({ "GetItemClassInfo", "GetItemSubClassInfo", "GetItemInventorySlotInfo" }) do
+		sim.impl["C_Item." .. api] = function(class, subclass)
+			return ("%s %s %s"):format(api, class, tostring(subclass))
+		end
+	end
+	assert(sim:loadBlizzard("Blizzard_AuctionHouseUI"), "Blizzard's auction house loaded")
+	sim:input(function()
+		G.AuctionHouseFrame:Show()
+	end)
+	sim:event("AUCTION_HOUSE_SHOW")
+	sim:advance(0.3)
+	local row = assert(AuctionRow(form), "the search row is attached to the crafting page")
+	assert(row:IsVisible(), "the search row shows at the auction house")
+	AssertClear(form, band, "at the auction house")
+	assert(band:GetBottom() >= row:GetTop(), "the band sits above the search row")
+	sim:input(function()
+		G.AuctionHouseFrame:Hide()
+	end)
+	sim:event("AUCTION_HOUSE_CLOSED")
+	sim:advance(0.3)
+	assert(not row:IsVisible() and band:GetBottom() == bottom, "the band returns once the row is gone")
+	sim:expectNoErrors(ADDON)
+end)
+
+scenario("The skill band follows a description that arrives after the recipe is laid out", {
+	addons = ForeverCore.addons(),
+}, function(sim)
+	local descriptions = {}
+	local form, band = OpenAndClick(sim, {
+		skillLineID = 197,
+		name = "Tailoring",
+		skill = 93,
+		max = 150,
+		categories = { { id = 1, name = "Cloth" } },
+		recipes = {
+			{ id = DESCRIBED, name = "Bolt of Woolen Cloth", category = 1, itemID = 4303, reagents = { { 2592, 3 } } },
+		},
+	}, descriptions, {})
+	descriptions[DESCRIBED] = "A bolt of woolen cloth."
+	-- What the client's recipe loader calls once the recipe's items and spell have loaded.
+	sim.run(function()
+		form:UpdateRecipeDescription()
+	end)
+	sim:advance(0.3)
+	assert(form.Description:GetText() == descriptions[DESCRIBED], "the client wrote the description")
+	AssertClear(form, band, "after the description")
+	sim:expectNoErrors(ADDON)
 end)

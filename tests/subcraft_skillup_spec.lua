@@ -31,7 +31,6 @@ local function CreditCovered(ns, profession, craft)
 		return true
 	end
 	local from = StepStart(craft) + profession.modifier
-	local to = from + credit
 	local makes = {}
 	for _, sub in ipairs(SameProfessionSubs(ns, profession.skillLine, craft)) do
 		makes[#makes + 1] = {
@@ -40,7 +39,117 @@ local function CreditCovered(ns, profession, craft)
 			crafts = sub.crafts,
 		}
 	end
-	return ns.Model.CraftsCover(makes, from, to, ns.Model.ROUTE_CONFIDENCE)
+	return ns.Model.CraftsChance(makes, from, from + credit) >= ns.Model.ROUTE_CONFIDENCE
+end
+
+-- The route's exact completion from the plan's listed crafts: credited steps use their own sub-crafts then
+-- their parent crafts, and every other step uses its parent crafts.
+local function ExactCompletion(ns, plan)
+	local product = 1
+	local modifier = plan.profession.modifier or 0
+	for _, craft in ipairs(plan.crafts) do
+		local thresholds = ns.Model.Get(craft.recipeID)
+		local chance
+		if (craft.subcraftSkill or 0) > 0 then
+			local makes = {}
+			for _, sub in ipairs(SameProfessionSubs(ns, plan.profession.skillLine, craft)) do
+				makes[#makes + 1] = {
+					thresholds = ns.Model.Get(sub.recipeID),
+					skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(sub.recipeID) or 1,
+					crafts = sub.crafts,
+				}
+			end
+			makes[#makes + 1] = { thresholds = thresholds, skillUps = craft.skillUps or 1, crafts = craft.crafts }
+			chance = ns.Model.CraftsChance(makes, StepStart(craft) + modifier, craft.to + modifier)
+		else
+			chance = ns.Model.CompletionChance(
+				thresholds,
+				craft.from + modifier,
+				craft.to + modifier,
+				craft.skillUps or 1,
+				craft.crafts
+			)
+		end
+		product = product * chance
+	end
+	return product
+end
+
+local function AssertExactCompletion(ns, plan, label)
+	local exact = ExactCompletion(ns, plan)
+	assert(exact >= ns.Model.ROUTE_CONFIDENCE - 1e-9, label .. ": exact completion " .. exact .. " is below 95%")
+	assert(
+		math.abs(plan.completion - exact) <= 1e-9,
+		label .. ": plan completion " .. plan.completion .. " does not equal exact " .. exact
+	)
+end
+
+-- Check a route's output accounting: outputs a later step drew are not sold, and the costs agree with the
+-- bought reagents less the real sales.
+local function AssertMoney(ns, plan, held, label)
+	local bags = {}
+	for itemID, count in pairs(held or {}) do
+		bags[itemID] = count
+	end
+	local available, reusedByStep, actualReused = {}, {}, {}
+	local madeUnits, reusedUnits, soldUnits = 0, 0, 0
+	local expectedSells = 0
+	for index, craft in ipairs(plan.crafts) do
+		for _, reagent in ipairs(ns.Reagents(craft.recipeID) or {}) do
+			local need = reagent.quantity * craft.crafts
+			local reserved = math.min(bags[reagent.itemID] or 0, need)
+			bags[reagent.itemID] = (bags[reagent.itemID] or 0) - reserved
+			need = need - reserved
+			local queue = available[reagent.itemID]
+			if need > 0 and queue then
+				for _, entry in ipairs(queue) do
+					if need <= 0 then
+						break
+					end
+					local take = math.min(entry.remaining, need)
+					if take > 0 then
+						entry.remaining = entry.remaining - take
+						need = need - take
+						reusedByStep[entry.step] = (reusedByStep[entry.step] or 0) + take
+					end
+				end
+			end
+		end
+		local output = ns.RecipeOutput(craft.recipeID)
+		local qty = output and output.quantity or 1
+		local reused = craft.reused or 0
+		actualReused[index] = reused
+		assert(reused >= 0 and reused <= craft.crafts * qty, label .. ": reused stays within a step's output")
+		local _, value = ns.CraftCost(craft.recipeID)
+		if value and qty > 0 then
+			expectedSells = expectedSells + value.copper * (craft.crafts - reused / qty)
+		end
+		if output and output.itemID and qty > 0 then
+			local queue = available[output.itemID]
+			if not queue then
+				queue = {}
+				available[output.itemID] = queue
+			end
+			queue[#queue + 1] = { step = index, remaining = craft.crafts * qty }
+			madeUnits = madeUnits + craft.crafts * qty
+			reusedUnits = reusedUnits + reused
+			soldUnits = soldUnits + craft.crafts * qty - reused
+		end
+	end
+	for index = 1, #plan.crafts do
+		equal(actualReused[index] or 0, reusedByStep[index] or 0, label .. ": reused equals later steps' draws")
+	end
+	local money = ns.PlanMoney(plan)
+	assert(math.abs(money.sells - expectedSells) < 1e-6, label .. ": sells exclude reused output")
+	equal(soldUnits, madeUnits - reusedUnits, label .. ": items sold are made by steps less used by later steps")
+	local stepCost = 0
+	for _, craft in ipairs(plan.crafts) do
+		stepCost = stepCost + (ns.StepCost(craft.recipeID, craft.crafts, craft) or 0)
+	end
+	equal(stepCost, plan.cost, label .. ": StepCost sums to plan.cost")
+	if money.unknown == 0 then
+		equal(plan.cost, money.buy - money.sells, label .. ": plan.cost is bought reagents less sales")
+	end
 end
 
 -- Tailoring at 18 with Bolt of Linen Cloth and Linen Bag, and every other Tailoring recipe skipped so the
@@ -94,20 +203,20 @@ end
 -- The odds behind a credit, worked by hand: orange crafts always give a point, a half-way yellow craft gives one
 -- half the time, grey crafts give none, and makes add up in order.
 do
-	local cover = Client.load({ auctionator = false }).ns.Model.CraftsCover
+	local chance = Client.load({ auctionator = false }).ns.Model.CraftsChance
 	local orange, half, grey = { 1, 100, 110, 120 }, { 1, 2, 3, 18 }, { 1, 2, 3, 4 }
-	equal(cover({ { thresholds = orange, crafts = 5 } }, 10, 15, 0.95), true, "five orange crafts give five points")
-	equal(cover({ { thresholds = orange, crafts = 4 } }, 10, 15, 0.95), false, "four do not")
-	equal(cover({ { thresholds = orange, skillUps = 5, crafts = 1 } }, 10, 15, 0.95), true, "a five-point craft does")
-	equal(cover({ { thresholds = grey, crafts = 99 } }, 10, 11, 0.95), false, "grey crafts never give a point")
+	equal(chance({ { thresholds = orange, crafts = 5 } }, 10, 15), 1, "five orange crafts give five points")
+	equal(chance({ { thresholds = orange, crafts = 4 } }, 10, 15), 0, "four do not")
+	equal(chance({ { thresholds = orange, skillUps = 5, crafts = 1 } }, 10, 15), 1, "a five-point craft does")
+	equal(chance({ { thresholds = grey, crafts = 99 } }, 10, 11), 0, "grey crafts never give a point")
 	equal(
-		cover({ { thresholds = grey, crafts = 9 }, { thresholds = orange, crafts = 1 } }, 10, 11, 0.95),
-		true,
+		chance({ { thresholds = grey, crafts = 9 }, { thresholds = orange, crafts = 1 } }, 10, 11),
+		1,
 		"a later maker still counts"
 	)
-	equal(cover({}, 10, 10, 0.95), true, "no points need no crafts")
-	equal(cover({ { thresholds = half, crafts = 5 } }, 10, 11, 0.95), true, "five even chances reach 96.9%")
-	equal(cover({ { thresholds = half, crafts = 4 } }, 10, 11, 0.95), false, "four reach only 93.8%")
+	equal(chance({}, 10, 10), 1, "no points need no crafts")
+	equal(chance({ { thresholds = half, crafts = 5 } }, 10, 11), 0.96875, "five even chances reach 96.875%")
+	equal(chance({ { thresholds = half, crafts = 4 } }, 10, 11), 0.9375, "four reach only 93.75%")
 end
 
 -- The tailoring route: the Bag step needs Bolt sub-crafts, and those alone credit skill before the parent at
@@ -145,8 +254,8 @@ end
 assert(bagIndex, "the route crafts Linen Bags")
 assert(creditedBag, "a Bag step still credits bolts it makes")
 
--- Parent budgets cover only the points the parent supplies, so the whole route's parent legs still finish at
--- the model's confidence.
+-- The parent craft budgets cover only the points the parent supplies, so the whole route's parent legs still
+-- finish at the model's confidence.
 local product = 1
 for _, craft in ipairs(plan.crafts) do
 	local thresholds = ns.Model.Get(craft.recipeID)
@@ -228,6 +337,40 @@ do
 			assert(item.itemID ~= 2996, "the followed route never rebuys bolts it made")
 		end
 	end
+end
+
+-- Reused output is not sold: sells, StepCost and plan.cost account for it over several bolt prices, targets and
+-- a held-bolt bag change, with items sold equal to made by steps less used by later steps.
+for _, sell in ipairs({ 5, 25, 60 }) do
+	for _, target in ipairs({ 36, 43 }) do
+		local priced, routePlan = Tailoring(18, target, function(client, nodeNs)
+			client.items[2996] = { name = "Bolt", sell = sell }
+			client.items[4238] = { name = "Bag", sell = 0 }
+			nodeNs.Changed("prices")
+		end)
+		AssertMoney(priced.ns, routePlan, nil, "Tailoring 18 to " .. target .. " at sell " .. sell)
+	end
+end
+do
+	local priced, routePlan = Tailoring(24, 40, function(client, nodeNs)
+		client.items[2996] = { name = "Bolt", sell = 25 }
+		client.items[4238] = { name = "Bag", sell = 0 }
+		nodeNs.Changed("prices")
+	end)
+	AssertMoney(priced.ns, routePlan, nil, "Tailoring 24 to 40 at sell 25")
+end
+do
+	local changed, routePlan = Tailoring(18, 43, function(client, nodeNs)
+		client.items[2996] = { name = "Bolt", sell = 25 }
+		client.items[4238] = { name = "Bag", sell = 0 }
+		nodeNs.Changed("prices")
+	end)
+	AssertMoney(changed.ns, routePlan, nil, "Tailoring 18 to 43 before the bag change")
+	changed.bags[2996] = 5
+	changed.Fire("BAG_UPDATE_DELAYED")
+	changed.Advance(0)
+	local heldPlan = changed.ns.PlanRoute(changed.ns.RouteProfessions()[TAILORING])
+	AssertMoney(changed.ns, heldPlan, { [2996] = 5 }, "Tailoring 18 to 43 after held bolts")
 end
 
 -- Sub-crafts of another profession never credit the planned profession's skill: a Tailoring recipe whose only
@@ -426,6 +569,35 @@ do
 	end
 	assert(parentCraft, "the parent craft is planned")
 	assert(parentCraft.to <= 75, "sub-craft credit before the rank stays within the cap it trains past")
+end
+
+-- The 12 to 32 case: one sub-craft credit cannot make the route complete below 95%, and the sweep plus a
+-- multi-step credited synthetic route keep plan.completion equal to the exact product.
+do
+	local caseClient, casePlan = Tailoring(12, 32)
+	AssertExactCompletion(caseClient.ns, casePlan, "Tailoring 12 to 32")
+end
+for start = 1, 60, 3 do
+	for _, offset in ipairs({ 8, 20 }) do
+		local target = math.min(64, start + offset)
+		if target > start then
+			local sweepClient, sweepPlan = Tailoring(start, target)
+			if #sweepPlan.crafts > 0 then
+				AssertExactCompletion(sweepClient.ns, sweepPlan, "Tailoring " .. start .. " to " .. target)
+			end
+		end
+	end
+end
+do
+	local _, synthNs, synthPlan = Engineering(1, { 1, 60, 70, 80 }, { 1, 30, 55, 70 })
+	local credited = 0
+	for _, craft in ipairs(synthPlan.crafts) do
+		if (craft.subcraftSkill or 0) > 0 then
+			credited = credited + 1
+		end
+	end
+	assert(credited > 1, "the synthetic route has multiple credited steps")
+	AssertExactCompletion(synthNs, synthPlan, "multi-step credited synthetic route")
 end
 
 -- At skill 30 under the 75 cap, the maker credit raises the parent to 75 and stops there: its crafts budget

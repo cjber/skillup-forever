@@ -457,16 +457,15 @@ function Model.CoveredCrafts(thresholds, from, to, skillUps, confidence)
 	return guaranteed + crafts
 end
 
--- Whether making `makes` in turn from `from` reaches `to` with at least `confidence` odds. One odds distribution
--- over points, using each maker's thresholds and gain rule at every state, and stopping as soon as the odds hold.
+-- The chance making `makes` in turn from `from` reaches `to`: one odds distribution over points, using each
+-- maker's thresholds and gain rule at every state.
 ---@param makes {thresholds: number[]?, skillUps: integer?, crafts: number}[]
 ---@param from number
 ---@param to number
----@param confidence number
----@return boolean
-function Model.CraftsCover(makes, from, to, confidence)
-	if to <= from or confidence <= 0 then
-		return true
+---@return number
+function Model.CraftsChance(makes, from, to)
+	if to <= from then
+		return 1
 	end
 	local needed = to - from
 	local odds, next_ = { [0] = 1 }, {}
@@ -501,13 +500,13 @@ function Model.CraftsCover(makes, from, to, confidence)
 					end
 				end
 				odds, next_ = next_, odds
-				if (odds[needed] or 0) >= confidence then
-					return true
+				if (odds[needed] or 0) >= 1 then
+					return 1
 				end
 			end
 		end
 	end
-	return (odds[needed] or 0) >= confidence
+	return odds[needed] or 0
 end
 
 -- One leg's odds are advanced one craft at a time, so a budget search works out only the crafts it places,

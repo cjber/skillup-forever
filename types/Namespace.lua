@@ -531,6 +531,7 @@ SkillUpForeverDB = nil
 ---@field color string The recipe's colour where the craft starts.
 ---@field station? string Where the client says the recipe is made.
 ---@field raw SkillUpRawInput[] Missing inputs after expanding sub-crafts.
+---@field reused? integer Output units a later step drew instead of selling.
 ---@field subcrafts SkillUpSubCraft[] The recipes that make its reagents, deepest first.
 ---@field held? boolean Whether the step uses materials the bags or bank already hold.
 

@@ -88,6 +88,27 @@ local function FindSkillUpScrollBar(list)
 	end
 end
 
+local function FindUnlearnedButton(list)
+	local top
+	for _, child in ipairs({ list:GetChildren() }) do
+		if
+			child ~= list.ScrollBox
+			and child ~= list.ScrollBar
+			and child ~= list.FilterDropdown
+			and child ~= list.SearchBox
+		then
+			for _, sub in ipairs({ child:GetChildren() }) do
+				if sub:IsObjectType("Button") and sub:IsShown() and sub.data and sub.data.recipeInfo then
+					if not top or sub:GetTop() > top:GetTop() then
+						top = sub
+					end
+				end
+			end
+		end
+	end
+	return top
+end
+
 local function SetupCooking(sim, fillerCount)
 	local recipes = {}
 	for _, r in ipairs(RECIPES) do
@@ -328,25 +349,7 @@ scenario(
 		local box = list.ScrollBox
 
 		-- SkillUp draws its own unlearned rows below the learned rows, opening RecipePreview without SetDataProvider.
-		local unlearnedButton
-		for _, child in ipairs({ list:GetChildren() }) do
-			if
-				child ~= box
-				and child ~= list.ScrollBar
-				and child ~= list.FilterDropdown
-				and child ~= list.SearchBox
-			then
-				for _, sub in ipairs({ child:GetChildren() }) do
-					if sub:IsObjectType("Button") and sub:IsShown() and sub.data and sub.data.recipeInfo then
-						unlearnedButton = sub
-						break
-					end
-				end
-			end
-			if unlearnedButton then
-				break
-			end
-		end
+		local unlearnedButton = FindUnlearnedButton(list)
 		assert(unlearnedButton, "SkillUp draws its own unlearned recipe row frames")
 		local selectedBefore = page.SchematicForm:GetRecipeInfo().recipeID
 		sim:click(unlearnedButton, "LeftButton")
@@ -531,6 +534,34 @@ scenario(
 		sim:click(frame.CraftingPage.CreateButton)
 		assert(crafts[1] and crafts[1][1] == 3371, "a recipe from the opened category crafts")
 
+		sim:closeProfessions()
+		sim:expectNoErrors(ADDON)
+	end
+)
+
+scenario(
+	"sortGameRows: collapsed learned categories keep the full gap above the unlearned recipes",
+	{ addons = ForeverCore.addons() },
+	function(sim)
+		SetupCooking(sim, 0)
+		sim:login({ savedVariables = { SkillUpForeverDB = { showUnlearned = true } } })
+		local list = sim:openProfessions(185).CraftingPage.RecipeList
+		sim:advance(0.3)
+		local category = list.ScrollBox:GetDataProvider():GetRootNode():GetNodes()[1]
+		assert(category:GetData().categoryInfo, "the client's list starts with the category")
+		sim.run(function()
+			category:SetCollapsed(true)
+		end)
+		sim:advance(0.2)
+		local heading
+		list.ScrollBox:ForEachFrame(function(row, node)
+			if node == category then
+				heading = row
+			end
+		end)
+		local button = assert(FindUnlearnedButton(list), "unlearned rows stay below the collapsed category")
+		local gap = heading:GetBottom() - button:GetTop()
+		assert(gap >= 70, "the divider keeps its full height below a heading: " .. gap)
 		sim:closeProfessions()
 		sim:expectNoErrors(ADDON)
 	end

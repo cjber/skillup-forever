@@ -142,14 +142,14 @@ local function BuildItems(source, plan)
 		end
 	end
 
-	local function AppendUnlearned(hasLearned)
+	local function AppendUnlearned()
 		if #plan.unlearned == 0 then
 			return
 		end
 		local divider = {
 			kind = "divider",
 			y = 0,
-			height = hasLearned and 70 or 30,
+			height = #plan.learned > 0 and 70 or 30,
 			indent = 0,
 		}
 		PushItem(items, divider)
@@ -172,9 +172,7 @@ local function BuildItems(source, plan)
 		for _, data in ipairs(plan.learned) do
 			PushRecipe(data)
 		end
-		AppendUnlearned(#plan.learned > 0)
 	else
-		local learnedCount = 0
 		---@param parentNode SkillUpTreeNode
 		---@param depth integer
 		local function Walk(parentNode, depth)
@@ -188,7 +186,6 @@ local function BuildItems(source, plan)
 			for index, child in ipairs(children) do
 				local data = child:GetData()
 				if data.recipeInfo and data.recipeInfo.learned then
-					learnedCount = learnedCount + 1
 					PushNative(child, ROW_HEIGHT, depth * INDENT_STEP)
 				elseif data.categoryInfo then
 					if ns.HasLearnedRecipe(child) then
@@ -207,8 +204,8 @@ local function BuildItems(source, plan)
 			end
 		end
 		Walk(source:GetRootNode(), 0)
-		AppendUnlearned(learnedCount > 0)
 	end
+	AppendUnlearned()
 
 	local y = 0
 	for _, item in ipairs(items) do

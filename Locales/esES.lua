@@ -4,7 +4,8 @@ if GetLocale() ~= "esES" then
 	return
 end
 local L = ns.L
-L["Bags and bank counted apart."] = "Bolsas y banco se cuentan por separado." -- mt
+L["Bag items work again after you visit the bank with Professions open."] =
+	"Los objetos de las bolsas vuelven a funcionar tras visitar el banco con Profesiones abierto." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

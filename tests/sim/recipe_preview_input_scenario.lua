@@ -67,8 +67,7 @@ for _, case in ipairs({
 		label = "known limitation: provider replacement blocks the free bank tab; previews keep selection and clicks",
 	},
 	{
-		sortGameRows = true,
-		label = "sortGameRows keeps the free bank tab purchase clean alongside client-listed unlearned previews",
+		label = "the default row sorting keeps the free bank tab purchase clean alongside client-listed unlearned previews",
 	},
 }) do
 	scenario(case.label, {
@@ -93,7 +92,15 @@ for _, case in ipairs({
 		sim.impl["C_TradeSkillUI.GetRecipeSourceText"] = function(recipeID)
 			return recipeID == native and source or ""
 		end
-		sim:login({ savedVariables = { SkillUpForeverDB = { showTooltip = false, sortGameRows = case.sortGameRows } } })
+		sim:login({
+			savedVariables = {
+				SkillUpForeverDB = {
+					showTooltip = false,
+					sortGameRows = case.sortGameRows,
+					sortGameRowsSeen = case.sortGameRows ~= nil or nil,
+				},
+			},
+		})
 		local page = sim:openProfessions(164).CraftingPage
 		sim:advance(0.3)
 		local form = page.SchematicForm
@@ -184,13 +191,13 @@ for _, case in ipairs({
 		sim:closeProfessions()
 		sim:expectNoErrors(ADDON)
 
-		if case.sortGameRows then
-			Secure.bank(sim)
-			sim:expectNoErrors(ADDON)
-		else
+		if case.sortGameRows == false then
 			assert(not pcall(Secure.bank, sim), "known limitation: the free bank tab purchase is refused after a sort")
 			local refused = table.remove(sim.errors).message
 			assert(refused:find("C_Bank.PurchaseBankTab", 1, true), "the refusal is the bank tab purchase: " .. refused)
+			sim:expectNoErrors(ADDON)
+		else
+			Secure.bank(sim)
 			sim:expectNoErrors(ADDON)
 		end
 	end)

@@ -52,7 +52,8 @@ Credit for the reports and requests behind the addon.
 | r3aper0487 | Stop tracking says how to track the profession again | Discord; #1247 |
 | [hgiacoman](https://github.com/hgiacoman) | Updating from an older version keeps one Auctionator list per route (code) | GitHub; #1211, PR #1212 |
 | [adamhl8](https://github.com/adamhl8) | Replanning keeps the route target and raw materials already bought | GitHub; #1157 |
-| [viceaperez](https://github.com/viceaperez) | Optional beta setting to sort the game's own recipe rows so bag right-clicks keep working | GitHub; #1201 |
+| [viceaperez](https://github.com/viceaperez) | Sorting moves the game's own recipe rows so bag right-clicks keep working | GitHub; #1201 |
+| user_u3qj3p91fnml4kx1 | Sorting moves the game's own recipe rows by default | CurseForge; #1301 |
 | [zazomazzo](https://github.com/zazomazzo) | Herb tooltips use Forever's later yellow-to-green point | GitHub; #1196 |
 | [MatthewSokol](https://github.com/MatthewSokol) | API for live auction prices and on-demand replans; alt counts exclude current character with surnames | GitHub; #1158, #1159 |
 | martinboy1974 | Thresholds bar shows on opening the window, and for Enchanting | CurseForge; #1302 |

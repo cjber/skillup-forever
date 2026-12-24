@@ -1,4 +1,5 @@
 -- luacheck: read globals scenario ADDON
+-- With sortGameRows off (the default is tests/sim/sort_game_rows_scenario.lua):
 -- #840, #350: under every SkillUp sort the client's own recipe list shows the sorted order, and a left click on a
 -- reordered row selects that row's recipe in the crafting page through the client's own row click, with the window
 -- left open. The recipes differ in every sort key: bundled range (skill, newest), skill-up chance at skill 120, and
@@ -72,7 +73,7 @@ end
 
 for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 	scenario(
-		"a left click on a reordered row selects its recipe under the " .. mode .. " sort",
+		"replaced list: a left click on a reordered row selects its recipe under the " .. mode .. " sort",
 		{ addons = ForeverCore.addons() },
 		function(sim)
 			local recipes = {}
@@ -117,7 +118,13 @@ for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 			)
 			sim:login({
 				savedVariables = {
-					SkillUpForeverDB = { sortMode = "blizzard", priceSource = "naowh", craftValue = "auction" },
+					SkillUpForeverDB = {
+						sortMode = "blizzard",
+						priceSource = "naowh",
+						craftValue = "auction",
+						sortGameRows = false,
+						sortGameRowsSeen = true,
+					},
 				},
 			})
 			-- The Forever client's answer to OpenRecipe in an open window, recorded in game (#840): it closes the

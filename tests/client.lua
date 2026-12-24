@@ -643,6 +643,18 @@ function Client.load(options)
 	function Methods:GetCenter()
 		return self:GetLeft() + self:GetWidth() / 2, self:GetTop() - self:GetHeight() / 2
 	end
+	function Methods:SetClipsChildren(clips)
+		self.clipsChildren = clips
+	end
+	function Methods:DoesClipChildren()
+		return self.clipsChildren == true
+	end
+	function Methods:SetHitRectInsets(left, right, top, bottom)
+		self.hitRectInsets = { left, right, top, bottom }
+	end
+	function Methods:GetHitRectInsets()
+		return unpack(self.hitRectInsets or { 0, 0, 0, 0 })
+	end
 	function Methods:GetNumPoints()
 		return self.points and #self.points or 0
 	end

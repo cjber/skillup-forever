@@ -33,13 +33,15 @@ scenario("profit sorting includes grey recipes priced by a snapshot", { addons =
 	sim:login({
 		savedVariables = { SkillUpForeverDB = { priceSource = "naowh", sortMode = "profit", craftValue = "auction" } },
 	})
-	local frame = sim:openProfessions(197)
-	-- The client's own list shows the sorted rows, so its own row click selects (#840).
-	local provider = frame.CraftingPage.RecipeList.ScrollBox:GetDataProvider()
-	assert(
-		provider:GetRootNode():GetNodes()[1]:GetData().recipeInfo.recipeID == 2963,
-		"grey recipe with the highest craft profit comes first"
-	)
+	sim:openProfessions(197)
+	sim:advance(0.3)
+	local top
+	for _, row in ipairs(sim:recipeRows()) do
+		if not top or row.frame:GetTop() > top.frame:GetTop() then
+			top = row
+		end
+	end
+	assert(top.recipeInfo.recipeID == 2963, "grey recipe with the highest craft profit comes first")
 	sim:enterCombat()
 	sim:leaveCombat()
 	sim:closeProfessions()

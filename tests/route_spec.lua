@@ -1365,6 +1365,65 @@ for _, row in ipairs(lists[2].rows) do
 end
 equal(listed["Reagent 2589"], "no price", "and the reagent it left out is listed as unpriced")
 
+-- A count of exactly 1 reads in the singular in the route message, the mostly-one-reagent notice and the
+-- money tooltip.
+local priorRouteNotice, priorPlanMoney = page.RouteNotice, page.PlanMoney
+local priorNormalLine = pageEnv.GameTooltip_AddNormalLine
+local singularTooltipLines = {}
+page.PlanRoute = function(profession)
+	return {
+		profession = profession,
+		target = 100,
+		crafts = { { recipeID = 3275, crafts = 5, from = 1, to = 5, color = "green" } },
+		steps = {},
+		ranks = {},
+		cost = 10,
+		unpriced = 1,
+		unpricedRecipes = { 3277 },
+	}
+end
+page.RouteNotice = function()
+	return { itemID = 1, need = 9, recipes = 1 }
+end
+page.PlanMoney = function()
+	return { buy = 1000, fees = 500, sells = 200, unknown = 1 }
+end
+pageEnv.GameTooltip_AddNormalLine = function(_, text)
+	singularTooltipLines[#singularTooltipLines + 1] = text
+end
+local singularFrom = #lists[1].messages
+routeTab:Click()
+Drain()
+local singularMessages = {}
+for index = singularFrom + 1, #lists[1].messages do
+	singularMessages[#singularMessages + 1] = lists[1].messages[index]
+end
+local singularText = table.concat(singularMessages, " | ")
+equal(
+	singularText:find("Route incomplete: 1 recipe left out because its costs or sale values are unknown.", 1, true)
+		~= nil,
+	true,
+	"one left-out recipe reads in the singular"
+)
+equal(
+	singularText:find(
+		"This route is mostly Reagent 1: 1 recipe is left out until its costs or sale values are known.",
+		1,
+		true
+	) ~= nil,
+	true,
+	"a mostly-one-reagent notice reads in the singular"
+)
+page.routeSpec.page.Money.scripts.OnEnter(page.routeSpec.page.Money)
+equal(singularTooltipLines[1], "1 reagent has no price", "one unpriced reagent reads in the singular")
+equal(
+	singularTooltipLines[2],
+	"Route incomplete: 1 recipe left out because its costs or sale values are unknown.",
+	"and the incomplete route line in the tooltip reads in the singular"
+)
+page.RouteNotice, page.PlanMoney = priorRouteNotice, priorPlanMoney
+pageEnv.GameTooltip_AddNormalLine = priorNormalLine
+
 -- Not this recipe: a right-click on a step offers it, and what the route leaves out by choice is one row
 -- under it, whose menu shows each recipe again.
 ---@return table

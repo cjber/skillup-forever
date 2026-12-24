@@ -360,6 +360,7 @@ L["%s to %d"] = "%s a %d"
 L[" · "] = " · "
 L[", "] = ", "
 L[", price seen %d days ago"] = ", precio visto hace %d días"
+L[", price seen %d day ago"] = ", precio visto hace %d día" -- mt
 L["/skillup export - show the trainer requirements this character has seen, to paste into a report"] =
 	"/skillup export - muestra los requisitos de instructor que ha visto este personaje, para pegar en un informe"
 L["/skillup issue - report a bug or request a feature with a ready-made GitHub issue link"] =
@@ -608,3 +609,9 @@ L["Cooldown"] = "Reutilización" -- mt
 L["Cooldown remaining"] = "Reutilización restante" -- mt
 L["One craft per cooldown."] = "Una creación por reutilización." -- mt
 L["Recalculating the route."] = "Recalculando la ruta." -- mt
+L["  %d item has no price yet"] = "  %d objeto aún no tiene precio" -- mt
+L["%d reagent has no price"] = "%d reactivo no tiene precio" -- mt
+L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =
+	"Ruta incompleta: se omite %d receta porque sus costes o valores de venta son desconocidos." -- mt
+L["This route is mostly %s: %d recipe is left out until its costs or sale values are known."] =
+	"Esta ruta consiste principalmente en %s: se omite %d receta hasta conocer sus costes o valores de venta." -- mt

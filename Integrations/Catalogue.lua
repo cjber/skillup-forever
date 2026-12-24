@@ -153,6 +153,13 @@ end
 ---@return SkillUpItemSources?
 local function ReadItem(itemID)
 	local found = Q.Item(itemID)
+	if found then
+		for index = #found.vendors, 1, -1 do
+			if ns.EventVendors[found.vendors[index]] then
+				table.remove(found.vendors, index)
+			end
+		end
+	end
 	for npcID, seller in pairs(ns.db.sellers) do
 		if seller.items[itemID] and ns.SellerFresh(seller) then
 			found = found or { vendors = {}, quests = {}, drops = {} }

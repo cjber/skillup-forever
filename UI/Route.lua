@@ -631,7 +631,9 @@ local function RenderRoute(list, plan)
 	if #plan.crafts > 0 and plan.unpriced > 0 then
 		list:Message(
 			string.format(
-				L["Route incomplete: %d recipes left out because their costs or sale values are unknown."],
+				plan.unpriced == 1
+						and L["Route incomplete: %d recipe left out because its costs or sale values are unknown."]
+					or L["Route incomplete: %d recipes left out because their costs or sale values are unknown."],
 				plan.unpriced
 			)
 		)
@@ -640,7 +642,9 @@ local function RenderRoute(list, plan)
 	if notice then
 		list:Message(
 			string.format(
-				L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."],
+				notice.recipes == 1
+						and L["This route is mostly %s: %d recipe is left out until its costs or sale values are known."]
+					or L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."],
 				ItemName(notice.itemID),
 				notice.recipes
 			),
@@ -1313,13 +1317,21 @@ local function CreateHeader()
 				AddLine(tooltip, L["Sales"], Money(self.money.sells))
 			end
 			if self.money.unknown > 0 then
-				GameTooltip_AddNormalLine(tooltip, string.format(L["%d reagents have no price"], self.money.unknown))
+				GameTooltip_AddNormalLine(
+					tooltip,
+					string.format(
+						self.money.unknown == 1 and L["%d reagent has no price"] or L["%d reagents have no price"],
+						self.money.unknown
+					)
+				)
 			end
 			if (self.unpriced or 0) > 0 then
 				GameTooltip_AddNormalLine(
 					tooltip,
 					string.format(
-						L["Route incomplete: %d recipes left out because their costs or sale values are unknown."],
+						self.unpriced == 1
+								and L["Route incomplete: %d recipe left out because its costs or sale values are unknown."]
+							or L["Route incomplete: %d recipes left out because their costs or sale values are unknown."],
 						self.unpriced
 					)
 				)

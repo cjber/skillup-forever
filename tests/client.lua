@@ -524,6 +524,12 @@ function Client.load(options)
 	function Methods:CreateFontString()
 		return NewFrame(nil, self)
 	end
+	function Methods:SetJustifyH(justify)
+		self.justifyH = justify
+	end
+	function Methods:GetJustifyH()
+		return self.justifyH or "CENTER"
+	end
 	-- The texture's draw layer, default ARTWORK as the client's own CreateTexture gives it.
 	function Methods:CreateTexture(_, layer)
 		local texture = NewFrame(nil, self)

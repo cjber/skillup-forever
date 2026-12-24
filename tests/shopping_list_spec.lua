@@ -118,6 +118,12 @@ equal(text:find("SkillUp Forever shopping list", 1, true) ~= nil, true, "text he
 equal(text:find("Auction house", 1, true) ~= nil, true, "text source heading")
 equal(text:find("Silk Cloth", 1, true) ~= nil, true, "text item name")
 equal(text:find("price unknown", 1, true) ~= nil, true, "text marks unpriced items")
+equal(text:find("price seen 3 days ago", 1, true) ~= nil, true, "text dates an auction price")
+c.auctionAge = 1
+c.AuctionatorScan()
+c.Advance(1)
+equal(c.ns.ShoppingText():find("price seen 1 day ago", 1, true) ~= nil, true, "one day old reads in the singular")
+c.auctionAge = 3
 equal(text:find("|T", 1, true), nil, "plain money contains no texture markup")
 local routed
 c.G.ShortestPathForever = {
@@ -294,6 +300,30 @@ for _, key in ipairs(headingTexts) do
 	equal(#WithText(key), 1, "one " .. key .. " heading after the first refresh")
 end
 equal(#WithText(c.ns.L["No tracked profession"]), 0, "no empty text while rows show")
+
+-- Row names and details are left aligned so a long detail starts under its name.
+local rowTexts = 0
+for _, child in ipairs({ body:GetChildren() }) do
+	if child.width == 520 then
+		for _, region in ipairs({ child:GetChildren() }) do
+			if region.text then
+				rowTexts = rowTexts + 1
+				equal(region:GetJustifyH(), "LEFT", "shopping list row text is left aligned")
+			end
+		end
+	end
+end
+equal(rowTexts >= 2, true, "the shopping list rows carry a name and detail")
+
+local footer
+for _, child in ipairs({ window:GetChildren() }) do
+	if child.width == 330 and child.text then
+		footer = child
+	end
+end
+assert(footer, "the shopping list footer was built")
+equal(footer.text:find("  1 item has no price yet", 1, true) ~= nil, true, "one unpriced item reads in the singular")
+equal(footer.text:find("1 items have", 1, true), nil, "and not in the plural")
 
 local tracked = c.ns.db.trackedProfessions
 c.ns.db.trackedProfessions = {}

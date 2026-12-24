@@ -727,7 +727,9 @@ function ns.ShoppingText(skillLineID)
 					if row.price then
 						text = string.format(L["%d x %s - %s each"], row.missing, name, PlainMoney(row.price))
 						if row.priceAge then
-							text = text .. string.format(L[", price seen %d days ago"], row.priceAge)
+							local seen = row.priceAge == 1 and L[", price seen %d day ago"]
+								or L[", price seen %d days ago"]
+							text = text .. string.format(seen, row.priceAge)
 						end
 						text = text .. " - " .. PlainMoney(row.cost)
 						total = total + row.cost

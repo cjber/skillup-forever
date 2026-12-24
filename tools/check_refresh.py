@@ -53,6 +53,7 @@ KINDS = (
     "loot",
     "vendor_price",
     "vendor_pattern",
+    "event_vendor",
     "vendor_stock",
     "node",
     "node_entry",
@@ -61,6 +62,7 @@ KINDS = (
 # What a record's complete disappearance is called, per kind.
 GONE = {
     "craft": "lost its reagent and output data",
+    "event_vendor": "is no longer an event-only vendor",
     "gather": "lost its gathering source",
     "loot": "lost its creature-loot source",
     "node": "lost its required skill",

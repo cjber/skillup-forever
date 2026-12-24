@@ -1163,7 +1163,7 @@ SkillUpForeverDB = nil
 ---@field learned SkillUpRecipeNodeData[]
 ---@field unlearned SkillUpRecipeNodeData[]
 ---@field nodeByData table<SkillUpRecipeNodeData, SkillUpTreeNode>
----@field collapsedData table<SkillUpRecipeNodeData, true>
+---@field collapsedByData table<SkillUpRecipeNodeData, SkillUpTreeNode>
 
 ---@class SkillUpRecipeRowsController
 ---@field OnProviderChanged fun()

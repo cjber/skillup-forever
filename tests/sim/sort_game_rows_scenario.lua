@@ -88,6 +88,27 @@ local function FindSkillUpScrollBar(list)
 	end
 end
 
+local function FindUnlearnedButton(list)
+	local top
+	for _, child in ipairs({ list:GetChildren() }) do
+		if
+			child ~= list.ScrollBox
+			and child ~= list.ScrollBar
+			and child ~= list.FilterDropdown
+			and child ~= list.SearchBox
+		then
+			for _, sub in ipairs({ child:GetChildren() }) do
+				if sub:IsObjectType("Button") and sub:IsShown() and sub.data and sub.data.recipeInfo then
+					if not top or sub:GetTop() > top:GetTop() then
+						top = sub
+					end
+				end
+			end
+		end
+	end
+	return top
+end
+
 local function SetupCooking(sim, fillerCount)
 	local recipes = {}
 	for _, r in ipairs(RECIPES) do
@@ -306,7 +327,7 @@ for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 end
 
 scenario(
-	"sortGameRows: unlearned preview, collapsed category fallback, gamepad restore and reopen",
+	"sortGameRows: unlearned preview, collapsed category, gamepad restore and reopen",
 	{ addons = ForeverCore.addons() },
 	function(sim)
 		SetupCooking(sim, 0)
@@ -328,25 +349,7 @@ scenario(
 		local box = list.ScrollBox
 
 		-- SkillUp draws its own unlearned rows below the learned rows, opening RecipePreview without SetDataProvider.
-		local unlearnedButton
-		for _, child in ipairs({ list:GetChildren() }) do
-			if
-				child ~= box
-				and child ~= list.ScrollBar
-				and child ~= list.FilterDropdown
-				and child ~= list.SearchBox
-			then
-				for _, sub in ipairs({ child:GetChildren() }) do
-					if sub:IsObjectType("Button") and sub:IsShown() and sub.data and sub.data.recipeInfo then
-						unlearnedButton = sub
-						break
-					end
-				end
-			end
-			if unlearnedButton then
-				break
-			end
-		end
+		local unlearnedButton = FindUnlearnedButton(list)
 		assert(unlearnedButton, "SkillUp draws its own unlearned recipe row frames")
 		local selectedBefore = page.SchematicForm:GetRecipeInfo().recipeID
 		sim:click(unlearnedButton, "LeftButton")
@@ -370,7 +373,7 @@ scenario(
 		assert(list.ScrollBar:GetAlpha() == 0, "leaving gamepad resumes SkillUp's row layout")
 		assert(VisibleRowsInVisualOrder(sim)[1].recipeInfo.name == "Coyote Steak", "sorted order returns after gamepad")
 
-		-- Collapsed category containing recipes falls back cleanly to the client's own order, then resumes on expand.
+		-- With every category collapsed the list keeps SkillUp's layout: the heading, then the unlearned rows.
 		local root = box:GetDataProvider():GetRootNode()
 		local categoryNode = root:GetNodes()[1]
 		assert(categoryNode and categoryNode:GetData().categoryInfo, "client provider keeps its category node")
@@ -378,13 +381,16 @@ scenario(
 			categoryNode:SetCollapsed(true)
 		end)
 		sim:advance(0.2)
-		assert(list.ScrollBar:GetAlpha() == 1, "a collapsed category falls back to the client's own layout")
+		assert(list.ScrollBar:GetAlpha() == 0, "a collapsed category keeps SkillUp's row layout")
+		assert(unlearnedButton:GetParent():IsVisible(), "unlearned rows stay while a category is collapsed")
 		sim.run(function()
 			categoryNode:SetCollapsed(false)
 		end)
 		sim:advance(0.2)
-		assert(list.ScrollBar:GetAlpha() == 0, "expanding the category resumes SkillUp's row layout")
-		assert(VisibleRowsInVisualOrder(sim)[1].recipeInfo.name == "Coyote Steak", "sorted order resumes after expand")
+		assert(
+			VisibleRowsInVisualOrder(sim)[1].recipeInfo.name == "Coyote Steak",
+			"the category's recipes are sorted after expand"
+		)
 
 		-- Close and reopen keeps sorted layout intact.
 		sim:closeProfessions()
@@ -456,6 +462,106 @@ scenario(
 			scrollBar:GetScrollPercentage() < pctAfterReveal,
 			"player wheel scrolling moves away without jumping back"
 		)
+		sim:closeProfessions()
+		sim:expectNoErrors(ADDON)
+	end
+)
+
+-- #1305: the client creates no row for a recipe in a collapsed category. The sort stays for the rest, and the
+-- category's own heading stays on top, so one click brings its recipes into the sort.
+scenario(
+	"sortGameRows: a collapsed category keeps the sort and its heading opens it",
+	{ addons = ForeverCore.addons() },
+	function(sim)
+		local crafts = SetupCooking(sim, 0)
+		local cooking = sim.world.professions[1]
+		cooking.categories = { { id = 1, name = "Food" }, { id = 2, name = "Meat" } }
+		for _, recipe in ipairs(cooking.recipes) do
+			if recipe.name:find("Steak") or recipe.name == "Redridge Goulash" then
+				recipe.category = 2
+			end
+		end
+		sim:login({
+			savedVariables = {
+				SkillUpForeverDB = { sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
+			},
+		})
+		local frame = sim:openProfessions(185)
+		sim:advance(0.3)
+		local box = frame.CraftingPage.RecipeList.ScrollBox
+
+		local function Visible()
+			local shown = {}
+			box:ForEachFrame(function(row, node)
+				local data = node:GetData()
+				if row:GetEffectiveAlpha() > 0 and (data.recipeInfo or data.categoryInfo) then
+					shown[#shown + 1] = {
+						frame = row,
+						name = data.recipeInfo and data.recipeInfo.name or data.categoryInfo.name,
+					}
+				end
+			end)
+			table.sort(shown, function(a, b)
+				return a.frame:GetTop() > b.frame:GetTop()
+			end)
+			local names = {}
+			for index, entry in ipairs(shown) do
+				names[index] = entry.name
+			end
+			return table.concat(names, ", "), shown
+		end
+
+		local all = Visible()
+		for _, node in ipairs(box:GetDataProvider():GetRootNode():GetNodes()) do
+			local category = node:GetData().categoryInfo
+			if category and category.name == "Food" then
+				sim.run(function()
+					node:SetCollapsed(true)
+				end)
+			end
+		end
+		sim:advance(0.2)
+		local names, shown = Visible()
+		assert(names == "Food, Coyote Steak, Crocolisk Steak, Redridge Goulash", "collapsed list: " .. names)
+
+		sim:click(shown[1].frame, "LeftButton")
+		sim:advance(0.2)
+		local opened = Visible()
+		assert(opened == all, "opening the heading sorts every recipe again: " .. opened)
+
+		sim:click(assert(FindRowByName(sim, "Blood Sausage")).frame, "LeftButton")
+		sim:advance(0.3)
+		sim:click(frame.CraftingPage.CreateButton)
+		assert(crafts[1] and crafts[1][1] == 3371, "a recipe from the opened category crafts")
+
+		sim:closeProfessions()
+		sim:expectNoErrors(ADDON)
+	end
+)
+
+scenario(
+	"sortGameRows: collapsed learned categories keep the full gap above the unlearned recipes",
+	{ addons = ForeverCore.addons() },
+	function(sim)
+		SetupCooking(sim, 0)
+		sim:login({ savedVariables = { SkillUpForeverDB = { showUnlearned = true } } })
+		local list = sim:openProfessions(185).CraftingPage.RecipeList
+		sim:advance(0.3)
+		local category = list.ScrollBox:GetDataProvider():GetRootNode():GetNodes()[1]
+		assert(category:GetData().categoryInfo, "the client's list starts with the category")
+		sim.run(function()
+			category:SetCollapsed(true)
+		end)
+		sim:advance(0.2)
+		local heading
+		list.ScrollBox:ForEachFrame(function(row, node)
+			if node == category then
+				heading = row
+			end
+		end)
+		local button = assert(FindUnlearnedButton(list), "unlearned rows stay below the collapsed category")
+		local gap = heading:GetBottom() - button:GetTop()
+		assert(gap >= 70, "the divider keeps its full height below a heading: " .. gap)
 		sim:closeProfessions()
 		sim:expectNoErrors(ADDON)
 	end

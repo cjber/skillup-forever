@@ -1,23 +1,28 @@
 {
-  "input_digest": "873e74ced2de629b6e51735e663aa76e5feb914f64e9b428427d7a29a13a132e",
-  "runtime_sha256": "873e74ced2de629b6e51735e663aa76e5feb914f64e9b428427d7a29a13a132e",
-  "candidate": "03fbcf3d87ac888e46ea38dcecd02b40036e757f4cc89655601c68b2bad67b14",
+  "input_digest": "2fc07e006833256db4a61fc1a2c3d8a0fa5fa23996f46457891bc84efd8d584c",
+  "runtime_sha256": "2fc07e006833256db4a61fc1a2c3d8a0fa5fa23996f46457891bc84efd8d584c",
+  "candidate": "fbb786c2e34522f76e325d9070be2ba3b9f5f795793e1603275527e48136dc6e",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "ee358617802f9fde17571e75a6483ea760dbec53",
+  "source_commit": "4331c26018f8a9603035c83c3a54803636cf33dd",
   "flows": [
     {
-      "name": "shopping",
+      "name": "route",
       "steps": [
-        "sha256:614dc847a11eb200ef32561a9c585dd5c429ec856d32cb6fefc91ebcd04df887 su-shop.lua"
+        "sha256:364227e8520910e12161b96e7685fec60144674e5744cc68e0adf9ab05d37e42 su-route.lua"
+      ],
+      "inputs": [
+        {
+          "type": "/cast Leatherworking"
+        }
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/3265ac5986219c37f0a942b4180b58a0/raw/6e56ca36b9295b7abb111b8464ea6794a8349914/1-shopping.png",
-      "sha256": "a4438e893884800a7ca111f291d329e78eb2358c8fd744a6948492a17f39f5be"
+      "url": "https://gist.githubusercontent.com/cjber/cc45b373e31a376410fd1ee7d6ab8028/raw/8e5db7e7af48fd188996625a3650568bfd4a3602/1-route.png",
+      "sha256": "f8ce2a390626920f17e997c970e3da1d69acae0c93c6b9e4e0fadbf6f7b73c7f"
     }
   ]
 }

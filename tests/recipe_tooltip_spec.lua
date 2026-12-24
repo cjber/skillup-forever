@@ -390,6 +390,17 @@ equal(
 	true,
 	"and the second pattern's profit is green"
 )
+c.auction[BANDAGE_ITEM] = 11
+c.SetSetting("craftValue", "auction")
+ns.Changed("prices")
+itemPairs = {}
+itemPosts[#itemPosts](itemTooltip, { id = SCROLL_ITEM })
+equal(
+	HasPatternSale("Auction price", "10 (Net per craft 0)", G.HIGHLIGHT_FONT_COLOR),
+	true,
+	"a fractional copper net rounds before its sign, label and colour"
+)
+c.SetSetting("craftValue", "vendor")
 c.items[BANDAGE_ITEM].sell = 3
 c.auction[BANDAGE_ITEM] = nil
 -- Auctionator's price update is what reports the change; the pattern's lines are cached until it does (#1094).

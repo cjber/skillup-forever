@@ -42,6 +42,19 @@ local function Case(name, test)
 	end
 end
 
+Case("replan redraws the route while plans are pending", function()
+	local c = Fixture(true)
+	local ns = c.ns
+	local drawn, pending = 0, nil
+	ns.WhenStale("route", function()
+		drawn = drawn + 1
+		pending = ns.RoutePlansPending()
+	end)
+	ns.Changed("replan")
+	equal(drawn, 1, "the route view redraws on a replan")
+	equal(pending, true, "while the route plan is still queued")
+end)
+
 Case("R1 committed route", function()
 	local c, frame = Fixture(true)
 	local ns = c.ns

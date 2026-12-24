@@ -707,7 +707,7 @@ local function PatternProfitLines(itemID)
 		do
 			local label, value = sale[1], sale[2]
 			if value then
-				local net = d.cost - value.copper
+				local net = math.floor(d.cost - value.copper + 0.5)
 				local color = net > 0 and ns.COLORS.red or net < 0 and ns.COLORS.green or HIGHLIGHT_FONT_COLOR
 				lines[#lines + 1] = DoubleLine(
 					L[label],

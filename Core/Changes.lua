@@ -356,12 +356,11 @@ local function Apply(kinds, priceItems)
 		end
 	end
 	for _, name in ipairs(ORDER) do
-		-- Batch these views' redraws until the queued price or replan jobs finish.
-		if
-			(name == "route" or name == "auctionSearch")
-			and (priceItems or kinds.replan or kinds.planReady)
-			and ns.RoutePlansPending()
-		then
+		-- Batch these views' redraws until the queued price or replan jobs finish. The player's own Replan
+		-- (no price items) redraws the route at once, so it shows that the route is being recalculated.
+		local batched = name == "auctionSearch" and (priceItems or kinds.replan or kinds.planReady)
+			or name == "route" and (priceItems or kinds.planReady)
+		if batched and ns.RoutePlansPending() then
 			stale[name] = nil
 		end
 		local handler = stale[name] and handlers[name]

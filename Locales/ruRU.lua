@@ -644,6 +644,7 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "Перезарядка" -- mt
 L["Cooldown remaining"] = "Оставшаяся перезарядка" -- mt
 L["One craft per cooldown."] = "Одно создание за перезарядку." -- mt
+L["Recalculating the route."] = "Маршрут пересчитывается." -- mt
 L["  %d item has no price yet"] = "  %d предмет пока без цены" -- mt
 L["%d reagent has no price"] = "У %d реагента нет цены" -- mt
 L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =

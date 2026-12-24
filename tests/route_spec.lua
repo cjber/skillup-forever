@@ -648,8 +648,9 @@ routeTab = {
 }
 local readTrackedPlan = page.TrackedPlan
 local buildPlan = page.PlanRoute
+local previousRoute
 page.TrackedPlan = function()
-	return nil, true
+	return previousRoute, true
 end
 local synchronous = 0
 page.PlanRoute = function(profession)
@@ -658,14 +659,22 @@ page.PlanRoute = function(profession)
 end
 routeTab:Click()
 equal(synchronous, 0, "showing the Route page leaves a pending plan to the frame queue")
-equal(lists[1].messages[1], "…", "the Route page shows its pending state")
+equal(page.routeSpec.page.RouteTitle.text, "Recalculating the route.", "the Route page shows its pending state")
 equal(trackButton.checked, false, "Track reflects the selected profession while its route is pending")
+previousRoute = buildPlan(page.RouteProfessions()[129])
+page.Changed("planReady")
+while #timers > 0 do
+	table.remove(timers, 1)()
+end
+equal(page.routeSpec.page.RouteTitle.text, "Recalculating the route.", "a retained route keeps the heading visible")
+equal(page.routeSpec.page.Craft:IsShown(), false, "a retained route cannot be crafted during recalculation")
 page.TrackedPlan, page.PlanRoute = readTrackedPlan, buildPlan
 lists[1].messages = {}
 page.Changed("planReady")
 while #timers > 0 do
 	table.remove(timers, 1)()
 end
+equal(page.routeSpec.page.RouteTitle.text, "Route", "the completed plan restores the route heading")
 local reagentList = lists[2]
 equal(reagentList.rows[1] and reagentList.rows[1].text, "item 2589", "an unpriced reagent is listed")
 equal(requested[2589], true, "and its name is asked for")

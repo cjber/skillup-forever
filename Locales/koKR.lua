@@ -615,6 +615,7 @@ L["Track it again with the Track box on SkillUp's route page."] =
 L["Cooldown"] = "재사용 대기시간" -- mt
 L["Cooldown remaining"] = "남은 재사용 대기시간" -- mt
 L["One craft per cooldown."] = "재사용 대기시간마다 한 번 제작합니다." -- mt
+L["Recalculating the route."] = "경로를 다시 계산하는 중입니다." -- mt
 L["  %d item has no price yet"] = "  %d개 아이템은 아직 가격이 없습니다" -- mt
 L["%d reagent has no price"] = "%d개의 재료에 가격이 없습니다" -- mt
 L["Route incomplete: %d recipe left out because its costs or sale values are unknown."] =

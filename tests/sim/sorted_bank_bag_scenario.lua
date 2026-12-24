@@ -4,8 +4,8 @@
 -- opens with Professions visible on a wide screen, BankFrame:OnShow -> OpenAllBags -> bag button
 -- UpdateItemContextMatching -> ItemButtonUtil.GetItemContext reads SchematicForm.currentRecipeInfo, and
 -- BankPanel.bankType is then written tainted, so right-clicking a bag item is refused.
--- With sortGameRows on, SkillUp leaves the client's provider and nodes alone and moves the client's own row frames
--- with ClearAllPoints/SetPoint, keeping SchematicForm.currentRecipeInfo and BankPanel.bankType secure.
+-- With sortGameRows on, the default, SkillUp leaves the client's provider and nodes alone and moves the client's own
+-- row frames with ClearAllPoints/SetPoint, keeping SchematicForm.currentRecipeInfo and BankPanel.bankType secure.
 local Secure = dofile("tests/sim/secure_flows.lua")
 local ForeverCore = dofile("tests/forever_core.lua")
 
@@ -86,21 +86,44 @@ end
 local CASES = {
 	{ label = "client's own list keeps bag items usable when the bank opens beside Professions" },
 	{
-		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
+		db = {
+			sortMode = "cost",
+			priceSource = "naowh",
+			craftValue = "auction",
+			sortGameRows = false,
+			sortGameRowsSeen = true,
+		},
 		refused = true,
 		label = "known limitation: provider-replaced sort blocks bag clicks when the bank opens beside Professions",
 	},
 	{
-		db = { buffsOnly = true },
+		db = { buffsOnly = true, sortGameRows = false, sortGameRowsSeen = true },
 		refused = true,
 		label = "known limitation: provider-replaced buff filter blocks bag clicks beside Professions",
 	},
 	{
-		db = { showUnlearned = true },
+		db = { showUnlearned = true, sortGameRows = false, sortGameRowsSeen = true },
 		refused = true,
 		label = "known limitation: showing unlearned recipes blocks bag right-clicks when the bank opens beside Professions",
 	},
 	{
+		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
+		label = "a sorted list keeps bag items usable by default when the bank opens beside Professions",
+	},
+	{
+		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction", sortGameRows = false },
+		label = "a sorted list saved before row sorting became the default keeps bag items usable",
+	},
+	{
+		db = { buffsOnly = true },
+		label = "the buff filter keeps bag items usable by default when the bank opens beside Professions",
+	},
+	{
+		db = { showUnlearned = true },
+		label = "showing unlearned recipes keeps bag items usable by default when the bank opens beside Professions",
+	},
+	{
+		db = { sortGameRows = false, sortGameRowsSeen = true },
 		unlearned = true,
 		refused = true,
 		label = "known limitation: client-listed unlearned recipes block bag clicks beside Professions",
@@ -136,7 +159,7 @@ local CASES = {
 	{
 		db = { sortGameRows = true },
 		unlearned = true,
-		label = "sortGameRows keeps bag items usable and state secure with client-listed unlearned recipes",
+		label = "client-listed unlearned recipes keep bag items usable by default beside Professions",
 	},
 }
 

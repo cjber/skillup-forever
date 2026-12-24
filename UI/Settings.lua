@@ -436,8 +436,8 @@ function ns.RegisterSettings()
 		Checkbox(
 			rows,
 			"sortGameRows",
-			L["Sort the game's own rows (beta)"],
-			L["Moves the game's own recipe rows instead of replacing the list, meant to keep bag items usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."]
+			L["Sort the game's own rows"],
+			L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Pauses sorting while any category with recipes is collapsed. Takes effect after /reload."]
 		)
 	end)
 

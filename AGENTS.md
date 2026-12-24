@@ -44,10 +44,10 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
   public API and trainer window draw what it returns and never read the modifier or trainer tables.
 - `Core/Changes.lua` decides what goes stale: a writer calls `ns.Changed(kind)`, game events arrive on its one frame.
   No file clears or redraws another's cache or view: own one with `ns.WhenStale`, per-event work with `ns.WhenEvent`.
-- `UI/RecipeList.lua` plans the sorted/filtered order (`ns.PlanRecipeList`) and, by default, replaces the crafting
-  list's data provider. With `sortGameRows` on (read once on attach), `UI/RecipeRows.lua` leaves the client's provider
-  and nodes alone and lays out the client's own row frames with `ClearAllPoints`/`SetPoint`, its own scrollbar and
-  SkillUp-owned unlearned rows.
+- `UI/RecipeList.lua` plans the sorted/filtered order (`ns.PlanRecipeList`). With `sortGameRows` on, the
+  default (read once on attach), `UI/RecipeRows.lua` leaves the client's provider and nodes alone and lays out the
+  client's own row frames with `ClearAllPoints`/`SetPoint`, its own scrollbar and SkillUp-owned unlearned rows. With
+  it off, SkillUp replaces the crafting list's data provider.
 - `Locales/enUS.lua` makes `ns.L` keyed by the English phrase, text is a whole `L["..."]` phrase;
   `python3 tools/phrases.py > Locales/phrases.txt` after a change (`tests/locale_spec.lua` checks both).
 - `tools/forever_tools/` and `tools/forever_sim/` are vendored from forever-core: never edit them here.
@@ -90,7 +90,7 @@ and dropping any of them would be a fork or a feature cut:
 
 The flows players rely on; WFA-41 says how a change to one ships.
 
-- One left click on a recipe row selects it in the Professions window under every SkillUp sort, and the window stays open: `tests/sim/sorted_select_scenario.lua`
+- One left click on a recipe row selects it in the Professions window under every SkillUp sort, and the window stays open: `tests/sim/sort_game_rows_scenario.lua`
 - After a recipe-row click, Create crafts the selected recipe (a single craft or Create All) and bag items stay usable: `tests/sim/craft_then_use_scenario.lua`
 - Recipe rows show the skill-up chance in the difficulty colour (orange, yellow, green, grey): `tests/sim/row_chance_scenario.lua`
 - The levelling route page plans the steps to the target skill, and clicking a step opens its recipe on the crafting page: `tests/sim/show_recipe_scenario.lua`
@@ -101,19 +101,20 @@ The flows players rely on; WFA-41 says how a change to one ships.
 
 ## Waivers
 
-WFA-38 exception: `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list when sorting, filtering
-or showing unlearned recipes (category order alone leaves the native provider untouched), because only a click on the
-client's own row selects a recipe in one click without tainting the craft path (#350, #1129); every other selection
-route closes the window or taints Create. It leaves the client's list alone in a linked or guild window and with the
-gamepad interface on (Create was refused as tainted there, #313). Known limitation of provider replacement: any recipe
+WFA-38 exception: with `sortGameRows` off, `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list
+when sorting, filtering or showing unlearned recipes (category order alone leaves the native provider untouched),
+because only a click on the client's own row selects a recipe in one click without tainting the craft path (#350,
+#1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a linked or
+guild window and with the gamepad interface on (Create was refused as tainted there, #313). Known limitation of provider replacement: any recipe
 the client selects after the swap writes `SchematicForm.currentRecipeInfo` under SkillUp's taint; in game, opening the
 bank while Professions is open reads that field via `OpenAllBags` -> `ItemButtonUtil.GetItemContext`, taints
 `BankPanel.bankType`, and blocks bag right-clicks, whereas closing Professions first keeps `bankType` clean (#1201,
 `tests/sim/sorted_bank_bag_scenario.lua`). In the simulator it also blocks the free first bank tab purchase (#1083, not
-checked in game; `tests/sim/recipe_preview_input_scenario.lua`), for which `/reload` clears it. The opt-in beta setting
-`sortGameRows` (`UI/RecipeRows.lua`) avoids replacing the provider by moving the client's own row frames via anchors
+checked in game; `tests/sim/recipe_preview_input_scenario.lua`), for which `/reload` clears it. The default,
+`sortGameRows` (`UI/RecipeRows.lua`), avoids replacing the provider by moving the client's own row frames via anchors
 (`tests/sim/sort_game_rows_scenario.lua`); it pauses sorting while a category with needed recipes is collapsed or when
-the provider holds 1000 or more realized elements. Verified in the simulator only, not yet checked in game.
+the provider holds 1000 or more realized elements. Checked in game on 87f6a6a7 (#1207): every
+sort, crafting and bag use at the bank. The free first bank tab is checked in the simulator only.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

@@ -9,10 +9,8 @@ ns.Credits = {
 		{ name = "r3aper0487", what = "Stop tracking says how to track the profession again" },
 		{ name = "hgiacoman", what = "Updating from an older version keeps one Auctionator list per route (code)" },
 		{ name = "adamhl8", what = "Replanning keeps the route target and raw materials already bought" },
-		{
-			name = "viceaperez",
-			what = "Optional beta setting to sort the game's own recipe rows so bag right-clicks keep working",
-		},
+		{ name = "viceaperez", what = "Sorting moves the game's own recipe rows so bag right-clicks keep working" },
+		{ name = "user_u3qj3p91fnml4kx1", what = "Sorting moves the game's own recipe rows by default" },
 		{ name = "zazomazzo", what = "Herb tooltips use Forever's later yellow-to-green point" },
 		{
 			name = "MatthewSokol",

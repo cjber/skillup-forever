@@ -191,28 +191,24 @@ local pendingLevels = {}
 ---@param learned SkillUpRecipeNodeData[]
 ---@param unlearned SkillUpRecipeNodeData[]
 ---@param seen table<integer, boolean>
----@param nodeByData? table<SkillUpRecipeNodeData, SkillUpTreeNode>
----@param collapsedData? table<SkillUpRecipeNodeData, true>
----@param inCollapsed? boolean
-local function CollectRecipes(node, learned, unlearned, seen, nodeByData, collapsedData, inCollapsed)
+---@param nodeByData table<SkillUpRecipeNodeData, SkillUpTreeNode>
+---@param collapsedByData table<SkillUpRecipeNodeData, SkillUpTreeNode>
+---@param collapsedNode? SkillUpTreeNode the outermost collapsed category around this part of the tree
+local function CollectRecipes(node, learned, unlearned, seen, nodeByData, collapsedByData, collapsedNode)
 	for _, child in ipairs(node:GetNodes()) do
 		local data = child:GetData()
 		local info = data.recipeInfo
 		if not info then
-			local childCollapsed = inCollapsed or (child.IsCollapsed ~= nil and child:IsCollapsed() == true)
-			CollectRecipes(child, learned, unlearned, seen, nodeByData, collapsedData, childCollapsed)
+			local outermost = collapsedNode or (child.IsCollapsed and child:IsCollapsed() and child) or nil
+			CollectRecipes(child, learned, unlearned, seen, nodeByData, collapsedByData, outermost)
 		elseif not info.favoritesInstance and not seen[info.recipeID] then
 			seen[info.recipeID] = true
 			-- The client's own node data goes into the sorted provider: a table of ours would be the addon's,
 			-- and the selection keeps it for the craft path to read (#350).
 			local list = info.learned and learned or unlearned
 			list[#list + 1] = data
-			if nodeByData then
-				nodeByData[data] = child
-			end
-			if collapsedData and inCollapsed then
-				collapsedData[data] = true
-			end
+			nodeByData[data] = child
+			collapsedByData[data] = collapsedNode
 		end
 	end
 end
@@ -446,8 +442,8 @@ function ns.PlanRecipeList(source, ctx)
 	local key = SORT_KEYS[ns.db.sortMode]
 	local unlearnedKey = SORT_KEYS[ns.db.unlearnedSortMode] or SORT_KEYS.skill
 	local learned, unlearned, seen = {}, {}, {}
-	local nodeByData, collapsedData = {}, {}
-	CollectRecipes(source:GetRootNode(), learned, unlearned, seen, nodeByData, collapsedData, false)
+	local nodeByData, collapsedByData = {}, {}
+	CollectRecipes(source:GetRootNode(), learned, unlearned, seen, nodeByData, collapsedByData)
 	-- What the client lists unlearned stays, and the bundle's only with the setting on.
 	if ns.db.showUnlearned and ctx then
 		for _, data in ipairs(UnlearnedMissing(seen, ctx)) do
@@ -473,7 +469,7 @@ function ns.PlanRecipeList(source, ctx)
 			learned = learned,
 			unlearned = unlearned,
 			nodeByData = nodeByData,
-			collapsedData = collapsedData,
+			collapsedByData = collapsedByData,
 		}
 	end
 	-- Default order keeps the client's learned categories, with every unlearned recipe after them in its own order.
@@ -482,7 +478,7 @@ function ns.PlanRecipeList(source, ctx)
 		learned = learned,
 		unlearned = unlearned,
 		nodeByData = nodeByData,
-		collapsedData = collapsedData,
+		collapsedByData = collapsedByData,
 	}
 end
 

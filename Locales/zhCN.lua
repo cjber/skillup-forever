@@ -592,8 +592,8 @@ L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中采集
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"启用手柄界面时，列表保持游戏自身的顺序。" -- mt
 L["Sort the game's own rows"] = "排序游戏自带行" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Pauses sorting, filters and unlearned recipes while any category with recipes is collapsed. Takes effect after /reload."] =
-	"通过移动游戏自带的配方行来排序和筛选，而不是替换列表，用于在银行与专业窗口同时打开时保持背包物品可用。折叠包含配方的分类时会暂停排序、筛选和未学习配方的显示。输入 /reload 后生效。" -- mt
+L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Recipes in a collapsed category join the list when you open it. Takes effect after /reload."] =
+	"通过移动游戏自带的配方行来排序和筛选，而不是替换列表，用于在银行与专业窗口同时打开时保持背包物品可用。展开已折叠的分类后，其中的配方会加入列表。输入 /reload 后生效。" -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"在 SkillUp 的“路线”页面勾选“追踪”框即可再次追踪。" -- mt
 L["Cooldown"] = "冷却时间" -- mt

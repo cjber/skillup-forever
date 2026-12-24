@@ -112,9 +112,10 @@ bank while Professions is open reads that field via `OpenAllBags` -> `ItemButton
 `tests/sim/sorted_bank_bag_scenario.lua`). In the simulator it also blocks the free first bank tab purchase (#1083, not
 checked in game; `tests/sim/recipe_preview_input_scenario.lua`), for which `/reload` clears it. The default,
 `sortGameRows` (`UI/RecipeRows.lua`), avoids replacing the provider by moving the client's own row frames via anchors
-(`tests/sim/sort_game_rows_scenario.lua`); it pauses sorting while a category with needed recipes is collapsed or when
-the provider holds 1000 or more realized elements. Checked in game on 87f6a6a7 (#1207): every
-sort, crafting and bag use at the bank. The free first bank tab is checked in the simulator only.
+(`tests/sim/sort_game_rows_scenario.lua`); a collapsed category keeps its heading in the list, because the
+client creates no row for its recipes (#1305), and sorting pauses when the provider holds 1000 or more realized
+elements. Checked in game on 87f6a6a7 (#1207): every sort, crafting and bag use at the bank. The free first bank tab and
+collapsed categories are checked in the simulator only.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

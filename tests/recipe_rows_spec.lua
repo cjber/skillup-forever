@@ -891,15 +891,12 @@ do
 		assert(decMap[byID[10]] == 1 and decMap[byID[80]] == 1, label .. ": rows redecorated while inactive")
 	end
 
-	-- Inactive via native mode, linked window, collapsed category, 1000+ elements, and plan error.
+	-- Inactive via native mode, linked window, 1000+ elements, and plan error.
 	assertInactiveRedecorates("native")
 	h.ns.db.sortMode = "skill"
 	h.setLinked(true)
 	assertInactiveRedecorates("linked")
 	h.setLinked(false)
-	cat.collapsed = true
-	assertInactiveRedecorates("collapsed")
-	cat.collapsed = false
 	h.setProvider(p, rows, 1000)
 	h.flushAll()
 	assertInactiveRedecorates("1000+")

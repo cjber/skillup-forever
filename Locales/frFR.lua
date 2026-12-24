@@ -603,8 +603,8 @@ L["Farm gathered materials in Gathering Guide"] = "Farmer les matériaux récolt
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"La liste garde l'ordre du jeu tant que l'interface manette est active." -- mt
 L["Sort the game's own rows"] = "Trier les lignes propres du jeu" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Pauses sorting, filters and unlearned recipes while any category with recipes is collapsed. Takes effect after /reload."] =
-	"Déplace les propres lignes de recettes du jeu au lieu de remplacer la liste, afin de garder les objets des sacs utilisables quand la banque s'ouvre à côté des Métiers. Met en pause le tri, les filtres et les recettes non apprises tant qu'une catégorie contenant des recettes est repliée. Prend effet après /reload." -- mt
+L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Recipes in a collapsed category join the list when you open it. Takes effect after /reload."] =
+	"Déplace les propres lignes de recettes du jeu au lieu de remplacer la liste, afin de garder les objets des sacs utilisables quand la banque s'ouvre à côté des Métiers. Les recettes d'une catégorie repliée rejoignent la liste quand vous l'ouvrez. Prend effet après /reload." -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"Suivez-le à nouveau avec la case « Suivre » sur la page « Parcours » de SkillUp." -- mt
 L["Cooldown"] = "Temps de recharge" -- mt

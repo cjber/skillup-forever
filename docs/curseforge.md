@@ -7,7 +7,7 @@ SkillUp Forever shows skill-up chances, recipe costs and colour thresholds in th
 - Gathering nodes and corpses have no colour in the game, so theirs is an estimate.
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - With the gamepad interface on, the recipe list keeps the game's own order.
-- Sorting pauses while any category with recipes is collapsed. If you turn off **Sort the game's own rows**, close Professions before opening the bank, or right-clicking bag items can be blocked until you type /reload.
+- Sorting, filters and unlearned recipes pause while any category with recipes is collapsed. If you turn off **Sort the game's own rows**, close Professions before opening the bank, or right-clicking bag items can be blocked until you type /reload.
 - Some Demonsage may show no required skill.
 - Herb and ore tooltips show no skill requirements in Brazilian Portuguese; Demonsage and Heavy Thorium Vein show none outside English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.

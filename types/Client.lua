@@ -96,13 +96,17 @@ UNIT_SKINNABLE_HERB = "Requires Herbalism"
 UNIT_SKINNABLE_ROCK = "Requires Mining"
 ITEM_MIN_SKILL = "Requires %s (%d)"
 
+-- NumericInputSpinnerMixin, Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.lua: how many Create makes.
+---@class SkillUpQuantityBox : EditBox
+---@field GetValue fun(self: SkillUpQuantityBox): number
+
 -- The window's crafting page, as SkillUp reads it: its recipe list and the schematic form beside it.
 ---@class SkillUpCraftingPage : ForeverProfessionPage
 ---@field RecipeList SkillUpRecipeList
 ---@field SchematicForm SkillUpSchematicForm
 ---@field CreateButton? Button
 ---@field CreateAllButton? Button
----@field CreateMultipleInputBox? EditBox
+---@field CreateMultipleInputBox? SkillUpQuantityBox
 ---@field Init fun(self: SkillUpCraftingPage, info: ProfessionInfo)
 
 -- The client's Professions window is core's ForeverProfessionsWindow type (types/Client.lua there), which core no

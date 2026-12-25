@@ -357,6 +357,11 @@ ProfessionsFrame.CraftingPage.CreateButton = {
 		return false
 	end,
 }
+ProfessionsFrame.CraftingPage.CreateMultipleInputBox = {
+	GetValue = function()
+		return 1
+	end,
+}
 ProfessionsFrame.CraftingPage.CreateAllButton = {
 	IsEnabled = function()
 		return false

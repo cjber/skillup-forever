@@ -452,7 +452,10 @@ L["you loot it from creatures, valued at its AH price"] =
 	"вы выбиваете его из существ, по цене аукциона" -- mt
 L["you loot it from creatures, valued at its vendor sell price"] =
 	"вы выбиваете его из существ, по цене продажи торговцу" -- mt
-L["Shift-click crafts all %d."] = "Shift-щелчок создает все %d." -- mt
+L["The game's crafting page is set to craft %d. Lower it to %d or less."] =
+	"На странице создания в игре указано количество %d. Уменьшите его до %d или меньше." -- mt
+L["To craft %d at once, enter it on the game's crafting page."] =
+	"Чтобы создать %d за раз, введите это число на странице создания в игре." -- mt
 L["The game's Craft button is not ready for this recipe."] =
 	"Кнопка «Создать» в игре не готова для этого рецепта." -- mt
 L["vendor, limited stock"] = "торговец, ограниченный запас" -- mt

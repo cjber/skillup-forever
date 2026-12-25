@@ -637,6 +637,11 @@ local nativeCreateAll = Native({
 nativePage.SchematicForm = nativeForm
 nativePage.CreateButton = nativeCreate
 nativePage.CreateAllButton = nativeCreateAll
+nativePage.CreateMultipleInputBox = {
+	GetValue = function()
+		return 1
+	end,
+}
 page.AttachRoute()
 routeTab = {
 	Click = function()
@@ -1112,8 +1117,8 @@ page.collectMode = nil
 
 -- The route's Craft button presses the Professions window's own Create button as the client's own code:
 -- a type="spell" cast does nothing on Forever, and calling CraftRecipe from here taints the craft path
--- (#313, #327, #350, #385). A click makes one, Shift makes all the bags allow, and when the step fits in
--- the bags a click makes all of it too.
+-- (#313, #327, #350, #385). A click makes the number in the game's quantity box, or all the bags allow when they
+-- hold no more than the step; Shift changes nothing.
 page.NextCraft = function()
 	return { recipeID = 3275, count = 3, planned = 5, to = 20, text = "Craft 3 of 5× Spell 3275" }
 end
@@ -1128,8 +1133,8 @@ equal(craftButton ~= nil, true, "the route's Craft button is a secure action but
 equal(table.concat(craftButton.clicks, ","), "AnyUp,AnyDown", "it hears both the down and the up click")
 equal(craftButton.attributes.type, "click", "and clicks a button rather than casting a recipe")
 equal(craftButton.attributes.clickbutton, nativeCreate, "pressing the Professions window's own Create button")
-equal(craftButton.attributes["shift-type1"], "click", "with Shift also a click")
-equal(craftButton.attributes["shift-clickbutton1"], nativeCreateAll, "on its Create All button")
+equal(craftButton.attributes["shift-type1"], nil, "and Shift arms no Create All past the plan (#1309)")
+equal(craftButton.attributes["shift-clickbutton1"], nil, "so no Shift button is armed")
 equal(craftButton.attributes.spell, nil, "and no recipe spell attribute")
 equal(craftButton.text, "Craft", "its label is the plain Craft the game uses")
 equal(craftCount.text, "3 of 5", "the step's count sits beside it, and names the bags' limit")
@@ -1173,7 +1178,7 @@ equal(#openedRecipes, 0, "and the page showing its chain is not reopened")
 previousRecipe[3276] = nil
 shownRecipeID = 3275
 
--- A recipe the game cannot batch keeps the single Create button, and Shift has nothing more to make.
+-- A recipe the game cannot batch keeps the single Create button.
 createAllReady = false
 craftableCount = 8
 page.NextCraft = function()
@@ -1182,7 +1187,6 @@ end
 routeTab:Click()
 Drain()
 equal(craftButton.attributes.clickbutton, nativeCreate, "a recipe the game cannot batch keeps Create")
-equal(craftButton.attributes["shift-clickbutton1"], nil, "and Shift has nothing more to make")
 createAllReady = true
 
 -- A secure button's attributes, enabled state, size and visibility are protected in combat, yet bag and skill
@@ -1196,7 +1200,6 @@ Drain()
 local settled = {
 	type = craftButton.attributes.type,
 	clickbutton = craftButton.attributes.clickbutton,
-	shift = craftButton.attributes["shift-clickbutton1"],
 	enabled = craftButton.enabled,
 	width = craftButton.width,
 	shown = craftButton.shown,
@@ -1210,7 +1213,6 @@ Drain()
 equal(#secureCalls, 0, "a redraw in combat makes no protected call on the craft button")
 equal(craftButton.attributes.type, settled.type, "the click type waits for combat to end")
 equal(craftButton.attributes.clickbutton, settled.clickbutton, "the button it presses waits")
-equal(craftButton.attributes["shift-clickbutton1"], settled.shift, "the Shift button waits")
 equal(craftButton.enabled, settled.enabled, "the enabled state waits")
 equal(craftButton.width, settled.width, "the size waits")
 equal(craftButton.shown, settled.shown, "the visibility waits")
@@ -1283,8 +1285,6 @@ routeTab:Click()
 Drain()
 equal(craftButton.attributes.type, nil, "a disabled craft button carries no click type")
 equal(craftButton.attributes.clickbutton, nil, "and no button to press")
-equal(craftButton.attributes["shift-type1"], nil, "and no Shift click")
-equal(craftButton.attributes["shift-clickbutton1"], nil, "and no Shift button")
 equal(craftButton.enabled, false, "and is disabled")
 equal(craftCount.text, "", "with no count beside it")
 
@@ -1301,7 +1301,6 @@ routeTab:Click()
 Drain()
 equal(craftButton.attributes.type, nil, "another recipe on the page clears the click type")
 equal(craftButton.attributes.clickbutton, nil, "and the button it presses")
-equal(craftButton.attributes["shift-clickbutton1"], nil, "and the Shift button")
 equal(craftButton.enabled, false, "and the button is disabled")
 equal(craftButton.reason, "Select Spell 3275 in the recipe list first.", "and the tooltip says what to select")
 for _ = 1, 3 do

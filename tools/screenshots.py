@@ -1124,6 +1124,8 @@ ns.NextCraft = function(plan)
 	routeCraft = realNextCraft(plan)
 	return routeCraft
 end
+-- The quantity box holds one craft, as a freshly opened crafting page does.
+env.ProfessionsFrame.CraftingPage.CreateMultipleInputBox = { GetValue = function() return 1 end }
 env.ProfessionsFrame.CraftingPage.SchematicForm.GetRecipeInfo = function()
 	return routeCraft and routeCraft.recipeID and { recipeID = routeCraft.recipeID, learned = true } or nil
 end

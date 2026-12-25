@@ -61,18 +61,35 @@ c.ns.Changed("prices")
 c.ns.Changed("replan")
 equal(Uses(Plan(c), EARTHEN), true, "a replan keeps a held reagent the followed route uses")
 
+-- So do bolts already sewn for it, though the player's own recipe could make more of them.
+local sewn = Load(16500)
+sewn.known[BOLT_RECIPE] = true
+sewn.ns.db.vendor[SILK] = 170
+sewn.items[SILK] = { sell = 150 }
+sewn.bags = { [BOLT] = 60, [THREAD] = 40, [BLUE_DYE] = 60, [ELEMENTAL_EARTH] = 1 }
+sewn.Fire("BAG_UPDATE_DELAYED")
+sewn.Advance(0)
+sewn.ns.Changed("prices")
+sewn.ns.Changed("replan")
+equal(Plan(sewn).crafts[1].recipeID, AZURE, "the route sews Azure Silk Vests from held bolts")
+sewn.ns.db.vendor[BOLT], sewn.ns.db.vendor[SILK] = 40000, 10000
+sewn.items[BOLT].sell, sewn.items[SILK].sell = 40000, 9000
+sewn.ns.Changed("prices")
+sewn.ns.Changed("replan")
+equal(Uses(Plan(sewn), EARTHEN), false, "a replan keeps the held bolts the followed route uses")
+
 -- The same choice when the bolts still have to be made from held cloth, which prices the vest through its sub-crafts.
 local function FromCloth(elementalPrice)
-	local sewn = Load(elementalPrice)
-	sewn.known[BOLT_RECIPE] = true
-	sewn.ns.db.vendor[SILK] = 170
-	sewn.items[SILK] = { sell = 150 }
-	sewn.bags = { [SILK] = 60, [THREAD] = 10, [BLUE_DYE] = 16, [ELEMENTAL_EARTH] = 1 }
-	sewn.Fire("BAG_UPDATE_DELAYED")
-	sewn.Advance(0)
-	sewn.ns.Changed("prices")
-	sewn.ns.Changed("replan")
-	return Plan(sewn)
+	local cloth = Load(elementalPrice)
+	cloth.known[BOLT_RECIPE] = true
+	cloth.ns.db.vendor[SILK] = 170
+	cloth.items[SILK] = { sell = 150 }
+	cloth.bags = { [SILK] = 60, [THREAD] = 10, [BLUE_DYE] = 16, [ELEMENTAL_EARTH] = 1 }
+	cloth.Fire("BAG_UPDATE_DELAYED")
+	cloth.Advance(0)
+	cloth.ns.Changed("prices")
+	cloth.ns.Changed("replan")
+	return Plan(cloth)
 end
 equal(Uses(FromCloth(16500), EARTHEN), false, "a dear held reagent counts beside sub-crafts from held cloth")
 equal(Uses(FromCloth(100), EARTHEN), true, "a cheap one is still used beside them")

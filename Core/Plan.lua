@@ -1159,6 +1159,11 @@ end
 ---@field wholeBatches boolean
 ---@field reused? integer Units of this step's own output later steps drew.
 
+-- What each expansion takes from the bags, a held intermediate with a known maker included: RouteReagents leaves
+-- that one out, so `used` does not carry it.
+---@type table<SkillUpExpanded[], table<integer, number>>
+local expansionTakes = setmetatable({}, { __mode = "k" })
+
 -- Expands each of a route's crafts against one shared view of the bags. Every craft's own reagents are reserved
 -- before any craft expands, so a held sub-craft of an earlier craft cannot spend what a later one uses directly.
 ---@param crafts {recipeID: integer, crafts: number}[]
@@ -1211,6 +1216,11 @@ local function ExpandRoute(crafts)
 			part.reused = reused
 		end
 	end
+	local takes = {}
+	for itemID, left in pairs(bags) do
+		takes[itemID] = math.max(ns.Have(itemID) - left, 0)
+	end
+	expansionTakes[expanded] = takes
 	return expanded
 end
 
@@ -1887,12 +1897,17 @@ FollowedNeeds = function(profession)
 	if not kept or (profession.base or 0) >= kept.plan.reached then
 		return nil
 	end
+	local expanded = planExpansions[kept.plan]
 	local needs = {}
-	for _, part in ipairs(planExpansions[kept.plan] or {}) do
-		for _, list in ipairs({ part.raw, part.used }) do
-			for _, item in ipairs(list) do
-				needs[item.itemID] = (needs[item.itemID] or 0) + item.count
-			end
+	for itemID, count in pairs(expanded and expansionTakes[expanded] or {}) do
+		needs[itemID] = count
+	end
+	for _, part in ipairs(expanded or {}) do
+		for _, item in ipairs(part.raw) do
+			needs[item.itemID] = (needs[item.itemID] or 0) + item.count
+		end
+		for _, sub in ipairs(part.subcrafts) do
+			needs[sub.itemID] = (needs[sub.itemID] or 0) + sub.made
 		end
 	end
 	return needs

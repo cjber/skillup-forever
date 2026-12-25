@@ -543,17 +543,22 @@ for _, kind in ipairs({ "auction", "gather" }) do
 	})
 	equal(crafted(plan, 301), 0, "a priced recipe is not dropped for one with an unknown cost: " .. kind)
 end
-local daily = candidate(311, { 6, 11, 25, 34 }, 480, 3400)
-daily.cooldown = 86400
-local dailyPlan = Model.PlanWithTraining(
-	{ skill = 1, target = 47, recipes = { candidate(301, { 1, 15, 22, 23 }, 1635) } },
-	{
-		daily,
-		candidate(312, { 14, 19, 24, 38 }, 1910, 2000),
-		candidate(313, { 31, 34, 42, 49 }, 1075, 2200),
-	}
+local daily, dailyToo = candidate(301, { 1, 4, 13, 19 }, 1075), candidate(311, { 20, 20, 35, 39 }, 1000, 1300)
+daily.cooldown, dailyToo.cooldown = 86400, 86400
+local dailyPlan = Model.PlanWithTraining({ skill = 1, target = 45, recipes = { daily } }, {
+	dailyToo,
+	candidate(312, { 6, 11, 17, 20 }, 955, 3900),
+	candidate(313, { 17, 19, 22, 25 }, 1705, 3500),
+})
+equal(crafted(dailyPlan, 313) > 0, true, "a repeatable recipe is not dropped for more crafts of a daily one")
+-- What sells at a profit pays the player on every craft, which the planned cost leaves out.
+local sold, soldToo = candidate(312, { 3, 8, 17, 32 }, -565, 2400), candidate(311, { 25, 30, 31, 39 }, -30, 600)
+sold.reagentCost, soldToo.reagentCost = 1450, 1980
+local soldPlan = Model.PlanWithTraining(
+	{ skill = 1, target = 44, recipes = { candidate(301, { 1, 4, 7, 14 }, 1970) } },
+	{ soldToo, sold, candidate(313, { 2, 9, 23, 30 }, 1200, 2100) }
 )
-equal(crafted(dailyPlan, 311) <= 10, true, "a repeatable recipe is not dropped for more crafts of a daily one")
+equal(crafted(soldPlan, 312) > 0, true, "a recipe that sells at a profit is not dropped for a dearer one")
 local gapPlan = Model.PlanWithTraining({ skill = 1, target = 22, recipes = {} }, feeServices({ 10, 20, 30 }))
 equal(gapPlan.reachedSkill, 22, "a recipe the route needs for reach is kept")
 local untrained = Model.PlanWithTraining(trainingSnapshot, { candidate(20, flat, nil, 0) })

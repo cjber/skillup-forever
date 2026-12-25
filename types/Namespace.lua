@@ -594,6 +594,7 @@ SkillUpForeverDB = nil
 
 -- A route as one planner priced it.
 ---@class SkillUpPlannedRoute : SkillUpRoute
+---@field money number What its crafts cost at their net, so a sale above the reagents lowers it on every craft.
 ---@field unknownCrafts number Crafts whose cost is not known, which add nothing to expectedCost.
 ---@field cooldownCrafts number Crafts of recipes with a cooldown.
 

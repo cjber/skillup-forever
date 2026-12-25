@@ -596,8 +596,15 @@ SkillUpForeverDB = nil
 ---@field training SkillUpTraining[]
 ---@field trainingCost number
 
+-- What a planner works out from a recipe alone, shared by the planners of one training search.
+---@class SkillUpPlannerRanks
+---@field keys table<SkillUpCandidate, table<number, number|false>> A recipe's rank at each skill.
+---@field chances table<SkillUpCandidate, table<number, number>> Its chance there.
+---@field covered table<number[], table> The crafts that cover a step, by its thresholds.
+
 -- One training search's list of recipes and what Core/Model.lua works out from it, kept between its re-plans.
 ---@class SkillUpPlanner
+---@field ranks SkillUpPlannerRanks
 ---@field Budget fun(): SkillUpRoute The selected route with joint budgets and inventory-aware prices.
 ---@field Add fun(recipe: SkillUpCandidate) A recipe joins the end of the list.
 ---@field Route fun(extra?: SkillUpCandidate): SkillUpRoute, number[] The route, and each skill it picked at.

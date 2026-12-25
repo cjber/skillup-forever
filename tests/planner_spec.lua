@@ -185,6 +185,57 @@ function Reference.RecommendTraining(snapshot, services)
 	return best
 end
 
+-- The learned recipes plus every chosen service but `skip`, routed from scratch.
+function Reference.RouteWithout(snapshot, chosen, skip)
+	local recipes = {}
+	for _, recipe in ipairs(snapshot.recipes) do
+		recipes[#recipes + 1] = recipe
+	end
+	for _, service in ipairs(chosen) do
+		if service ~= skip then
+			recipes[#recipes + 1] = service
+		end
+	end
+	return Reference.Route({ skill = snapshot.skill, target = snapshot.target, recipes = recipes })
+end
+
+-- Drops the services whose fee the finished route no longer repays, the biggest saving first.
+function Reference.DropUnpaid(snapshot, chosen)
+	while true do
+		local route = Reference.RouteWithout(snapshot, chosen)
+		local used, kept = {}, {}
+		for _, segment in ipairs(route.segments) do
+			used[segment.recipeID] = true
+		end
+		for _, service in ipairs(chosen) do
+			if used[service.recipeID] then
+				kept[#kept + 1] = service
+			end
+		end
+		local drop, most
+		for _, service in ipairs(kept) do
+			local without = Reference.RouteWithout(snapshot, kept, service)
+			local savings = route.expectedCost + service.fee - without.expectedCost
+			if
+				without.reachedSkill >= route.reachedSkill
+				and savings > 0
+				and (not drop or savings > most or (savings == most and service.recipeID < drop.recipeID))
+			then
+				drop, most = service, savings
+			end
+		end
+		if not drop then
+			return kept
+		end
+		chosen = {}
+		for _, service in ipairs(kept) do
+			if service ~= drop then
+				chosen[#chosen + 1] = service
+			end
+		end
+	end
+end
+
 function Reference.PlanWithTraining(snapshot, services)
 	local recipes, remaining = {}, {}
 	for index, recipe in ipairs(snapshot.recipes) do
@@ -203,19 +254,21 @@ function Reference.PlanWithTraining(snapshot, services)
 		for index, service in ipairs(remaining) do
 			if service.recipeID == best.recipeID then
 				recipes[#recipes + 1] = service
-				chosen[service.recipeID] = service
+				chosen[#chosen + 1] = service
 				table.remove(remaining, index)
 				break
 			end
 		end
 	end
-	local route = Reference.BudgetRoute(Reference.Route(current), current.restockCost)
+	chosen = Reference.DropUnpaid(snapshot, chosen)
+	local route = Reference.BudgetRoute(Reference.RouteWithout(snapshot, chosen), snapshot.restockCost)
 	local firstUse = {}
 	for _, segment in ipairs(route.segments) do
 		firstUse[segment.recipeID] = firstUse[segment.recipeID] or segment.fromSkill
 	end
 	route.training, route.trainingCost = {}, 0
-	for recipeID, service in pairs(chosen) do
+	for _, service in ipairs(chosen) do
+		local recipeID = service.recipeID
 		if firstUse[recipeID] then
 			route.training[#route.training + 1] =
 				{ recipeID = recipeID, fee = service.fee, atSkill = firstUse[recipeID] }

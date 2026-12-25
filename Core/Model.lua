@@ -764,8 +764,9 @@ end
 -- best or that recipe, whichever goes first: what ranking the whole longer list picks, as a tie keeps the
 -- earlier. Nothing is kept past the search that made it, so a threshold changed later is never read from it.
 ---@param snapshot SkillUpSnapshot
+---@param ranks SkillUpPlannerRanks? another planner's, to share what depends on the recipe alone
 ---@return SkillUpPlanner
-local function Planner(snapshot)
+local function Planner(snapshot, ranks)
 	local from, target = snapshot.skill, snapshot.target
 	local buffs = snapshot.buffs or {}
 	local held = snapshot.held or {}
@@ -777,12 +778,13 @@ local function Planner(snapshot)
 	local pooledOf = {}
 	local thresholds, costOf, reagentOf = {}, {}, {}
 	local excluded = { unpriced = 0, recipes = {} }
+	ranks = ranks or { keys = {}, chances = {}, covered = {} }
 	-- [recipe][skill]: its rank there, the key false where it gains nothing.
-	local keys, chances = {}, {}
+	local keys, chances = ranks.keys, ranks.chances
 	-- [skill]: the list's best recipe there, false for none, and its rank.
 	local bests, bestKeys, bestChances = {}, {}, {}
 	-- [thresholds][from][to][skillUps]: Model.CoveredCrafts at the route's confidence.
-	local covered = {}
+	local covered = ranks.covered
 	-- A walk can reuse a batch quote at any skill until it spends from the pool or stock ledger.
 	---@type table<integer, table<number, number|false>>
 	local stockQuotes = {}
@@ -1178,6 +1180,7 @@ local function Planner(snapshot)
 		Add(recipe)
 	end
 	return {
+		ranks = ranks,
 		Add = Add,
 		Route = Route,
 		Changes = Changes,
@@ -1281,6 +1284,60 @@ local function Recommend(planner, services)
 	return best
 end
 
+-- Takes out of `chosen` the services whose fee the finished route no longer repays: a later pick can leave an
+-- earlier one a craft or two (#1313). One goes at a time, the biggest saving first, and only when the route without
+-- it reaches as far, waits on no more prices and costs less. A pinned recipe the route uses stays.
+---@param snapshot SkillUpSnapshot
+---@param chosen SkillUpService[] in the order they were added
+---@param planner SkillUpPlanner the planner holding all of them
+---@return SkillUpPlanner planner the one holding what is left
+local function DropUnpaid(snapshot, chosen, planner)
+	local route = planner.Route()
+	while true do
+		local used = {}
+		for _, segment in ipairs(route.segments) do
+			used[segment.recipeID] = true
+		end
+		for index = #chosen, 1, -1 do
+			if not used[chosen[index].recipeID] then
+				table.remove(chosen, index)
+			end
+		end
+		local waiting = planner.Waiting(route)
+		local dropped, bestSavings, bestPlanner, bestRoute
+		for index, service in ipairs(chosen) do
+			if (service.preference or 0) <= 0 then
+				ns.PlanCheckpoint()
+				local trial = Planner(snapshot, planner.ranks)
+				for other, kept in ipairs(chosen) do
+					if other ~= index then
+						trial.Add(kept)
+					end
+				end
+				local without = trial.Route()
+				local savings = route.expectedCost + service.fee - without.expectedCost
+				if
+					without.reachedSkill >= route.reachedSkill
+					and trial.Waiting(without) <= waiting
+					and savings > 0
+					and (
+						not dropped
+						or savings > bestSavings
+						or (savings == bestSavings and service.recipeID < chosen[dropped].recipeID)
+					)
+				then
+					dropped, bestSavings, bestPlanner, bestRoute = index, savings, trial, without
+				end
+			end
+		end
+		if not dropped then
+			return planner
+		end
+		table.remove(chosen, dropped)
+		planner, route = bestPlanner, bestRoute
+	end
+end
+
 -- The one service worth training next on the learned route.
 ---@param snapshot SkillUpSnapshot
 ---@param services SkillUpService[]
@@ -1291,7 +1348,7 @@ end
 
 -- The learned route plus whatever training pays for itself: keep adding the
 -- service RecommendTraining picks (reach first, then pin priority, then savings net of its fee),
--- then drop any a later addition made unnecessary. Greedy, so not guaranteed
+-- then drop any whose fee the finished route no longer repays. Greedy, so not guaranteed
 -- optimal, but each fee is charged once and only for recipes the route uses.
 ---@param snapshot SkillUpSnapshot
 ---@param services SkillUpService[]
@@ -1311,11 +1368,14 @@ function Model.PlanWithTraining(snapshot, services)
 		for index, service in ipairs(remaining) do
 			if service.recipeID == best.recipeID then
 				planner.Add(service)
-				chosen[service.recipeID] = service
+				chosen[#chosen + 1] = service
 				table.remove(remaining, index)
 				break
 			end
 		end
+	end
+	if #chosen > 0 then
+		planner = DropUnpaid(snapshot, chosen, planner)
 	end
 	local route = planner.Budget()
 	---@cast route SkillUpTrainedRoute
@@ -1325,7 +1385,8 @@ function Model.PlanWithTraining(snapshot, services)
 	end
 	-- An unused recipe never changes a greedy pick, so dropping it keeps the route.
 	route.training, route.trainingCost = {}, 0
-	for recipeID, service in pairs(chosen) do
+	for _, service in ipairs(chosen) do
+		local recipeID = service.recipeID
 		if firstUse[recipeID] then
 			route.training[#route.training + 1] =
 				{ recipeID = recipeID, fee = service.fee, atSkill = firstUse[recipeID] }

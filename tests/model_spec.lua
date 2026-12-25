@@ -488,6 +488,40 @@ equal(laddered.training[2].recipeID, 20, "later recipe trained second")
 equal(laddered.training[2].atSkill >= 5, true, "recipe not used before learnable")
 equal(laddered.trainingCost, 100, "each fee charged once")
 equal(laddered.reachedSkill, 10, "training ladder reaches target")
+
+local function feeServices(order)
+	local byID = {
+		[10] = candidate(10, flat, 50, 400),
+		[20] = candidate(20, { 1, 11, 11, 12 }, 10, 350),
+		[30] = candidate(30, { 13, 100, 150, 200 }, 10, 350),
+	}
+	local services = {}
+	for index, recipeID in ipairs(order) do
+		services[index] = byID[recipeID]
+	end
+	return services
+end
+local feeSnapshot = { skill = 1, target = 22, recipes = { candidate(100, flat, 100) } }
+local withoutFeeRecipe = Model.PlanWithTraining(feeSnapshot, feeServices({ 20, 30 }))
+equal(
+	withoutFeeRecipe.expectedCost + withoutFeeRecipe.trainingCost,
+	3100,
+	"training without the 400 copper recipe costs 3100"
+)
+for _, order in ipairs({ { 10, 20, 30 }, { 30, 20, 10 } }) do
+	local pruned = Model.PlanWithTraining(feeSnapshot, feeServices(order))
+	equal(#pruned.training, 2, "training drops the recipe whose fee costs more than it saves")
+	equal(pruned.training[1].recipeID, 20, "the kept early recipe is still listed first")
+	equal(pruned.training[2].recipeID, 30, "and the later recipe second")
+	equal(pruned.trainingCost, 700, "dropped recipe fee is not charged")
+	equal(pruned.reachedSkill, 22, "dropping the recipe still reaches the target")
+	equal(pruned.expectedCost + pruned.trainingCost, 3100, "total matches offering only the two kept recipes")
+end
+local pinned = candidate(10, flat, 50, 5000)
+pinned.preference = 1
+equal(#Model.PlanWithTraining(feeSnapshot, { pinned }).training, 1, "a pinned recipe stays whatever its fee")
+local gapPlan = Model.PlanWithTraining({ skill = 1, target = 22, recipes = {} }, feeServices({ 10, 20, 30 }))
+equal(gapPlan.reachedSkill, 22, "a recipe the route needs for reach is kept")
 local untrained = Model.PlanWithTraining(trainingSnapshot, { candidate(20, flat, nil, 0) })
 equal(#untrained.training, 0, "unpriced training never planned")
 equal(untrained.trainingCost, 0, "no training, no fees")

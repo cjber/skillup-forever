@@ -253,6 +253,19 @@ function Model.StepCost(netCost, _, crafts, timeCost)
 	return (netCost + (timeCost or 0)) * crafts
 end
 
+-- What taking a held reagent from `before` units down to `after` gives up, at `worth` a unit. Only the last
+-- `spare` units cost anything: the ones above them were got for the route being followed, so they go first and
+-- free (#1127). Every unit is spare when `spare` is nil. Negative when units go back.
+---@param worth number
+---@param spare number?
+---@param before number
+---@param after number
+---@return number
+function Model.HeldCost(worth, spare, before, after)
+	spare = spare or math.huge
+	return worth * (math.min(before, spare) - math.min(after, spare))
+end
+
 -- What a step adds to a planned route. Every craft is priced at its net and time, except that a free or
 -- profitable recipe's extra crafts, which are made only to fish for a skill-up, still pay their reagents
 -- and time, so a run to grey cannot be free (#400). The route's step money uses Model.StepCost: a recipe
@@ -866,7 +879,7 @@ local function Planner(snapshot)
 		return pooledRecipe
 	end
 
-	-- What `crafts` crafts' reagents cost: held copies nothing, the rest at the buy price.
+	-- What `crafts` crafts' reagents cost: held copies what using them gives up, the rest at the buy price.
 	-- Nil when a unit it still needs has no price, as Rank's own cost is.
 	---@param recipe SkillUpCandidate
 	---@param crafts number
@@ -882,7 +895,7 @@ local function Planner(snapshot)
 				if not reagent.held then
 					return nil
 				end
-				total = total + copies * reagent.held
+				total = total + Model.HeldCost(reagent.held, reagent.spare, have, have - copies)
 			end
 			local short = need - copies
 			if short > 0 then
@@ -1196,8 +1209,8 @@ function Model.BudgetRoute(route, confidence, restockCost)
 end
 
 -- Inputs are already filtered to learned recipes of one profession, with prices
--- frozen by the caller. The bags and bank choose too: a held reagent costs nothing, since it was bought already,
--- so a recipe the player can make from what they hold can win over a cheaper market one.
+-- frozen by the caller. The bags and bank choose too: a held reagent costs only what using it gives up, so a
+-- recipe the player can make from what they hold can win over a cheaper market one.
 ---@param snapshot SkillUpSnapshot
 ---@return SkillUpRoute
 function Model.PlanRoute(snapshot)

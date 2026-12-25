@@ -520,6 +520,40 @@ end
 local pinned = candidate(10, flat, 50, 5000)
 pinned.preference = 1
 equal(#Model.PlanWithTraining(feeSnapshot, { pinned }).training, 1, "a pinned recipe stays whatever its fee")
+equal(
+	Model.RecommendTraining(feeSnapshot, feeServices({ 10, 20, 30 })).recipeID,
+	20,
+	"a trainer never suggests the recipe the route drops"
+)
+-- What a drop may not hide: an unknown cost counts as nothing, and a cooldown is time the money leaves out.
+local function crafted(plan, recipeID)
+	local crafts = 0
+	for _, segment in ipairs(plan.segments) do
+		crafts = crafts + (segment.recipeID == recipeID and segment.crafts or 0)
+	end
+	return crafts
+end
+for _, kind in ipairs({ "auction", "gather" }) do
+	local unknown = candidate(301, { 1, 3, 8, 27 }, nil)
+	unknown.gatherableUnknown = kind
+	local plan = Model.PlanWithTraining({ skill = 1, target = 45, recipes = { unknown } }, {
+		candidate(311, { 1, 8, 23, 42 }, 1865, 700),
+		candidate(312, { 16, 21, 35, 41 }, 1380, 1900),
+		candidate(313, { 37, 50, 53, 65 }, 500, 2600),
+	})
+	equal(crafted(plan, 301), 0, "a priced recipe is not dropped for one with an unknown cost: " .. kind)
+end
+local daily = candidate(311, { 6, 11, 25, 34 }, 480, 3400)
+daily.cooldown = 86400
+local dailyPlan = Model.PlanWithTraining(
+	{ skill = 1, target = 47, recipes = { candidate(301, { 1, 15, 22, 23 }, 1635) } },
+	{
+		daily,
+		candidate(312, { 14, 19, 24, 38 }, 1910, 2000),
+		candidate(313, { 31, 34, 42, 49 }, 1075, 2200),
+	}
+)
+equal(crafted(dailyPlan, 311) <= 10, true, "a repeatable recipe is not dropped for more crafts of a daily one")
 local gapPlan = Model.PlanWithTraining({ skill = 1, target = 22, recipes = {} }, feeServices({ 10, 20, 30 }))
 equal(gapPlan.reachedSkill, 22, "a recipe the route needs for reach is kept")
 local untrained = Model.PlanWithTraining(trainingSnapshot, { candidate(20, flat, nil, 0) })

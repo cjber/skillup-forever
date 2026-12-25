@@ -1700,6 +1700,15 @@ function ns.ObtainCost(itemID, count)
 	return each
 end
 
+-- What using one held unit of `itemID` gives up: what selling it would bring, and never more than getting
+-- another would cost. Zero for one nothing says could be sold (#1310).
+---@param itemID integer
+---@return number
+function ns.HeldWorth(itemID)
+	local sale = SaleValue(itemID) or 0
+	return math.min(sale, ns.ObtainCost(itemID) or sale)
+end
+
 ---@param itemID integer
 ---@param count number?
 ---@param remaining table<integer, number>?

@@ -71,6 +71,7 @@
 ---@field PricesReadVendors fun(itemID: integer): boolean Whether a current price or shopping list was made from where its vendors stand.
 ---@field IsLimitedStock fun(itemID: integer, vendor?: integer): number? The nearest vendor's limit from what it showed, else the bundled data; nil when it has none.
 ---@field ObtainCost fun(itemID: integer, count?: number): number? the cheaper of buying a unit and crafting it, as ReagentCost totals
+---@field HeldWorth fun(itemID: integer): number what using one held unit gives up: its sale value, at most the cost of another
 ---@field RecipeUsesStock fun(recipeID: integer): boolean
 ---@field StockShares fun(reagents: SkillUpReagent[], ledger: table<integer, number>, needs?: number[], depth?: integer, stack?: table<integer, true>, forPurchases?: boolean): table<integer, table<integer, number>>?
 ---@field PrepareRoutePriceIndex fun(): table<integer, table<integer, true>>
@@ -456,6 +457,7 @@ SkillUpForeverDB = nil
 ---@field quantity number One craft's need of it.
 ---@field buy? number What one unit costs to obtain.
 ---@field held? number What using one held unit gives up.
+---@field spare? number How many held units that is charged for, the last to be used; all of them when nil.
 
 ---@class SkillUpCandidate
 ---@field stockSensitive? boolean
@@ -488,6 +490,8 @@ SkillUpForeverDB = nil
 ---@field buffs? table<integer, true> Recipes whose product is a buff this character's level can use: they win a tie.
 ---@field restockCost? number Copper for one trip to buy more when a leg falls short; 0 leaves it out.
 ---@field held? table<integer, integer> What the bags and bank hold of every reagent those recipes could use.
+---@field worth? table<integer, number> What using one held unit gives up, filled as it is asked for.
+---@field asked? table<integer, number> What the route being followed asks for, which it uses free.
 
 ---@class SkillUpSegment
 ---@field recipeID integer

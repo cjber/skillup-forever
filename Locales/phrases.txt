@@ -366,6 +366,7 @@ L["Subtract what the crafted item sells for from its cost. Auction prices need A
 L["TSM regional sales per day"] = "TSM regional sales per day"
 L["Taught by %s trainers."] = "Taught by %s trainers."
 L["The game's Craft button is not ready for this recipe."] = "The game's Craft button is not ready for this recipe."
+L["The game's crafting page is set to craft %d. Lower it to %d or less."] = "The game's crafting page is set to craft %d. Lower it to %d or less."
 L["The list keeps the game's own order while the gamepad interface is on."] = "The list keeps the game's own order while the gamepad interface is on."
 L["The newest pin takes priority where skill ranges overlap."] = "The newest pin takes priority where skill ranges overlap."
 L["The orange, yellow, green and grey thresholds and where your skill sits, under the recipe in the Professions window. Turn it off if it covers the reagents."] = "The orange, yellow, green and grey thresholds and where your skill sits, under the recipe in the Professions window. Turn it off if it covers the reagents."

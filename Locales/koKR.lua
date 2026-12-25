@@ -430,6 +430,8 @@ L["you loot it from creatures, valued at its AH price"] =
 	"몬스터에게서 약탈하며 경매 가격으로 계산합니다" -- mt
 L["you loot it from creatures, valued at its vendor sell price"] =
 	"몬스터에게서 약탈하며 상인 판매 가격으로 계산합니다" -- mt
+L["The game's crafting page is set to craft %d. Lower it to %d or less."] =
+	"게임의 제작 페이지에 제작 수량이 %d개로 설정되어 있습니다. %d개 이하로 줄이세요." -- mt
 L["To craft %d at once, enter it on the game's crafting page."] =
 	"한 번에 %d개를 제작하려면 게임의 제작 페이지에 수량을 입력하세요." -- mt
 L["The game's Craft button is not ready for this recipe."] =

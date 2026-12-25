@@ -424,6 +424,8 @@ L["you loot it from creatures, valued at its AH price"] =
 	"você o saqueia de criaturas, avaliado pelo preço de leilão" -- mt
 L["you loot it from creatures, valued at its vendor sell price"] =
 	"você o saqueia de criaturas, avaliado pelo preço de venda ao comerciante" -- mt
+L["The game's crafting page is set to craft %d. Lower it to %d or less."] =
+	"A página de criação do jogo está definida para criar %d. Reduza para %d ou menos." -- mt
 L["To craft %d at once, enter it on the game's crafting page."] =
 	"Para criar %d de uma vez, digite essa quantidade na página de criação do jogo." -- mt
 L["The game's Craft button is not ready for this recipe."] =

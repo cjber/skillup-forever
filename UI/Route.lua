@@ -1004,21 +1004,25 @@ local function ApplyCraft(craft)
 	-- Create All is the button the client disables when a recipe cannot be made in batches.
 	local canCreateAll = createAll and createAll:IsEnabled() and craftable > 0
 	local all = canCreateAll and count and count >= craftable
+	-- Create crafts the number in the game's quantity box, which may still hold one the player typed there.
+	local box = craftingPage and craftingPage.CreateMultipleInputBox
+	local batch = math.max(box and box:GetValue() or 1, 1)
+	local pastPlan = not all and count and count > 0 and batch > count
 	local onRecipe = recipeID and count and count > 0 and ShowsRecipe(recipeID)
-	local ready = onRecipe and create and create:IsEnabled()
+	local ready = onRecipe and create and create:IsEnabled() and not pastPlan
 
 	-- A secure type="click" presses the Professions window's own Create button, as Blizzard's own gamepad code
 	-- does (Blizzard_ProfessionsFrame.lua, Create/CreateAll, lines 979-985), and the client runs the protected
 	-- craft as its own code: calling CraftRecipe from here would taint the craft path a potion or a conversion
-	-- reads (#313, #327, #350). A click is Create All when the bags hold no more than the route's count, and one
-	-- craft otherwise, Shift or not: Create All would then craft past the plan (#1309). Clearing every attribute
-	-- keeps a disabled button from pressing the recipe that was armed before it.
+	-- reads (#313, #327, #350). A click is Create All when the bags hold no more than the route's count, and Create
+	-- otherwise, Shift or not, unless either would craft past the plan (#1309). Clearing every attribute keeps a
+	-- disabled button from pressing the recipe that was armed before it.
 	if ready then
 		button:SetAttribute("type", "click")
 		button:SetAttribute("clickbutton", all and createAll or create)
 		button:SetEnabled(true)
-		button.clickCount = all and craftable or 1
-		button.batchCount = not all and canCreateAll and count > 1 and count or nil
+		button.clickCount = all and craftable or batch
+		button.batchCount = not all and canCreateAll and batch < count and count or nil
 	else
 		button:SetAttribute("type", nil)
 		button:SetAttribute("clickbutton", nil)
@@ -1028,8 +1032,14 @@ local function ApplyCraft(craft)
 
 	local reason = CraftReason(craft)
 	if not reason and recipeID and count and count > 0 and not ready then
-		reason = onRecipe and L["The game's Craft button is not ready for this recipe."]
-			or string.format(L["Select %s in the recipe list first."], RecipeName(recipeID))
+		if not onRecipe then
+			reason = string.format(L["Select %s in the recipe list first."], RecipeName(recipeID))
+		elseif pastPlan then
+			reason =
+				string.format(L["The game's crafting page is set to craft %d. Lower it to %d or less."], batch, count)
+		else
+			reason = L["The game's Craft button is not ready for this recipe."]
+		end
 	end
 	-- The button keeps one plain label and one width; the recipe and its count are named beside it and in
 	-- the tooltip, never in the button text.

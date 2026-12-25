@@ -637,6 +637,11 @@ local nativeCreateAll = Native({
 nativePage.SchematicForm = nativeForm
 nativePage.CreateButton = nativeCreate
 nativePage.CreateAllButton = nativeCreateAll
+nativePage.CreateMultipleInputBox = {
+	GetValue = function()
+		return 1
+	end,
+}
 page.AttachRoute()
 routeTab = {
 	Click = function()
@@ -1112,8 +1117,8 @@ page.collectMode = nil
 
 -- The route's Craft button presses the Professions window's own Create button as the client's own code:
 -- a type="spell" cast does nothing on Forever, and calling CraftRecipe from here taints the craft path
--- (#313, #327, #350, #385). A click makes one, Shift makes all the bags allow, and when the step fits in
--- the bags a click makes all of it too.
+-- (#313, #327, #350, #385). A click makes the number in the game's quantity box, or all the bags allow when they
+-- hold no more than the step; Shift changes nothing.
 page.NextCraft = function()
 	return { recipeID = 3275, count = 3, planned = 5, to = 20, text = "Craft 3 of 5× Spell 3275" }
 end

@@ -826,7 +826,7 @@ SkillUpForeverDB = nil
 ---@field to? number
 ---@field reason? string
 ---@field clickCount? number Crafts one plain click makes.
----@field batchCount? number The route's count, when the bags hold more and a click makes one.
+---@field batchCount? number The route's count, when the bags hold more and a click makes fewer.
 
 -- A class's list of craftable items, one entry a slot, newest first.
 ---@class SkillUpGearItem

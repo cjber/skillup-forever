@@ -421,6 +421,8 @@ L["you loot it from creatures"] = "你從生物身上拾取" -- mt
 L["you loot it from creatures, valued at its AH price"] = "你從生物身上拾取，按拍賣場價格計算" -- mt
 L["you loot it from creatures, valued at its vendor sell price"] =
 	"你從生物身上拾取，按商人出售價格計算" -- mt
+L["The game's crafting page is set to craft %d. Lower it to %d or less."] =
+	"遊戲的製造頁面設定為製造%d個。請減少到%d個或更少。" -- mt
 L["To craft %d at once, enter it on the game's crafting page."] =
 	"要一次製造%d個，請在遊戲的製造頁面輸入該數量。" -- mt
 L["The game's Craft button is not ready for this recipe."] = "遊戲內建的製造按鈕尚未對這份配方就緒。" -- mt

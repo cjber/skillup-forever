@@ -1439,7 +1439,7 @@ end
 ---@return SkillUpTrainedRoute
 function Model.PlanWithTraining(snapshot, services)
 	local route, chosen = Train(snapshot, services)
-	---@cast route SkillUpTrainedRoute
+	---@cast route +SkillUpTrainedRoute, -SkillUpPlannedRoute
 	local firstUse = {}
 	for _, segment in ipairs(route.segments) do
 		firstUse[segment.recipeID] = firstUse[segment.recipeID] or segment.fromSkill

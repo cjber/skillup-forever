@@ -604,7 +604,7 @@ SkillUpForeverDB = nil
 ---@field savings number What it saved, net of its fee, when it was picked.
 ---@field reachedSkill number
 
----@class SkillUpTrainedRoute : SkillUpPlannedRoute
+---@class SkillUpTrainedRoute : SkillUpRoute
 ---@field training SkillUpTraining[]
 ---@field trainingCost number
 

@@ -1010,24 +1010,20 @@ local function ApplyCraft(craft)
 	-- A secure type="click" presses the Professions window's own Create button, as Blizzard's own gamepad code
 	-- does (Blizzard_ProfessionsFrame.lua, Create/CreateAll, lines 979-985), and the client runs the protected
 	-- craft as its own code: calling CraftRecipe from here would taint the craft path a potion or a conversion
-	-- reads (#313, #327, #350). Plain click makes one, unless the route's count fits in the bags, when it is
-	-- Create All; Shift-click is always Create All. Clearing every attribute keeps a disabled button from
-	-- pressing the recipe that was armed before it.
+	-- reads (#313, #327, #350). A click is Create All when the bags hold no more than the route's count, and one
+	-- craft otherwise, Shift or not: Create All would then craft past the plan (#1309). Clearing every attribute
+	-- keeps a disabled button from pressing the recipe that was armed before it.
 	if ready then
 		button:SetAttribute("type", "click")
 		button:SetAttribute("clickbutton", all and createAll or create)
-		button:SetAttribute("shift-type1", "click")
-		button:SetAttribute("shift-clickbutton1", canCreateAll and createAll or nil)
 		button:SetEnabled(true)
 		button.clickCount = all and craftable or 1
-		button.shiftCount = not all and canCreateAll and craftable or nil
+		button.batchCount = not all and canCreateAll and count > 1 and count or nil
 	else
 		button:SetAttribute("type", nil)
 		button:SetAttribute("clickbutton", nil)
-		button:SetAttribute("shift-type1", nil)
-		button:SetAttribute("shift-clickbutton1", nil)
 		button:SetEnabled(false)
-		button.clickCount, button.shiftCount = nil, nil
+		button.clickCount, button.batchCount = nil, nil
 	end
 
 	local reason = CraftReason(craft)
@@ -1407,8 +1403,11 @@ local function CreateButtons()
 				)
 			)
 			GameTooltip_AddInstructionLine(tooltip, string.format(L["Click to craft %d."], self.clickCount or 1))
-			if self.shiftCount then
-				GameTooltip_AddInstructionLine(tooltip, string.format(L["Shift-click crafts all %d."], self.shiftCount))
+			if self.batchCount then
+				GameTooltip_AddNormalLine(
+					tooltip,
+					string.format(L["To craft %d at once, enter it on the game's crafting page."], self.batchCount)
+				)
 			end
 		end
 		tooltip:Show()

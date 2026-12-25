@@ -429,7 +429,8 @@ L["you loot it from creatures, valued at its AH price"] =
 	"vous le pillez sur des créatures, valorisé à son prix aux enchères" -- mt
 L["you loot it from creatures, valued at its vendor sell price"] =
 	"vous le pillez sur des créatures, valorisé à son prix de vente au marchand" -- mt
-L["Shift-click crafts all %d."] = "Maj-clic fabrique les %d." -- mt
+L["To craft %d at once, enter it on the game's crafting page."] =
+	"Pour en fabriquer %d d'un coup, saisissez ce nombre sur la page d'artisanat du jeu." -- mt
 L["The game's Craft button is not ready for this recipe."] =
 	"Le bouton Fabriquer du jeu n'est pas prêt pour cette recette." -- mt
 L["vendor, limited stock"] = "vendeur, stock limité" -- mt

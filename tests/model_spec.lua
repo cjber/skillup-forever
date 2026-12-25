@@ -559,6 +559,18 @@ local dailyLegPlan = Model.PlanWithTraining({ skill = 1, target = 43, recipes = 
 	candidate(313, { 29, 34, 46, 64 }, 1960, 400),
 })
 equal(crafted(dailyLegPlan, 311) > 0, true, "fewer crafts after budgeting do not hide a longer cooldown leg")
+local worn, first, second =
+	candidate(302, { 11, 23, 24, 43 }),
+	candidate(311, { 14, 20, 32, 49 }, nil, 300),
+	candidate(312, { 10, 21, 33, 51 }, nil, 2700)
+for _, recipe in ipairs({ worn, first, second }) do
+	recipe.gatherableUnknown = "auction"
+end
+local unknownPlan = Model.PlanWithTraining(
+	{ skill = 1, target = 44, recipes = { candidate(301, { 1, 10, 14, 27 }, 1255), worn } },
+	{ first, second, candidate(313, { 7, 15, 22, 28 }, 360, 1300) }
+)
+equal(crafted(unknownPlan, 312) > 0, true, "a fee is not saved by more crafts of unknown cost on the same points")
 -- Before budgeting this drop looks 140 dearer; at the crafts the player makes it saves 1,030.
 local finalPlan = Model.PlanWithTraining({
 	skill = 1,

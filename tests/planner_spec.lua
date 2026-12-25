@@ -59,6 +59,7 @@ function Reference.Route(snapshot)
 		expectedCost = 0,
 		-- Every recipe here is priced and none has a cooldown; model_spec covers those.
 		unknownCrafts = 0,
+		unknownPoints = 0,
 		cooldownCrafts = 0,
 		money = 0,
 		reachedSkill = snapshot.skill,

@@ -1022,7 +1022,8 @@ local function Planner(snapshot, ranks)
 	local function Price(route, extra)
 		local money = CopyHeld()
 		local stock
-		route.expectedCost, route.money, route.unknownCrafts, route.cooldownCrafts = 0, 0, 0, 0
+		route.expectedCost, route.money = 0, 0
+		route.unknownCrafts, route.unknownPoints, route.cooldownCrafts = 0, 0, 0
 		for _, segment in ipairs(route.segments) do
 			local recipeID = segment.recipeID
 			local t, cost, reagentCost = thresholds[recipeID], costOf[recipeID], reagentOf[recipeID]
@@ -1060,6 +1061,7 @@ local function Planner(snapshot, ranks)
 				route.money = route.money + cost * segment.crafts
 			else
 				route.unknownCrafts = route.unknownCrafts + segment.crafts
+				route.unknownPoints = route.unknownPoints + segment.toSkill - segment.fromSkill
 			end
 			if candidate and candidate.cooldown then
 				route.cooldownCrafts = route.cooldownCrafts + segment.crafts
@@ -1082,6 +1084,7 @@ local function Planner(snapshot, ranks)
 			expectedCost = 0,
 			money = 0,
 			unknownCrafts = 0,
+			unknownPoints = 0,
 			cooldownCrafts = 0,
 			reachedSkill = from,
 			excluded = excluded,
@@ -1330,7 +1333,9 @@ end
 -- earlier one a craft or two (#1313). One goes at a time, the biggest saving first at the final craft counts. A drop is
 -- refused when the saving hides a worse route: one that stops sooner, leaves the player less money because a recipe
 -- that sells at a profit went, or makes more crafts on a cooldown or of unknown cost, which add nothing to a total.
--- Those crafts are counted before budgeting, which moves them by one or two. A pinned recipe the route uses stays.
+-- Those crafts are counted before budgeting, which moves them by one or two. Budgeting can also run a vendor out of
+-- stock and leave a step without a price, so the skill points of unknown cost are compared after it. A pinned recipe
+-- the route uses stays.
 ---@param snapshot SkillUpSnapshot
 ---@param chosen SkillUpService[] in the order they were added
 ---@param planner SkillUpPlanner the planner holding all of them
@@ -1350,15 +1355,14 @@ local function DropUnpaid(snapshot, chosen, planner)
 				end
 				local without = trial.Route()
 				local fees = Fees(budgeted, chosen) - Fees(without, chosen, service)
-				-- Budgeting is the slow part and adds crafts, so a trial that cannot save the most so far never gets it.
 				local budget = without.reachedSkill >= route.reachedSkill
 					and without.unknownCrafts <= route.unknownCrafts
 					and without.cooldownCrafts <= route.cooldownCrafts
-					and budgeted.expectedCost - without.expectedCost + fees >= (bestSavings or 0)
 					and trial.Budget()
 				local savings = budget and budgeted.expectedCost - budget.expectedCost + fees or 0
 				if
 					savings > 0
+					and budget.unknownPoints <= budgeted.unknownPoints
 					and budgeted.money - budget.money + fees >= 0
 					and (
 						not dropped

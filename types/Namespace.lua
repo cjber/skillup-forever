@@ -489,8 +489,8 @@ SkillUpForeverDB = nil
 ---@field recipes SkillUpCandidate[]
 ---@field buffs? table<integer, true> Recipes whose product is a buff this character's level can use: they win a tie.
 ---@field restockCost? number Copper for one trip to buy more when a leg falls short; 0 leaves it out.
----@field held? table<integer, integer> What the bags and bank hold of every reagent those recipes could use.
----@field worth? table<integer, number> What using one held unit gives up, filled as it is asked for.
+---@field held table<integer, integer> What the bags and bank hold of every reagent those recipes could use.
+---@field worth table<integer, number> What using one held unit gives up, filled as it is asked for.
 ---@field asked? table<integer, number> What the route being followed asks for, which it uses free.
 
 ---@class SkillUpSegment

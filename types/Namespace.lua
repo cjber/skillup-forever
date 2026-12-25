@@ -592,15 +592,34 @@ SkillUpForeverDB = nil
 ---@field excluded {unpriced: integer, recipes: integer[]} Known recipes left out for an unpriced reagent.
 ---@field stopReason? 'no_recipe'
 
+-- A route as one planner priced it.
+---@class SkillUpPlannedRoute : SkillUpRoute
+---@field money number What its crafts cost at their net, so a sale above the reagents lowers it on every craft.
+---@field unknownCrafts number Crafts whose cost is not known, which add nothing to expectedCost.
+---@field unknownPoints number Skill points those crafts cover.
+---@field cooldownCrafts number Crafts of recipes with a cooldown.
+
+---@class SkillUpTrainingAdvice
+---@field recipeID integer
+---@field savings number What it saved, net of its fee, when it was picked.
+---@field reachedSkill number
+
 ---@class SkillUpTrainedRoute : SkillUpRoute
 ---@field training SkillUpTraining[]
 ---@field trainingCost number
 
+-- What a planner works out from a recipe alone, shared by the planners of one training search.
+---@class SkillUpPlannerRanks
+---@field keys table<SkillUpCandidate, table<number, number|false>> A recipe's rank at each skill.
+---@field chances table<SkillUpCandidate, table<number, number>> Its chance there.
+---@field covered table<number[], table> The crafts that cover a step, by its thresholds.
+
 -- One training search's list of recipes and what Core/Model.lua works out from it, kept between its re-plans.
 ---@class SkillUpPlanner
----@field Budget fun(): SkillUpRoute The selected route with joint budgets and inventory-aware prices.
+---@field ranks SkillUpPlannerRanks
+---@field Budget fun(): SkillUpPlannedRoute The selected route with joint budgets and inventory-aware prices.
 ---@field Add fun(recipe: SkillUpCandidate) A recipe joins the end of the list.
----@field Route fun(extra?: SkillUpCandidate): SkillUpRoute, number[] The route, and each skill it picked at.
+---@field Route fun(extra?: SkillUpCandidate): SkillUpPlannedRoute, number[] The route, and each skill it picked at.
 ---@field Changes fun(extra: SkillUpCandidate, picked: number[]): boolean Whether `extra` changes the route.
 ---@field Waiting fun(route: SkillUpRoute, extra?: SkillUpCandidate): integer The route's steps waiting on an auction price.
 

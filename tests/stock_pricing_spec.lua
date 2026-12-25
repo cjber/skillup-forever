@@ -304,6 +304,54 @@ do
 end
 
 do
+	-- Dropping 10012 looks cheaper only because 10002 then needs nine of the eight reagents its vendor has.
+	local thresholds = {
+		[10001] = { 1, 8, 12, 15 },
+		[10002] = { 5, 8, 16, 24 },
+		[10003] = { 18, 27, 38, 40 },
+		[10011] = { 21, 26, 39, 49 },
+		[10012] = { 10, 22, 29, 31 },
+		[10013] = { 14, 20, 30, 46 },
+	}
+	local prices = { [10001] = 415, [10002] = 595, [10003] = 1860, [10011] = 1090, [10012] = 755, [10013] = 100 }
+	local stock = { [10002] = 8, [10012] = 5, [10013] = 9 }
+	local fees = { [10011] = { 2000, 1 }, [10012] = { 1400, 1 }, [10013] = { 2900, 1 } }
+	local data = {
+		Thresholds = thresholds,
+		RecipeData = {},
+		VendorPrices = {},
+		LimitedStock = {},
+		LootedFrom = {},
+		ItemSellPrices = {},
+		TrainerFees = fees,
+	}
+	for id, price in pairs(prices) do
+		local item = id + 10000
+		data.RecipeData[id] = recipe(item)
+		if stock[id] then
+			data.LootedFrom[item] = { 1 }
+		else
+			data.VendorPrices[item] = price
+		end
+	end
+	local c, ns = setup(data, 46)
+	c.level = 60
+	for id in pairs(thresholds) do
+		c.items[id + 10000] = { name = "Item " .. id, sell = 0 }
+		c.known[id] = not fees[id] or nil
+	end
+	c.auction[20013] = 200
+	for id, count in pairs(stock) do
+		merchant(c, id, id + 10000, prices[id], count)
+	end
+	local p = plan(c)
+	Client.equal(p.reached, 46, "the limited-stock route reaches its target")
+	for _, step in ipairs(p.crafts) do
+		Client.equal(ns.StepCost(step.recipeID, step.crafts, step) ~= nil, true, "no step outruns its vendor's stock")
+	end
+end
+
+do
 	local HALFWAY = {
 		{ name = "Blacksmithing", id = 164, rank = 150, max = 225 },
 		{ name = "Engineering", id = 202, rank = 120, max = 150 },
@@ -352,7 +400,7 @@ do
 	Client.equal(route.reached, 300, "unlimited Blacksmithing reaches its target on bundled patterns")
 	Client.equal(
 		h.ns.PlanMoney(route).buy,
-		59028395.6,
+		58821313,
 		"unlimited Blacksmithing without a specialisation keeps its purchase total"
 	)
 end

@@ -1,15 +1,15 @@
 {
-  "input_digest": "a244fb30653897b84f6e9a0eb0455384096f3a4bf56d90d4ffc4bb809a42c287",
-  "runtime_sha256": "a244fb30653897b84f6e9a0eb0455384096f3a4bf56d90d4ffc4bb809a42c287",
-  "candidate": "fdd3d3e1b3a06ab6e1d6a4dd784e91ae1e04d568bd8c1ad82bb5cb1723804e2e",
+  "input_digest": "af1a0dc9e674640941bab4b2a85311cfff6b2ceeae1dd072f5ed69336bedc0d2",
+  "runtime_sha256": "af1a0dc9e674640941bab4b2a85311cfff6b2ceeae1dd072f5ed69336bedc0d2",
+  "candidate": "ced30456db522221dc5210ed7b52e4fa7ccb3850f8bcdb2c45123a45a2245f20",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "0934a37a3337115393602b1d12a314a7218926bc",
+  "source_commit": "49bba5b76b94e2679058fbdf28f21497ad22db7a",
   "flows": [
     {
-      "name": "details",
+      "name": "route",
       "steps": [
-        "sha256:db61ac9e4ff349ad08763cbaf2e85af24c45f43b90382b7cf2ae49e973e96fbf details.lua"
+        "sha256:e049340d8fb30f4813cc988d2c59313c67b989ab7c2cfd22270e6fea041fc0a0 route.lua"
       ],
       "inputs": [
         {
@@ -21,8 +21,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/fa4798429cc1b9347def7c1531aa9941/raw/af5e95cafae145a39dd15ef622d268abf6fd8d43/1-details.png",
-      "sha256": "7e37b93c7a3017c0220f3fef65bf0f3bf986276eb8a97c05bd23dca8535bfc14"
+      "url": "https://gist.githubusercontent.com/cjber/33eafcf22da7eb702fce6260975f1b87/raw/1fa6f114a939b6309bd62157e5436536a4a96df6/1-route.png",
+      "sha256": "e7ad1c79ef713ea85ea2522466bf45dbabea32ef27a4e1bc6fc79d0e3d3db729"
     }
   ]
 }

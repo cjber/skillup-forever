@@ -57,6 +57,11 @@ function Reference.Route(snapshot)
 	local route = {
 		segments = {},
 		expectedCost = 0,
+		-- Every recipe here is priced and none has a cooldown; model_spec covers those.
+		unknownCrafts = 0,
+		unknownPoints = 0,
+		cooldownCrafts = 0,
+		money = 0,
 		reachedSkill = snapshot.skill,
 		excluded = { unpriced = 0, recipes = {} },
 	}
@@ -129,6 +134,7 @@ function Reference.Route(snapshot)
 		segment.reagentCost = reagentOf[recipeID]
 		segment.crafts =
 			Reference.CoveredCrafts(thresholds[recipeID], segment.fromSkill, segment.toSkill, segment.skillUps)
+		route.money = route.money + segment.cost * segment.crafts
 		route.expectedCost = route.expectedCost
 			+ (Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
 	end
@@ -139,9 +145,10 @@ end
 function Reference.BudgetRoute(route, restockCost)
 	local budgets, completion = Model.BudgetSegments(route.segments, Model.ROUTE_CONFIDENCE, restockCost)
 	route.completion = completion
-	route.expectedCost = 0
+	route.expectedCost, route.money = 0, 0
 	for index, segment in ipairs(route.segments) do
 		segment.crafts = budgets[index]
+		route.money = route.money + segment.cost * segment.crafts
 		route.expectedCost = route.expectedCost
 			+ (Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
 	end
@@ -152,7 +159,7 @@ function Reference.PlanRoute(snapshot)
 	return Reference.BudgetRoute(Reference.Route(snapshot), snapshot.restockCost)
 end
 
-function Reference.RecommendTraining(snapshot, services)
+function Reference.Pick(snapshot, services)
 	local baseline = Reference.Route(snapshot)
 	local recipes = {}
 	for index, recipe in ipairs(snapshot.recipes) do
@@ -185,7 +192,70 @@ function Reference.RecommendTraining(snapshot, services)
 	return best
 end
 
-function Reference.PlanWithTraining(snapshot, services)
+-- The learned recipes plus every chosen service, routed from scratch.
+function Reference.RouteWith(snapshot, chosen)
+	local recipes = {}
+	for _, recipe in ipairs(snapshot.recipes) do
+		recipes[#recipes + 1] = recipe
+	end
+	for _, service in ipairs(chosen) do
+		recipes[#recipes + 1] = service
+	end
+	return Reference.Route({ skill = snapshot.skill, target = snapshot.target, recipes = recipes })
+end
+
+function Reference.Uses(route, recipeID)
+	for _, segment in ipairs(route.segments) do
+		if segment.recipeID == recipeID then
+			return true
+		end
+	end
+	return false
+end
+
+-- A route's planned cost and the player's money, each with the fees of the services it uses.
+function Reference.Totals(route, chosen)
+	local fees = 0
+	for _, service in ipairs(chosen) do
+		fees = fees + (Reference.Uses(route, service.recipeID) and service.fee or 0)
+	end
+	return route.expectedCost + fees, route.money + fees
+end
+
+-- Drops the services whose fee the finished route no longer repays at its final craft counts, the biggest
+-- saving first.
+function Reference.DropUnpaid(snapshot, chosen)
+	while true do
+		local drop, most, left
+		for _, service in ipairs(chosen) do
+			local others = {}
+			for _, other in ipairs(chosen) do
+				if other ~= service then
+					others[#others + 1] = other
+				end
+			end
+			local route, without = Reference.RouteWith(snapshot, chosen), Reference.RouteWith(snapshot, others)
+			local cost, money = Reference.Totals(Reference.BudgetRoute(route, snapshot.restockCost), chosen)
+			local lessCost, lessMoney = Reference.Totals(Reference.BudgetRoute(without, snapshot.restockCost), others)
+			local savings = cost - lessCost
+			if
+				without.reachedSkill >= route.reachedSkill
+				and savings > 0
+				and lessMoney <= money
+				and (not drop or savings > most or (savings == most and service.recipeID < drop.recipeID))
+			then
+				drop, most, left = service, savings, others
+			end
+		end
+		if not drop then
+			return chosen
+		end
+		chosen = left
+	end
+end
+
+-- The services the finished route keeps, in the order they were picked, and what each was picked for.
+function Reference.Train(snapshot, services)
 	local recipes, remaining = {}, {}
 	for index, recipe in ipairs(snapshot.recipes) do
 		recipes[index] = recipe
@@ -194,28 +264,46 @@ function Reference.PlanWithTraining(snapshot, services)
 		remaining[index] = service
 	end
 	local current = { skill = snapshot.skill, target = snapshot.target, recipes = recipes }
-	local chosen = {}
+	local chosen, advice = {}, {}
 	while true do
-		local best = Reference.RecommendTraining(current, remaining)
+		local best = Reference.Pick(current, remaining)
 		if not best then
 			break
 		end
 		for index, service in ipairs(remaining) do
 			if service.recipeID == best.recipeID then
 				recipes[#recipes + 1] = service
-				chosen[service.recipeID] = service
+				chosen[#chosen + 1] = service
+				advice[service.recipeID] = best
 				table.remove(remaining, index)
 				break
 			end
 		end
 	end
-	local route = Reference.BudgetRoute(Reference.Route(current), current.restockCost)
+	return Reference.DropUnpaid(snapshot, chosen), advice
+end
+
+function Reference.RecommendTraining(snapshot, services)
+	local chosen, advice = Reference.Train(snapshot, services)
+	local route = Reference.RouteWith(snapshot, chosen)
+	for _, service in ipairs(chosen) do
+		if Reference.Uses(route, service.recipeID) then
+			return advice[service.recipeID]
+		end
+	end
+	return nil
+end
+
+function Reference.PlanWithTraining(snapshot, services)
+	local chosen = Reference.Train(snapshot, services)
+	local route = Reference.BudgetRoute(Reference.RouteWith(snapshot, chosen), snapshot.restockCost)
 	local firstUse = {}
 	for _, segment in ipairs(route.segments) do
 		firstUse[segment.recipeID] = firstUse[segment.recipeID] or segment.fromSkill
 	end
 	route.training, route.trainingCost = {}, 0
-	for recipeID, service in pairs(chosen) do
+	for _, service in ipairs(chosen) do
+		local recipeID = service.recipeID
 		if firstUse[recipeID] then
 			route.training[#route.training + 1] =
 				{ recipeID = recipeID, fee = service.fee, atSkill = firstUse[recipeID] }

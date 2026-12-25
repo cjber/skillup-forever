@@ -801,10 +801,9 @@ local function Planner(snapshot, ranks)
 		end
 		local key = byKey[skill]
 		if key == nil then
-			local chance
-			key, chance = Rank(recipe, skill)
-			byKey[skill], byChance[skill] = key or false, chance
-			return key, chance
+			local ranked, chance = Rank(recipe, skill)
+			byKey[skill], byChance[skill] = ranked or false, chance
+			return ranked, chance
 		end
 		return key or nil, byChance[skill]
 	end
@@ -1354,23 +1353,26 @@ local function DropUnpaid(snapshot, chosen, planner)
 					end
 				end
 				local without = trial.Route()
-				local fees = Fees(budgeted, chosen) - Fees(without, chosen, service)
-				local budget = without.reachedSkill >= route.reachedSkill
+				if
+					without.reachedSkill >= route.reachedSkill
 					and without.unknownCrafts <= route.unknownCrafts
 					and without.cooldownCrafts <= route.cooldownCrafts
-					and trial.Budget()
-				local savings = budget and budgeted.expectedCost - budget.expectedCost + fees or 0
-				if
-					savings > 0
-					and budget.unknownPoints <= budgeted.unknownPoints
-					and budgeted.money - budget.money + fees >= 0
-					and (
-						not dropped
-						or savings > bestSavings
-						or (savings == bestSavings and service.recipeID < chosen[dropped].recipeID)
-					)
 				then
-					dropped, bestSavings, bestRoute, bestBudget = index, savings, without, budget
+					local budget = trial.Budget()
+					local fees = Fees(budgeted, chosen) - Fees(budget, chosen, service)
+					local savings = budgeted.expectedCost - budget.expectedCost + fees
+					if
+						savings > 0
+						and budget.unknownPoints <= budgeted.unknownPoints
+						and budgeted.money - budget.money + fees >= 0
+						and (
+							not dropped
+							or savings > bestSavings
+							or (savings == bestSavings and service.recipeID < chosen[dropped].recipeID)
+						)
+					then
+						dropped, bestSavings, bestRoute, bestBudget = index, savings, without, budget
+					end
 				end
 			end
 		end

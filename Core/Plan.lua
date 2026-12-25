@@ -281,17 +281,38 @@ function ns.StepCost(recipeID, crafts, craft)
 	return PricedStepCost(recipeID, crafts, craft and craft.materialCost, value, net, craft and craft.reused)
 end
 
--- A recipe's reagents for the planner's held pool: what buying each unit costs, and that a held copy costs
--- nothing because it was bought already. Only a reagent the bags or bank actually hold gets the second price:
+-- What the route being followed asks for, by item (nil when none is), assigned below beside those routes.
+---@type fun(profession: SkillUpContext): table<integer, number>?
+local FollowedNeeds
+
+-- What using a held unit gives up, and how many of the held units that is charged for: what the followed route
+-- asks for was got for it, so a replan has it free and a price rise cannot take the recipe away (#1127).
+---@param snapshot SkillUpSnapshot
+---@param itemID integer
+---@return number worth
+---@return number spare
+local function HeldWorth(snapshot, itemID)
+	local worth = snapshot.worth[itemID]
+	if not worth then
+		worth = ns.HeldWorth and ns.HeldWorth(itemID) or 0
+		snapshot.worth[itemID] = worth
+	end
+	local asked = snapshot.asked and snapshot.asked[itemID] or 0
+	return worth, math.max((snapshot.held[itemID] or 0) - asked, 0)
+end
+
+-- A recipe's reagents for the planner's held pool: what buying each unit costs, and what using a held one
+-- gives up. Only a reagent the bags or bank actually hold gets the second price:
 -- an unheld one is never read from the pool, and pricing it anyway would ask the client for item data a plan
 -- does not otherwise need. A recipe with nothing held therefore keeps nil, and with nothing held anywhere it
 -- costs no table and no read at all: the planner uses `reagents` for nothing else.
 ---@param recipeID integer
 ---@param reagents SkillUpReagent[]? Already read, when the caller has them.
----@param held table<integer, integer>? The snapshot's held counts, entries only for what is held.
+---@param snapshot SkillUpSnapshot
 ---@return SkillUpPricedReagent[]?
-local function PricedReagents(recipeID, reagents, held)
-	if not held or next(held) == nil then
+local function PricedReagents(recipeID, reagents, snapshot)
+	local held = snapshot.held
+	if next(held) == nil then
 		-- The bags and bank hold nothing: no recipe can draw from them, so not even a reagent list is read.
 		return nil
 	end
@@ -309,11 +330,16 @@ local function PricedReagents(recipeID, reagents, held)
 	local priced = {}
 	for _, reagent in ipairs(list) do
 		local itemID = reagent.itemID
+		local worth, spare
+		if held[itemID] then
+			worth, spare = HeldWorth(snapshot, itemID)
+		end
 		priced[#priced + 1] = {
 			itemID = itemID,
 			quantity = reagent.quantity,
 			buy = ns.ObtainCost and ns.ObtainCost(itemID, reagent.quantity) or nil,
-			held = held[itemID] and 0 or nil,
+			held = worth,
+			spare = spare,
 		}
 	end
 	return priced
@@ -475,15 +501,17 @@ local function Snapshot(profession, target, known)
 		-- level can use (#357).
 		buffs = ns.UsableBuffs(UnitLevel("player") or 0),
 		held = {},
-		stockCost = NewStockReagentCost(),
+		worth = {},
+		asked = FollowedNeeds(profession),
 	}
+	snapshot.stockCost = NewStockReagentCost(snapshot)
 	local subcraftCache = {}
 	for _, recipeID in ipairs(RecipesOf(profession.skillLine)) do
 		ns.PlanCheckpoint()
 		local thresholds = RouteThresholds(recipeID, snapshot)
 		if thresholds and not Skipped(recipeID) and (known and known[recipeID] or ns.IsLearned(recipeID)) then
 			local reagents = ns.Reagents and ns.Reagents(recipeID)
-			local held = CountHeld(snapshot, reagents)
+			CountHeld(snapshot, reagents)
 			local reagentCost, value, netCost = RecipeCosts(recipeID)
 			local unknown = netCost == nil and GatherableUnknown(reagents)
 			local recipe = {
@@ -493,7 +521,7 @@ local function Snapshot(profession, target, known)
 				gatherableUnknown = unknown,
 				reagentCost = reagentCost,
 				stockSensitive = (netCost ~= nil or unknown) and ns.RecipeUsesStock and ns.RecipeUsesStock(recipeID),
-				reagents = PricedReagents(recipeID, reagents, held),
+				reagents = PricedReagents(recipeID, reagents, snapshot),
 				value = value and value.copper or nil,
 				preference = ns.PinPreference(recipeID),
 				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1,
@@ -631,9 +659,9 @@ local function Trainable(profession, snapshot)
 			if training and training[2] < targetBase and (not training[4] or level >= training[4]) then
 				local taught = { math.max(t[1], training[2] + profession.modifier), t[2], t[3], t[4] }
 				-- Its reagents join the snapshot's pool before they are priced, so a candidate the bags can make
-				-- is weighed with its held copies costing nothing.
+				-- is weighed with its held copies at what using them gives up.
 				local reagents = ns.Reagents and ns.Reagents(recipeID)
-				local held = CountHeld(snapshot, reagents)
+				CountHeld(snapshot, reagents)
 				local reagentCost, value, netCost = RecipeCosts(recipeID)
 				local unknown = netCost == nil and GatherableUnknown(reagents)
 				local service = {
@@ -645,7 +673,7 @@ local function Trainable(profession, snapshot)
 					stockSensitive = (netCost ~= nil or unknown) and ns.RecipeUsesStock and ns.RecipeUsesStock(
 						recipeID
 					),
-					reagents = PricedReagents(recipeID, reagents, held),
+					reagents = PricedReagents(recipeID, reagents, snapshot),
 					value = value and value.copper or nil,
 					preference = ns.PinPreference(recipeID),
 					fee = training[1],
@@ -1131,6 +1159,11 @@ end
 ---@field wholeBatches boolean
 ---@field reused? integer Units of this step's own output later steps drew.
 
+-- What each expansion takes from the bags, a held intermediate with a known maker included: RouteReagents leaves
+-- that one out, so `used` does not carry it.
+---@type table<SkillUpExpanded[], table<integer, number>>
+local expansionTakes = setmetatable({}, { __mode = "k" })
+
 -- Expands each of a route's crafts against one shared view of the bags. Every craft's own reagents are reserved
 -- before any craft expands, so a held sub-craft of an earlier craft cannot spend what a later one uses directly.
 ---@param crafts {recipeID: integer, crafts: number}[]
@@ -1183,14 +1216,19 @@ local function ExpandRoute(crafts)
 			part.reused = reused
 		end
 	end
+	local takes = {}
+	for itemID, left in pairs(bags) do
+		takes[itemID] = math.max(ns.Have(itemID) - left, 0)
+	end
+	expansionTakes[expanded] = takes
 	return expanded
 end
 
 ---@type table<SkillUpPlan, SkillUpExpanded[]>
 local planExpansions = setmetatable({}, { __mode = "k" })
 
--- The same acquisition rows price trial routes and displayed route steps. Held copies cost nothing: they were
--- bought already, and the expansion spent each one no more than once.
+-- The same acquisition rows price trial routes and displayed route steps: what is left to buy. The planner adds
+-- what the held copies give up (NewStockReagentCost); a displayed step does not, since nobody pays that.
 ---@param raw SkillUpRawInput[]
 ---@return number?
 local function ExpansionCost(raw)
@@ -1215,17 +1253,36 @@ end
 
 -- Quotes are local to a planning snapshot. Different walks can share them when they reach the same
 -- craft count with the same relevant balances. The chosen craft still spends against the route's live balances.
-NewStockReagentCost = function()
+---@param snapshot SkillUpSnapshot
+NewStockReagentCost = function(snapshot)
 	---@type table<integer, integer[]>
 	local dependencies = {}
 	---@type table<integer, table<number, {bags: table<integer, number>, stock: table<integer, number>, cost: number?}>>
 	local quotes = {}
 	local emptyStock = {}
-	return function(recipeID, crafts, pool, stock, take)
-		if take then
-			local _, raw = Expand(recipeID, crafts, 0, {}, pool, nil, stock)
-			return ExpansionCost(raw)
+
+	-- Expands the crafts, spending `bags`, and prices them: what is bought, and what the held units spent give up.
+	-- A batch's leftovers go back into the bags, and never make the whole cheaper than free.
+	---@param items integer[]
+	---@param before table<integer, number>
+	---@return number?
+	local function Spend(recipeID, crafts, items, bags, before, stock)
+		local _, raw = Expand(recipeID, crafts, 0, {}, bags, nil, stock)
+		local cost = ExpansionCost(raw)
+		if not cost then
+			return nil
 		end
+		for _, itemID in ipairs(items) do
+			local had, left = before[itemID] or 0, bags[itemID] or 0
+			if had ~= left and snapshot.held[itemID] then
+				local worth, spare = HeldWorth(snapshot, itemID)
+				cost = cost + ns.Model.HeldCost(worth, spare, had, left)
+			end
+		end
+		return math.max(cost, 0)
+	end
+
+	return function(recipeID, crafts, pool, stock, take)
 		local items = dependencies[recipeID]
 		if not items then
 			items = {}
@@ -1241,6 +1298,13 @@ NewStockReagentCost = function()
 			end
 			dependencies[recipeID] = items
 			quotes[recipeID] = {}
+		end
+		if take then
+			local before = {}
+			for _, itemID in ipairs(items) do
+				before[itemID] = pool[itemID]
+			end
+			return Spend(recipeID, crafts, items, pool, before, stock)
 		end
 		local ledger = stock or emptyStock
 		local byCount = quotes[recipeID]
@@ -1268,8 +1332,7 @@ NewStockReagentCost = function()
 			balances[itemID], stockBefore[itemID] = available, available
 			balances[-itemID], stockBefore[-itemID] = spare, spare
 		end
-		local _, raw = Expand(recipeID, crafts, 0, {}, bags, nil, stock and balances or nil)
-		local cost = ExpansionCost(raw)
+		local cost = Spend(recipeID, crafts, items, bags, bagsBefore, stock and balances or nil)
 		byCount[crafts] = { bags = bagsBefore, stock = stockBefore, cost = cost }
 		return cost
 	end
@@ -1828,6 +1891,27 @@ local plans = {}
 
 ---@type table<integer, SkillUpFollowedRoute>
 local committed = {}
+
+FollowedNeeds = function(profession)
+	local kept = committed[profession.skillLine]
+	if not kept or (profession.base or 0) >= kept.plan.reached then
+		return nil
+	end
+	local expanded = planExpansions[kept.plan]
+	local needs = {}
+	for itemID, count in pairs(expanded and expansionTakes[expanded] or {}) do
+		needs[itemID] = count
+	end
+	for _, part in ipairs(expanded or {}) do
+		for _, item in ipairs(part.raw) do
+			needs[item.itemID] = (needs[item.itemID] or 0) + item.count
+		end
+		for _, sub in ipairs(part.subcrafts) do
+			needs[sub.itemID] = (needs[sub.itemID] or 0) + sub.made
+		end
+	end
+	return needs
+end
 
 ---@type table<integer, true>
 local queued = {}
@@ -2530,7 +2614,7 @@ function ns.BestTraining(profession, known, offers)
 			-- An offer's reagents join the snapshot's pool before they are priced, as a trainer's taught recipe's
 			-- do, so the bags weigh in on which offer is worth taking.
 			local reagents = ns.Reagents and ns.Reagents(offer.recipeID)
-			local held = CountHeld(snapshot, reagents)
+			CountHeld(snapshot, reagents)
 			local reagentCost, value, netCost = RecipeCosts(offer.recipeID)
 			local service = {
 				recipeID = offer.recipeID,
@@ -2544,7 +2628,7 @@ function ns.BestTraining(profession, known, offers)
 				gatherableUnknown = netCost == nil and GatherableUnknown(reagents),
 				reagentCost = reagentCost,
 				stockSensitive = ns.RecipeUsesStock and ns.RecipeUsesStock(offer.recipeID),
-				reagents = PricedReagents(offer.recipeID, reagents, held),
+				reagents = PricedReagents(offer.recipeID, reagents, snapshot),
 				value = value and value.copper or nil,
 				preference = ns.PinPreference(offer.recipeID),
 				skillUps = ns.RecipeSkillUps and ns.RecipeSkillUps(offer.recipeID) or 1,

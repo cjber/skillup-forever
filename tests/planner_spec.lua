@@ -221,8 +221,8 @@ function Reference.Totals(route, chosen)
 	return route.expectedCost + fees, route.money + fees
 end
 
--- Drops the services whose fee the finished route no longer repays, before and after its budgets are chosen, the
--- biggest saving first.
+-- Drops the services whose fee the finished route no longer repays at its final craft counts, the biggest
+-- saving first.
 function Reference.DropUnpaid(snapshot, chosen)
 	while true do
 		local drop, most, left
@@ -234,14 +234,11 @@ function Reference.DropUnpaid(snapshot, chosen)
 				end
 			end
 			local route, without = Reference.RouteWith(snapshot, chosen), Reference.RouteWith(snapshot, others)
-			local cost, money = Reference.Totals(route, chosen)
-			local lessCost, lessMoney = Reference.Totals(without, others)
-			local better = without.reachedSkill >= route.reachedSkill and lessCost < cost and lessMoney <= money
-			cost, money = Reference.Totals(Reference.BudgetRoute(route, snapshot.restockCost), chosen)
-			lessCost, lessMoney = Reference.Totals(Reference.BudgetRoute(without, snapshot.restockCost), others)
+			local cost, money = Reference.Totals(Reference.BudgetRoute(route, snapshot.restockCost), chosen)
+			local lessCost, lessMoney = Reference.Totals(Reference.BudgetRoute(without, snapshot.restockCost), others)
 			local savings = cost - lessCost
 			if
-				better
+				without.reachedSkill >= route.reachedSkill
 				and savings > 0
 				and lessMoney <= money
 				and (not drop or savings > most or (savings == most and service.recipeID < drop.recipeID))

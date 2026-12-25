@@ -551,6 +551,45 @@ local dailyPlan = Model.PlanWithTraining({ skill = 1, target = 45, recipes = { d
 	candidate(313, { 17, 19, 22, 25 }, 1705, 3500),
 })
 equal(crafted(dailyPlan, 313) > 0, true, "a repeatable recipe is not dropped for more crafts of a daily one")
+local priorDaily, briefDaily = candidate(301, { 1, 5, 20, 35 }, 100), candidate(311, { 9, 16, 18, 20 }, 60, 400)
+priorDaily.cooldown, briefDaily.cooldown = 86400, 86400
+local dailyLegPlan = Model.PlanWithTraining({ skill = 1, target = 43, recipes = { priorDaily } }, {
+	briefDaily,
+	candidate(312, { 26, 33, 43, 59 }, 1130, 700),
+	candidate(313, { 29, 34, 46, 64 }, 1960, 400),
+})
+equal(crafted(dailyLegPlan, 311) > 0, true, "fewer crafts after budgeting do not hide a longer cooldown leg")
+-- Before budgeting this drop looks 140 dearer; at the crafts the player makes it saves 1,030.
+local finalPlan = Model.PlanWithTraining({
+	skill = 1,
+	target = 43,
+	recipes = { candidate(301, { 1, 6, 14, 19 }, 1085), candidate(302, { 26, 39, 49, 56 }, 670) },
+}, {
+	candidate(311, { 5, 18, 31, 51 }, 1045, 4000),
+	candidate(312, { 24, 25, 35, 48 }, 430, 100),
+	candidate(313, { 20, 28, 30, 37 }, 95, 700),
+	candidate(314, { 23, 28, 37, 41 }, 1480, 600),
+	candidate(315, { 26, 41, 50, 68 }, 1070, 200),
+})
+equal(crafted(finalPlan, 315), 0, "a drop is judged at the final craft counts")
+local mostPlan = Model.PlanWithTraining(
+	{ skill = 1, target = 39, recipes = { candidate(301, { 1, 10, 19, 29 }, 635) } },
+	{
+		candidate(311, { 26, 29, 42, 46 }, 1365, 3900),
+		candidate(312, { 11, 16, 27, 32 }, 290, 3700),
+		candidate(313, { 7, 19, 34, 43 }, 800, 600),
+	}
+)
+equal(crafted(mostPlan, 313), 0, "of two recipes that could go, the one that saves most does")
+local laterPlan = Model.PlanWithTraining(
+	{ skill = 1, target = 36, recipes = { candidate(301, { 1, 10, 11, 25 }, 1415) } },
+	{
+		candidate(311, { 26, 31, 34, 48 }, 735, 1700),
+		candidate(312, { 6, 19, 24, 27 }, 415, 700),
+		candidate(313, { 18, 33, 35, 42 }, 995, 3900),
+	}
+)
+equal(crafted(laterPlan, 311), 0, "the one that saves most goes whichever is tried first")
 -- What sells at a profit pays the player on every craft, which the planned cost leaves out.
 local sold, soldToo = candidate(312, { 3, 8, 17, 32 }, -565, 2400), candidate(311, { 25, 30, 31, 39 }, -30, 600)
 sold.reagentCost, soldToo.reagentCost = 1450, 1980

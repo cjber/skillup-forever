@@ -352,7 +352,7 @@ do
 	Client.equal(route.reached, 300, "unlimited Blacksmithing reaches its target on bundled patterns")
 	Client.equal(
 		h.ns.PlanMoney(route).buy,
-		59028395.6,
+		58821313,
 		"unlimited Blacksmithing without a specialisation keeps its purchase total"
 	)
 end

@@ -1326,40 +1326,19 @@ local function Fees(route, chosen, dropped)
 	return fees
 end
 
--- What `without`, the route with `dropped` gone, saves over `route` once each has paid for the `chosen` services it
--- uses. Nil when it is worse in a way the total hides: it stops sooner, makes more crafts of unknown cost (which add
--- nothing to a total) or on a cooldown, or leaves the player less money because a recipe that sells at a profit went.
----@param route SkillUpPlannedRoute
----@param without SkillUpPlannedRoute
----@param chosen SkillUpService[]
----@param dropped SkillUpService
----@return number?
-local function Saves(route, without, chosen, dropped)
-	if
-		without.reachedSkill < route.reachedSkill
-		or without.unknownCrafts > route.unknownCrafts
-		or without.cooldownCrafts > route.cooldownCrafts
-	then
-		return nil
-	end
-	local fees = Fees(route, chosen) - Fees(without, chosen, dropped)
-	local savings = route.expectedCost - without.expectedCost + fees
-	if savings > 0 and route.money - without.money + fees >= 0 then
-		return savings
-	end
-end
-
 -- Takes out of `chosen` the services whose fee the finished route no longer repays: a later pick can leave an
--- earlier one a craft or two (#1313). One goes at a time, the biggest saving first, and the route without it has to
--- be better both as planned and at its final craft counts. A pinned recipe the route uses stays.
+-- earlier one a craft or two (#1313). One goes at a time, the biggest saving first at the final craft counts. A drop is
+-- refused when the saving hides a worse route: one that stops sooner, leaves the player less money because a recipe
+-- that sells at a profit went, or makes more crafts on a cooldown or of unknown cost, which add nothing to a total.
+-- Those crafts are counted before budgeting, which moves them by one or two. A pinned recipe the route uses stays.
 ---@param snapshot SkillUpSnapshot
 ---@param chosen SkillUpService[] in the order they were added
 ---@param planner SkillUpPlanner the planner holding all of them
----@return SkillUpPlanner planner the one holding what is left
+---@return SkillUpPlannedRoute route the budgeted route with what is left
 local function DropUnpaid(snapshot, chosen, planner)
+	local route, budgeted = planner.Route(), planner.Budget()
 	while true do
-		local route, budgeted = planner.Route(), planner.Budget()
-		local dropped, bestSavings, bestPlanner
+		local dropped, bestSavings, bestRoute, bestBudget
 		for index, service in ipairs(chosen) do
 			if (service.preference or 0) <= 0 then
 				ns.PlanCheckpoint()
@@ -1369,25 +1348,33 @@ local function DropUnpaid(snapshot, chosen, planner)
 						trial.Add(kept)
 					end
 				end
-				local savings = Saves(route, trial.Route(), chosen, service)
-					and Saves(budgeted, trial.Budget(), chosen, service)
+				local without = trial.Route()
+				local fees = Fees(budgeted, chosen) - Fees(without, chosen, service)
+				-- Budgeting is the slow part and adds crafts, so a trial that cannot save the most so far never gets it.
+				local budget = without.reachedSkill >= route.reachedSkill
+					and without.unknownCrafts <= route.unknownCrafts
+					and without.cooldownCrafts <= route.cooldownCrafts
+					and budgeted.expectedCost - without.expectedCost + fees >= (bestSavings or 0)
+					and trial.Budget()
+				local savings = budget and budgeted.expectedCost - budget.expectedCost + fees or 0
 				if
-					savings
+					savings > 0
+					and budgeted.money - budget.money + fees >= 0
 					and (
 						not dropped
 						or savings > bestSavings
 						or (savings == bestSavings and service.recipeID < chosen[dropped].recipeID)
 					)
 				then
-					dropped, bestSavings, bestPlanner = index, savings, trial
+					dropped, bestSavings, bestRoute, bestBudget = index, savings, without, budget
 				end
 			end
 		end
 		if not dropped then
-			return planner
+			return budgeted
 		end
 		table.remove(chosen, dropped)
-		planner = bestPlanner
+		route, budgeted = bestRoute, bestBudget
 	end
 end
 
@@ -1395,7 +1382,7 @@ end
 -- then drops any whose fee the finished route no longer repays. Greedy, so not guaranteed optimal.
 ---@param snapshot SkillUpSnapshot
 ---@param services SkillUpService[]
----@return SkillUpPlanner
+---@return SkillUpPlannedRoute
 ---@return SkillUpService[] chosen in the order they were added
 ---@return table<integer, SkillUpTrainingAdvice> advice what each was picked for, by recipe
 local function Train(snapshot, services)
@@ -1420,10 +1407,8 @@ local function Train(snapshot, services)
 			end
 		end
 	end
-	if #chosen > 0 then
-		planner = DropUnpaid(snapshot, chosen, planner)
-	end
-	return planner, chosen, advice
+	local route = #chosen > 0 and DropUnpaid(snapshot, chosen, planner) or planner.Budget()
+	return route, chosen, advice
 end
 
 -- The one service worth training next on the learned route: the first pick the finished route still crafts (#1313).
@@ -1431,8 +1416,8 @@ end
 ---@param services SkillUpService[]
 ---@return SkillUpTrainingAdvice?
 function Model.RecommendTraining(snapshot, services)
-	local planner, chosen, advice = Train(snapshot, services)
-	local used = Used(planner.Route())
+	local route, chosen, advice = Train(snapshot, services)
+	local used = Used(route)
 	for _, service in ipairs(chosen) do
 		if used[service.recipeID] then
 			return advice[service.recipeID]
@@ -1447,8 +1432,7 @@ end
 ---@param services SkillUpService[]
 ---@return SkillUpTrainedRoute
 function Model.PlanWithTraining(snapshot, services)
-	local planner, chosen = Train(snapshot, services)
-	local route = planner.Budget()
+	local route, chosen = Train(snapshot, services)
 	---@cast route SkillUpTrainedRoute
 	local firstUse = {}
 	for _, segment in ipairs(route.segments) do

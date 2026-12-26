@@ -352,6 +352,7 @@ function Model.CompletionOdds(thresholds, from, to, skillUps)
 	local odds, next_ = { [0] = 1 }, {}
 	local crafts = 0
 	while crafts < MAX_CRAFTS do
+		ns.PlanCheckpoint()
 		crafts = crafts + 1
 		for points in pairs(next_) do
 			next_[points] = nil

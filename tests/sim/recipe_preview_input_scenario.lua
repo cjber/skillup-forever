@@ -56,15 +56,13 @@ local function DisplaysText(frame, text)
 	return false
 end
 
--- The client lists an unlearned recipe, so SkillUp reorders the list (unlearned after learned). Without sortGameRows,
--- replacing the data provider causes the client's recipe selection to write SchematicForm.currentRecipeInfo under
--- SkillUp's taint and leave ItemButtonUtil's ItemContextChanged registry slot tainted, so the bank's free first tab
--- purchase is refused in the simulator (#1083, #1107, #1201). With sortGameRows on, SkillUp leaves the client's
--- provider and nodes alone, keeping both previews and the free first bank tab purchase clean.
+-- The client lists an unlearned recipe, so SkillUp reorders the list (unlearned after learned). SkillUp leaves the
+-- client's provider and nodes alone, keeping both previews and the free first bank tab purchase clean (#1083, #1107,
+-- #1201).
 for _, case in ipairs({
 	{
-		sortGameRows = false,
-		label = "known limitation: provider replacement blocks the free bank tab; previews keep selection and clicks",
+		saved = { sortGameRows = false, sortGameRowsSeen = true },
+		label = "a saved row-sorting setting off keeps the free bank tab purchase clean with unlearned previews",
 	},
 	{
 		label = "the default row sorting keeps the free bank tab purchase clean alongside client-listed unlearned previews",
@@ -92,15 +90,11 @@ for _, case in ipairs({
 		sim.impl["C_TradeSkillUI.GetRecipeSourceText"] = function(recipeID)
 			return recipeID == native and source or ""
 		end
-		sim:login({
-			savedVariables = {
-				SkillUpForeverDB = {
-					showTooltip = false,
-					sortGameRows = case.sortGameRows,
-					sortGameRowsSeen = case.sortGameRows ~= nil or nil,
-				},
-			},
-		})
+		local saved = { showTooltip = false }
+		for key, value in pairs(case.saved or {}) do
+			saved[key] = value
+		end
+		sim:login({ savedVariables = { SkillUpForeverDB = saved } })
 		local page = sim:openProfessions(164).CraftingPage
 		sim:advance(0.3)
 		local form = page.SchematicForm
@@ -190,15 +184,7 @@ for _, case in ipairs({
 		assert(form.OutputText:GetAlpha() == alpha, "clicking the learned row restores its details")
 		sim:closeProfessions()
 		sim:expectNoErrors(ADDON)
-
-		if case.sortGameRows == false then
-			assert(not pcall(Secure.bank, sim), "known limitation: the free bank tab purchase is refused after a sort")
-			local refused = table.remove(sim.errors).message
-			assert(refused:find("C_Bank.PurchaseBankTab", 1, true), "the refusal is the bank tab purchase: " .. refused)
-			sim:expectNoErrors(ADDON)
-		else
-			Secure.bank(sim)
-			sim:expectNoErrors(ADDON)
-		end
+		Secure.bank(sim)
+		sim:expectNoErrors(ADDON)
 	end)
 end

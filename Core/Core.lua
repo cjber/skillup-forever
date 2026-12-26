@@ -44,8 +44,6 @@ local DEFAULTS = {
 	auctionOnly = false, -- a self-supplied reagent costs a market price, and is unpriced when none is known
 	restockCost = 0, -- copper for one trip to buy more after a route leg falls short; 0 never counts a trip
 	sortMode = "blizzard",
-	sortGameRows = true, -- sort by moving the client's own rows instead of replacing its provider
-	sortGameRowsSeen = false, -- the row-moving default has reached this player once (#1301)
 	unlearnedSortMode = "skill",
 	showTrainer = true,
 	showRouteTab = true,
@@ -262,13 +260,6 @@ local function LoadDB()
 	if loaded.workingOvertimeOffSeen ~= true then
 		loaded.includeWorkingOvertime = false
 		loaded.workingOvertimeOffSeen = true
-	end
-	-- Replacing the client's list blocks bag items when the bank opens beside Professions. Moving its rows does not,
-	-- but was saved off for everyone without a choice, so it goes on once for every player. Turning it off afterwards
-	-- sticks (#1301).
-	if loaded.sortGameRowsSeen ~= true then
-		loaded.sortGameRows = true
-		loaded.sortGameRowsSeen = true
 	end
 	-- Before shopping lists had their own setting, turning Search off also stopped route lists.
 	if loaded.auctionShoppingLists == nil and loaded.auctionSearch == false then

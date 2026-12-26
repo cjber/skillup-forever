@@ -346,8 +346,6 @@
 ---@field auctionOnly boolean
 ---@field restockCost number Copper for one trip to buy more after a shortfall; 0 counts no trip.
 ---@field sortMode 'blizzard'|'skill'|'newest'|'chance'|'cost'|'profit'
----@field sortGameRows boolean
----@field sortGameRowsSeen boolean
 ---@field unlearnedSortMode 'skill'|'newest'
 ---@field showTrainer boolean
 ---@field showProfessionTabs boolean
@@ -1145,6 +1143,7 @@ SkillUpForeverDB = nil
 ---@class SkillUpSourceNPC
 ---@field name string
 ---@field side? ''|'A'|'H' Who can deal with it; nil when it is hostile to both.
+---@field unrecorded? boolean True when QuestieDB has no record, so the side only says who saw it.
 ---@field map? integer Its zone map, with x and y in 0-1.
 ---@field x? number
 ---@field y? number

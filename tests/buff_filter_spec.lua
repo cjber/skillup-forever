@@ -1,7 +1,7 @@
 -- Run from the repository root: luajit tests/buff_filter_spec.lua
--- The recipe list's buff filter: off leaves Blizzard's provider alone; on, only the recipes whose product
+-- The recipe list's buff filter: off leaves the client's order alone; on, only the recipes whose product
 -- is a buff this character's level can use are listed, highest required level first, with the unlearned
--- ones under the divider when those are listed. A chosen sort mode still orders it, an empty match is an
+-- ones in their own list when those are listed. A chosen sort mode still orders it, an empty match is an
 -- empty list, and the Filter menu's checkbox toggles the setting.
 local function noop() end
 
@@ -65,19 +65,13 @@ local function Provider(nodes)
 	return provider
 end
 
-local provider, callback, owner, replacements = nil, nil, nil, 0
 local box = {}
-function box.RegisterCallback(_, event, fn, target)
-	assert(event == "OnDataProviderReassigned")
-	callback, owner = fn, target
-end
+function box.RegisterCallback() end
 function box.GetDataProvider()
-	return provider
+	return nil
 end
-function box.SetDataProvider(_, value)
-	provider, replacements = value, replacements + 1
-	assert(replacements < 10, "the list must not rebuild itself forever")
-	callback(owner, box)
+function box.SetDataProvider()
+	error("the client's provider must never be replaced")
 end
 
 local recipeList = { ScrollBox = box, FilterDropdown = {}, width = 304, visible = true }
@@ -169,6 +163,9 @@ local ns = {
 	AttachRecipePreview = function()
 		return noop
 	end,
+	AttachRecipeRows = function()
+		return { OnProviderChanged = noop, OnFrameChanged = noop, Invalidate = noop }
+	end,
 	ShowRecipeTooltip = noop,
 	Readable = function(value)
 		return value
@@ -259,7 +256,6 @@ local env = setmetatable({
 	},
 	MenuResponse = { Refresh = MENU_REFRESH },
 	ScrollBoxConstants = { RetainScrollPosition = true },
-	CreateTreeDataProvider = Provider,
 	GRAY_FONT_COLOR = { GetRGB = noop },
 	strlower = string.lower,
 	strfind = string.find,
@@ -318,46 +314,44 @@ local input = Provider({
 	Node({ recipeInfo = { recipeID = 4, name = "Sword", learned = true } }),
 })
 
-local function Nodes()
-	return box:GetDataProvider():GetRootNode():GetNodes()
+local function IDs(list)
+	local ids = {}
+	for index, data in ipairs(list) do
+		ids[index] = data.recipeInfo.recipeID
+	end
+	return table.concat(ids, ",")
 end
 
--- Off, the client's provider stands as it did before the filter existed.
-box:SetDataProvider(input)
-assert(provider == input and replacements == 1, "the filter off leaves the client's provider alone")
+-- Off, the client's own order stands as it did before the filter existed.
+local plan = ns.PlanRecipeList(input, ctx)
+assert(plan.mode == "native" and IDs(plan.learned) == "1,2,3,4", "the filter off leaves the client's order alone")
 
 -- On at level 20, only the elixir can be used: the level 25 food, the potion and the sword are out.
 ns.db.buffsOnly = true
-replacements = 0
-box:SetDataProvider(input)
-assert(box:GetDataProvider() ~= input, "the filter on installs the addon's list")
-local nodes = Nodes()
-assert(#nodes == 1, "only the elixir is left")
-assert(nodes[1]:GetData().recipeInfo.recipeID == 1, "and it is the elixir")
-assert(nodes[1]:GetData().recipeInfo.learned == true, "the client's own learned node data is kept")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 1, "only the elixir is left")
+assert(plan.learned[1].recipeInfo.recipeID == 1, "and it is the elixir")
+assert(plan.learned[1].recipeInfo.learned == true, "the client's own learned node data is kept")
 
 -- At level 30 both buffs fit, and the higher required level comes first.
 playerLevel = 30
-replacements = 0
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(#nodes == 2, "both buffs fit at level 30")
-assert(nodes[1]:GetData().recipeInfo.recipeID == 2, "the level 25 food comes first")
-assert(nodes[2]:GetData().recipeInfo.recipeID == 1, "then the level 10 elixir")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 2, "both buffs fit at level 30")
+assert(plan.learned[1].recipeInfo.recipeID == 2, "the level 25 food comes first")
+assert(plan.learned[2].recipeInfo.recipeID == 1, "then the level 10 elixir")
 
--- With unlearned recipes listed, an unlearned buff follows the divider; a non-buff stays out.
+-- With unlearned recipes listed, an unlearned buff follows the learned ones; a non-buff stays out.
 ns.db.showUnlearned = true
-replacements = 0
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(#nodes == 4, "two learned buffs, a divider and one unlearned buff")
-assert(nodes[1]:GetData().recipeInfo.recipeID == 2 and nodes[2]:GetData().recipeInfo.recipeID == 1)
-assert(nodes[3]:GetData().isDivider, "the divider is Blizzard's own")
-assert(nodes[4]:GetData().recipeInfo.recipeID == 5, "the unlearned buff recipe follows")
-assert(nodes[4]:GetData().recipeInfo.learned == false, "and is marked unlearned")
-for _, node in ipairs(nodes) do
-	local info = node:GetData().recipeInfo
-	assert(not info or info.recipeID ~= 6, "an unlearned recipe that is no buff is left out")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 2 and #plan.unlearned == 1, "two learned buffs and one unlearned buff")
+assert(IDs(plan.learned) == "2,1", "the learned buffs keep their level order")
+assert(plan.unlearned[1].recipeInfo.recipeID == 5, "the unlearned buff recipe follows")
+assert(plan.unlearned[1].recipeInfo.learned == false, "and is marked unlearned")
+for _, data in ipairs(plan.learned) do
+	assert(data.recipeInfo.recipeID ~= 6, "an unlearned recipe that is no buff is left out")
+end
+for _, data in ipairs(plan.unlearned) do
+	assert(data.recipeInfo.recipeID ~= 6, "an unlearned recipe that is no buff is left out")
 end
 
 -- The client's search filters the bundle's added rows in the buff list too: a match keeps only that
@@ -370,41 +364,32 @@ ns.UnlearnedRecipes = function()
 	}
 end
 searchText = "ELIXIR"
-replacements = 0
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(#nodes == 4, "two learned buffs, a divider and only the matching unlearned buff")
-assert(nodes[4]:GetData().recipeInfo.recipeID == 7, "the added buff whose name matches stays")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 2 and #plan.unlearned == 1, "two learned buffs and only the matching unlearned buff")
+assert(plan.unlearned[1].recipeInfo.recipeID == 7, "the added buff whose name matches stays")
 searchText = "missing"
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(#nodes == 2, "no matching added buff leaves the two learned ones")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 2 and #plan.unlearned == 0, "no matching added buff leaves the two learned ones")
 searchText = ""
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(#nodes == 5, "clearing the search brings both added buffs back")
-assert(nodes[4]:GetData().recipeInfo.recipeID == 5 and nodes[5]:GetData().recipeInfo.recipeID == 7)
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.unlearned == 2, "clearing the search brings both added buffs back")
+assert(IDs(plan.unlearned) == "5,7", "in their own order")
 ns.UnlearnedRecipes = unlearned
 searchText = nil
 
 -- A chosen sort mode orders by its own key instead of the required level.
 ns.db.showUnlearned = false
 ns.db.sortMode = "skill"
-replacements = 0
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(#nodes == 2, "the sort mode keeps both buffs")
-assert(nodes[1]:GetData().recipeInfo.recipeID == 1, "the skill sort puts the elixir first")
-assert(nodes[2]:GetData().recipeInfo.recipeID == 2, "then the food, the reverse of the level order")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 2, "the sort mode keeps both buffs")
+assert(plan.learned[1].recipeInfo.recipeID == 1, "the skill sort puts the elixir first")
+assert(plan.learned[2].recipeInfo.recipeID == 2, "then the food, the reverse of the level order")
 
 -- Nothing matching is an empty list, not the client's list.
 ns.db.sortMode = "blizzard"
 playerLevel = 5
-replacements = 0
-box:SetDataProvider(input)
-nodes = Nodes()
-assert(box:GetDataProvider() ~= input, "the empty match still installs the addon's list")
-assert(#nodes == 0, "and that list has no rows")
+plan = ns.PlanRecipeList(input, ctx)
+assert(#plan.learned == 0 and #plan.unlearned == 0, "the empty match has no rows")
 
 -- The Filter menu's checkbox reads the setting and toggles it.
 playerLevel = 30

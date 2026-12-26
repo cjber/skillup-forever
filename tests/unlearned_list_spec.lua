@@ -58,25 +58,16 @@ local function Node(data, children)
 	function node:GetNodes()
 		return self.children
 	end
-	function node:Insert(value)
-		local child = Node(value)
-		self.children[#self.children + 1] = child
-		return child
-	end
 	return node
 end
 
--- A provider whose Insert appends to its root and returns the new node, as Blizzard's tree does.
 local function Provider(nodes)
 	local root = Node(nil, nodes or {})
-	local provider = { root = root }
-	function provider:GetRootNode()
-		return self.root
-	end
-	function provider:Insert(data)
-		return self.root:Insert(data)
-	end
-	return provider
+	return {
+		GetRootNode = function()
+			return root
+		end,
+	}
 end
 
 local box = {}
@@ -89,12 +80,6 @@ function box.SetDataProvider()
 end
 
 local recipeList = { ScrollBox = box, FilterDropdown = {}, width = 304, visible = true }
-function recipeList:GetWidth()
-	return self.width
-end
-function recipeList:SetWidth(width)
-	self.width = width
-end
 function recipeList:IsVisible()
 	return self.visible
 end
@@ -104,12 +89,6 @@ end
 
 local page = { RecipeList = recipeList }
 local frame = { CraftingPage = page, width = 673, professionInfo = { professionID = 165 } }
-function frame:GetWidth()
-	return self.width
-end
-function frame:SetWidth(width)
-	self.width = width
-end
 
 local onlySkillUps = false
 local searchText
@@ -280,19 +259,6 @@ local nativeUnlearned = Node({ recipeInfo = { recipeID = 20, name = "Ahead", lea
 local withUnlearned = Provider({
 	Node({ categoryInfo = { name = "Unlearned", group = 2, uiOrder = 2 } }, { nativeUnlearned }),
 })
-ns.UnlearnedRecipes = function()
-	return {
-		{ recipeID = 20, name = "Ahead", kind = "trainer", skill = 60, thresholds = { 1, 25, 50, 75 } },
-		{
-			recipeID = 30,
-			name = "Recipe item",
-			kind = "scroll",
-			skill = 80,
-			itemID = 9001,
-			thresholds = { 1, 25, 50, 75 },
-		},
-	}
-end
 plan = ns.PlanRecipeList(withUnlearned, ctx)
 assert(#plan.unlearned == 2, "native and bundled unlearned rows share the sorted group")
 assert(IDs(plan.unlearned) == "20,30", "the native unlearned recipe appears once in skill order")

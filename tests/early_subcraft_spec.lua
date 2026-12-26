@@ -346,13 +346,15 @@ do
 	assert(baseNs.PinPreference(HEAVY_GLOVES) > 0, "the fixture pins the gloves")
 end
 
--- A followed route keeps its steps after a skill point: Advance does not run the early pass again.
+-- A followed route keeps its steps after a skill point and price change: Advance does not run the early pass again.
 do
 	local followed, followedNs = Tailoring()
 	local first = Plan(followedNs)
 	assert(#Crafts(first, BOLT) > 0, "the followed fixture starts with early bolts")
 	local firstStep = first.crafts[1]
 	local lastBefore = first.crafts[#first.crafts]
+	followedNs.db.vendor[WOOL_CLOTH] = 25
+	followedNs.Changed("prices", nil, { [WOOL_CLOTH] = true })
 	followed.professions[1].rank = 76
 	followed.Fire("SKILL_LINES_CHANGED")
 	followed.Fire("BAG_UPDATE_DELAYED")
@@ -384,6 +386,38 @@ do
 	end
 end
 
+-- A live grey drop makes a followed step past the grey unfollowable, so the route stops at the new grey.
+do
+	local greyClient, greyNs = Tailoring({ target = 85, known = { [BOLT] = true } })
+	local first = Plan(greyNs)
+	equal(first.reached, 85, "the route reaches the bundled grey")
+	greyClient.live[BOLT] = {
+		info = { learned = true, maxTrivialLevel = 80, numSkillUps = 1, relativeDifficulty = 1 },
+	}
+	greyClient.Fire("TRADE_SKILL_LIST_UPDATE")
+	greyClient.Advance(0)
+	local after = Plan(greyNs)
+	equal(after.reached, 80, "the followed route stops at the dropped live grey")
+	for _, craft in ipairs(after.crafts) do
+		assert(craft.to <= 80, "no followed step passes the live grey")
+	end
+end
+
+-- A live grey rise extends a followed route that stopped at the old grey without a replan.
+do
+	local greyClient, greyNs = Tailoring({ target = 90, known = { [BOLT] = true } })
+	local first = Plan(greyNs)
+	equal(first.reached, 85, "the route stops at the bundled grey")
+	greyClient.live[BOLT] = {
+		info = { learned = true, maxTrivialLevel = 90, numSkillUps = 1, relativeDifficulty = 1 },
+	}
+	greyClient.Fire("TRADE_SKILL_LIST_UPDATE")
+	greyClient.Advance(0)
+	local after = Plan(greyNs)
+	equal(after.reached, 90, "the followed route extends to the raised live grey")
+	equal(after.target, 90, "without a replan the target stays")
+end
+
 -- CompletionOdds yields a checkpoint once per simulated craft.
 do
 	local checkpoint = ns.PlanCheckpoint
@@ -394,10 +428,10 @@ do
 	end
 	local odds = ns.Model.CompletionOdds({ 1, 10, 20, 30 }, 20, 21, 1)
 	ns.PlanCheckpoint = checkpoint
-	local crafts = #odds - 1
+	local crafts = #odds
 	assert(crafts > 1, "the odds span several crafts")
 	assert(
-		calls >= crafts,
+		calls == crafts,
 		string.format("CompletionOdds checkpoints each craft: %d calls for %d crafts", calls, crafts)
 	)
 end

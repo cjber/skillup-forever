@@ -2111,7 +2111,8 @@ local function RefreshSubcrafts(plan, expanded)
 end
 
 -- Whether every step of a route can still be walked: each craft's recipe is known, or trained by a step of the
--- route, still skills up from where the step starts, and every reagent it uses is in the bags or has a price.
+-- route, still skills up from where the step starts and ends no later than the recipe's grey, and every reagent it
+-- uses is in the bags or has a price.
 ---@param plan SkillUpPlan
 ---@return boolean
 function ns.RouteFollowable(plan)
@@ -2140,7 +2141,10 @@ function ns.RouteFollowable(plan)
 		end
 		local thresholds = ns.Model.Get(recipeID)
 		local ups = ns.RecipeSkillUps and ns.RecipeSkillUps(recipeID) or 1
-		if not (thresholds and ns.Model.Gain(thresholds, craft.from + modifier, ups, craft.to - craft.from) > 0) then
+		if
+			not (thresholds and ns.Model.Gain(thresholds, craft.from + modifier, ups, craft.to - craft.from) > 0)
+			or craft.to + modifier > thresholds[4]
+		then
 			return false
 		end
 	end
@@ -2787,10 +2791,11 @@ function ns.PlanRoute(profession)
 		and kept.key == key
 		and #kept.plan.crafts > 0
 		and not SameSteps(kept.plan, plan)
+		and plan.reached <= kept.plan.reached
 		and ns.RouteFollowable(kept.plan)
 	then
-		-- The player is shopping for this route: today's prices, fees and recipe data are not a reason to swap
-		-- the recipes they came for, only a route that can no longer be walked is (#621).
+		-- The player is shopping for this route: today's prices and fees are not a reason to swap the recipes
+		-- they came for, unless a fresh plan reaches further or the route can no longer be walked.
 		plan = Rebuild(profession, target, kept.plan, plan)
 	end
 	Commit(profession.skillLine, key, intent, plan)

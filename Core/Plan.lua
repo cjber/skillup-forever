@@ -2361,6 +2361,7 @@ local function CopySegment(segment, fromSkill, toSkill)
 		recipeID = segment.recipeID,
 		fromSkill = fromSkill or segment.fromSkill,
 		toSkill = toSkill or segment.toSkill,
+		crafts = 0, -- Finish budgets them
 		skillUps = segment.skillUps,
 	}
 end
@@ -2393,12 +2394,13 @@ local function TrialRoute(route, segments)
 			cost = cost + step.fee
 		end
 	end
+	---@type table<string, any>
 	local trial = {}
 	for key, value in pairs(route) do
 		trial[key] = value
 	end
 	trial.segments, trial.training, trial.trainingCost, trial.completion = segments, training, cost, nil
-	return trial
+	return trial --[[@as SkillUpTrainedRoute]]
 end
 
 -- The route with `recipeID` as its own step from `fromSkill` to `toSkill`, in place of what covered that range.
@@ -2424,7 +2426,7 @@ local function SpliceEarly(segments, recipeID, fromSkill, toSkill, skillUps)
 	local function Insert()
 		if not inserted then
 			inserted = true
-			Add(CopySegment({ recipeID = recipeID, skillUps = skillUps }, fromSkill, toSkill))
+			Add({ recipeID = recipeID, fromSkill = fromSkill, toSkill = toSkill, crafts = 0, skillUps = skillUps })
 		end
 	end
 	for _, segment in ipairs(segments) do
@@ -2459,8 +2461,16 @@ local function KeepsPins(before, after)
 	return true
 end
 
--- Whether later steps use every unit the early step makes. An unpriced step adds nothing to plan.cost, so a plan
--- holding one cannot be compared.
+-- What a whole route costs the player, nil when a reagent has no price. plan.cost cannot rank two routes: a step
+-- that reuses earlier output is priced at what is bought, any other at its reagents' sale floor (WithSaleFloor).
+---@param plan SkillUpPlan
+---@return number?
+local function RouteMoney(plan)
+	local money = ns.PlanMoney(plan)
+	return money.unknown == 0 and money.buy + money.fees - money.sells or nil
+end
+
+-- Whether later steps use every unit the early step makes.
 ---@param plan SkillUpPlan
 ---@param recipeID integer
 ---@param fromSkill number
@@ -2471,9 +2481,6 @@ end
 local function ReusesEarly(plan, recipeID, fromSkill, toSkill, quantity, modifier)
 	local found = false
 	for _, craft in ipairs(plan.crafts) do
-		if ns.StepCost(craft.recipeID, craft.crafts, craft) == nil then
-			return false
-		end
 		if craft.recipeID == recipeID and StepStart(craft) + modifier < toSkill and craft.to + modifier > fromSkill then
 			found = true
 			if craft.crafts <= 0 or (craft.reused or 0) ~= craft.crafts * quantity then
@@ -2545,9 +2552,6 @@ local function EarlySubcrafts(profession, target, route, segments, basePlan)
 	local plan, modifier = basePlan, profession.modifier
 	local counts = {}
 	for _, craft in ipairs(basePlan.crafts) do
-		if ns.StepCost(craft.recipeID, craft.crafts, craft) == nil then
-			return basePlan
-		end
 		for _, sub in ipairs(craft.subcrafts or {}) do
 			local recipe = ns.RecipeData[sub.recipeID]
 			if recipe and recipe.skillLine == profession.skillLine then
@@ -2562,6 +2566,10 @@ local function EarlySubcrafts(profession, target, route, segments, basePlan)
 	table.sort(order, function(a, b)
 		return counts[a] > counts[b] or (counts[a] == counts[b] and a < b)
 	end)
+	local cost = #order > 0 and RouteMoney(basePlan)
+	if not cost then
+		return basePlan
+	end
 	for index = 1, math.min(#order, MAX_EARLY_COMPONENTS) do
 		local recipeID = order[index]
 		local thresholds, output = ns.Model.Get(recipeID), ns.RecipeOutput(recipeID)
@@ -2587,15 +2595,16 @@ local function EarlySubcrafts(profession, target, route, segments, basePlan)
 						and ReusesEarly(trial, recipeID, fromSkill, toSkill, quantity, modifier)
 						and trial.reached >= plan.reached
 						and (trial.completion or 0) >= minCompletion - 1e-9
+					local trialCost = valid and RouteMoney(trial) or math.huge
 					return {
 						plan = trial,
-						cost = valid and trial.cost or math.huge,
-						accepted = valid and trial.cost < plan.cost,
+						cost = trialCost,
+						accepted = trialCost < cost,
 						segments = spliced,
 					}
 				end)
 				if best then
-					plan, segments = best.plan, best.segments
+					plan, segments, cost = best.plan, best.segments, best.cost
 				end
 			end
 		end

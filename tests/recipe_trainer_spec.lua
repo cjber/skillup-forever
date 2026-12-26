@@ -290,6 +290,17 @@ do
 end
 
 do
+	-- The same visit to an NPC QuestieDB does know as the other side's leaves the faction check as it was.
+	local alliance, profession = Load("Alliance", 35, true, UNA_ONLY)
+	alliance.ns.db.sellers[UNA] = { items = {}, name = "Una", side = "H", build = alliance.build }
+	alliance.ns.Catalogue.EnsureProfession(LEATHERWORKING)
+	alliance.Advance(0)
+	local _, none = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
+	equal(none, true, "a seller visit does not hide what QuestieDB knows of the trainer")
+	equal(alliance.ns.TrainingFor(profession, UNA_ONLY), nil, "and does not make the recipe trainable")
+end
+
+do
 	-- Two trainers of yours, neither on this continent, and nothing to rank them by: none is named, but the recipe
 	-- is still known to be taught by your faction (#1317).
 	local alliance, profession = Load("Alliance", 35, true, UNA_ONLY)

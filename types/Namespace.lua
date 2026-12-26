@@ -1145,6 +1145,7 @@ SkillUpForeverDB = nil
 ---@class SkillUpSourceNPC
 ---@field name string
 ---@field side? ''|'A'|'H' Who can deal with it; nil when it is hostile to both.
+---@field unrecorded? boolean True when QuestieDB has no record, so the side only says who saw it.
 ---@field map? integer Its zone map, with x and y in 0-1.
 ---@field x? number
 ---@field y? number

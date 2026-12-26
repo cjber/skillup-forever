@@ -80,12 +80,16 @@ local function Load(faction, level, withQuestie, onlyRecipe)
 end
 
 local function TrainerLines(client, profession, recipeID)
-	local lines = {}
+	local lines, names, disabled = {}, {}, {}
 	local G = client.G
 	G.GameTooltip_AddInstructionLine = function() end
 	G.GameTooltip_AddNormalLine = function() end
-	G.GameTooltip_AddDisabledLine = function() end
-	G.GameTooltip_AddColoredDoubleLine = function() end
+	G.GameTooltip_AddDisabledLine = function(_, text)
+		disabled[#disabled + 1] = text
+	end
+	G.GameTooltip_AddColoredDoubleLine = function(_, _, name)
+		names[#names + 1] = name
+	end
 	G.strcmputf8i = function(a, b)
 		if a == b then
 			return 0
@@ -96,7 +100,7 @@ local function TrainerLines(client, profession, recipeID)
 		lines[#lines + 1] = text
 	end
 	client.ns.AddRecipeTrainer({}, profession, recipeID)
-	return lines
+	return lines, names, disabled
 end
 
 local c, leatherworking = Load("Alliance")
@@ -137,8 +141,10 @@ equal(
 -- The step says why it names nobody, rather than pointing at a trainer who will not talk.
 local lines = TrainerLines(c, leatherworking, UNA_ONLY)
 equal(lines[1], "No trainer of your faction teaches this recipe.", "the step says no trainer of yours teaches it")
-lines = TrainerLines(c, leatherworking, BARBARIC_SHOULDERS)
+local trainerNames
+lines, trainerNames = TrainerLines(c, leatherworking, BARBARIC_SHOULDERS)
 equal(lines[1], nil, "while a step with a trainer says nothing against it")
+equal(trainerNames[1], "Telonis", "and the tooltip names him")
 equal(ns.NPCLocation(ns.NearestRecipeTrainer(leatherworking, BARBARIC_SHOULDERS)).name, "Telonis", "and names him")
 
 -- A level gate the trainer asks is kept with the recipe, so a route that defers it says what it waits for.
@@ -174,8 +180,16 @@ do
 	equal(visitLines[1], nil, "the tooltip has no line against your faction teaching it")
 	visit.side = "H"
 	equal(alliance.ns.TrainingFor(profession, UNA_ONLY), nil, "a visit on the other side does not teach it")
+	local _, otherNone = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
+	equal(otherNone, true, "an other-side visit does not hide that no trainer of yours teaches it")
+	local otherLines = TrainerLines(alliance, profession, UNA_ONLY)
+	equal(otherLines[1], "No trainer of your faction teaches this recipe.", "and the tooltip says so")
 	visit.side = nil
 	equal(alliance.ns.TrainingFor(profession, UNA_ONLY), nil, "a legacy visit does not bypass the faction check")
+	local _, legacyNone = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
+	equal(legacyNone, true, "a legacy visit leaves the same answer")
+	local legacyLines = TrainerLines(alliance, profession, UNA_ONLY)
+	equal(legacyLines[1], "No trainer of your faction teaches this recipe.", "with the same tooltip line")
 end
 
 do
@@ -246,6 +260,32 @@ do
 		trainStep and trainStep.detail,
 		"Leatherworking trainer \194\183 200c",
 		"the public API step detail says the profession trainer and the saved fee"
+	)
+end
+
+do
+	-- Another side's seller visit is not proof that your faction cannot train there when QuestieDB has no record
+	-- of the NPC (#1317).
+	local alliance, profession = Load("Alliance", 35, false, UNA_ONLY)
+	alliance.ns.db.sellers[UNA] = { items = {}, name = "Una", side = "H", build = alliance.build }
+	local npc = alliance.ns.Catalogue.NPC(UNA)
+	equal(npc and npc.name, "Una", "the visit names the NPC without QuestieDB")
+	alliance.ns.Catalogue.EnsureProfession(LEATHERWORKING)
+	alliance.Advance(0)
+	local npcID, none = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
+	equal(npcID, nil, "another side's seller visit names no trainer of yours")
+	equal(none, false, "and does not claim no trainer of your faction teaches it")
+	local noLines, _, disabled = TrainerLines(alliance, profession, UNA_ONLY)
+	equal(noLines[1], nil, "the tooltip has no faction line")
+	equal(
+		disabled[1],
+		"Install QuestieDB to see vendors, quests and trainers, with waypoints to them.",
+		"and it shows what to install"
+	)
+	equal(
+		alliance.ns.TrainingFor(profession, UNA_ONLY),
+		alliance.ns.TrainerFees[UNA_ONLY],
+		"the recipe still returns its bundled training"
 	)
 end
 

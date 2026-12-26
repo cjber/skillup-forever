@@ -179,7 +179,8 @@ local function ReadItem(itemID)
 end
 
 -- A vendor the player has stood at is where the player stood, under the name it had there, whatever a
--- database says or lacks. It deals with the side that saw it, and with both when Questie says so.
+-- database says or lacks. It deals with the side that saw it, and with both when Questie says so. A record
+-- Questie has no knowledge of is marked: its side only proves who saw it.
 ---@param npcID integer
 ---@return SkillUpSourceNPC?
 local function ReadNPC(npcID)
@@ -193,6 +194,7 @@ local function ReadNPC(npcID)
 		map = seller.map,
 		x = seller.x,
 		y = seller.y,
+		unrecorded = npc == nil,
 	}
 end
 
@@ -559,7 +561,8 @@ local function TrainerSet(set)
 	return ns.TrainerSets and ns.TrainerSets[set] or nil
 end
 
--- Nil means a record still needs reading. A missing record or unknown player side leaves training available.
+-- Nil means a record still needs reading. A missing record, an unknown player side, or a seller visit QuestieDB
+-- has no record of leaves training available: that side only says who saw it.
 ---@param set integer
 ---@return boolean?
 local function TrainerSetUnusable(set)
@@ -572,7 +575,7 @@ local function TrainerSetUnusable(set)
 		if npc == nil then
 			return nil
 		end
-		if not npc or ns.SourceFactionUsable(npc.side) then
+		if not npc or npc.unrecorded or ns.SourceFactionUsable(npc.side) then
 			return false
 		end
 	end

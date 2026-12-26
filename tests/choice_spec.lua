@@ -81,18 +81,13 @@ do
 	equal(fresh.ns.db.gatherTooltip, true, "and node tooltips")
 end
 
---[[ Sorting moves the game's own rows ]]
+--[[ Saved row-sorting setting is ignored ]]
 
--- Replacing the client's list blocked bag items at the bank, and its setting was saved off for everyone without a
--- choice: it goes on once, an off chosen afterwards stays, and a new install starts with it on (#1301).
+-- The setting is gone: a save that still holds it off loads without migrating it, and recipes always use the row path.
 do
-	local old = Client.load({ saved = { sortGameRows = false } })
-	equal(old.ns.db.sortGameRows, true, "row sorting saved off before the change goes on")
-	equal(old.ns.db.sortGameRowsSeen, true, "and the change is recorded")
-	local chosen = Client.load({ saved = { sortGameRows = false, sortGameRowsSeen = true } })
-	equal(chosen.ns.db.sortGameRows, false, "an off chosen after the change stays")
-	local fresh = Client.load({})
-	equal(fresh.ns.db.sortGameRows, true, "a new install moves the game's own rows")
+	local saved = Client.load({ saved = { sortGameRows = false, sortGameRowsSeen = true } })
+	equal(saved.ns.db.sortGameRows, false, "the leftover saved key is left as saved")
+	equal(saved.ns.db.sortGameRowsSeen, true, "and its marker is not migrated")
 end
 
 --[[ The Working Overtime estimate starts off ]]

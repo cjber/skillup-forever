@@ -10,8 +10,6 @@ local recipeList
 
 ---@type fun(row: SkillUpRecipeRow, data?: SkillUpRecipeNodeData)
 local bindPreview
----@type SkillUpRecipeRowsController?
-local recipeRows
 
 ---@param recipeID integer
 ---@return integer
@@ -121,9 +119,6 @@ local function DecorateRow(row, elementData)
 		row:SetMouseMotionEnabled(true)
 		return
 	end
-	if not recipeRows then
-		row:EnableMouse(true)
-	end
 	if not ns.db.showRowText then
 		text:Hide()
 		return
@@ -132,21 +127,6 @@ local function DecorateRow(row, elementData)
 	FitLabel(row, text, ns.FormatRow(d), d.chance and ns.FormatRow(d, true) or nil, ns.RowColor(d))
 end
 ns.DecorateRecipeRow = DecorateRow
-
--- Redraws the rows on screen from what they hold. A settings, price or profession change used to rebuild
--- the list through the crafting page's Init, which wrote Blizzard's recipe selection and schematic from
--- addon code: the craft path reads that state, so a potion or conversion could be refused until /reload
--- (#350). Nothing here changes the client's selection.
-local function Redecorate()
-	if not (recipeList and recipeList.ScrollBox and recipeList.ScrollBox.ForEachFrame) then
-		return
-	end
-	recipeList.ScrollBox:ForEachFrame(function(row, elementData)
-		if elementData and elementData.GetData then
-			DecorateRow(row, elementData)
-		end
-	end)
-end
 
 ---@type table<string, SkillUpSortKey>
 local SORT_KEYS = {
@@ -175,15 +155,10 @@ local SORT_KEYS = {
 
 -- One failure is said once, not on every redraw.
 local warned = false
--- A sorted list goes into the client's own recipe list, so a click there is the client's own row click: it
--- selects through Blizzard's code from the player's hardware event, in one click. Nothing else selects cleanly on
--- this client: C_TradeSkillUI.OpenRecipe closes an open Professions window, and selecting from addon code taints
--- the craft path (#350, #840). Default puts the client's provider back in place, never through Init.
-local replacing = false
----@type SkillUpTreeProvider?
-local nativeProvider
----@type table<SkillUpTreeProvider, true>
-local builtProviders = setmetatable({}, { __mode = "k" })
+-- A sorted list is drawn by moving the client's own rows (UI/RecipeRows.lua), so a click there is the client's
+-- own row click: it selects through Blizzard's code from the player's hardware event, in one click. Nothing else
+-- selects cleanly on this client: C_TradeSkillUI.OpenRecipe closes an open Professions window, and selecting
+-- from addon code taints the craft path (#350, #840).
 ---@type table<integer, true>
 local pendingLevels = {}
 
@@ -203,8 +178,8 @@ local function CollectRecipes(node, learned, unlearned, seen, nodeByData, collap
 			CollectRecipes(child, learned, unlearned, seen, nodeByData, collapsedByData, outermost)
 		elseif not info.favoritesInstance and not seen[info.recipeID] then
 			seen[info.recipeID] = true
-			-- The client's own node data goes into the sorted provider: a table of ours would be the addon's,
-			-- and the selection keeps it for the craft path to read (#350).
+			-- Keep the client's own node data: a table of ours would be the addon's, and the selection keeps it
+			-- for the craft path to read (#350).
 			local list = info.learned and learned or unlearned
 			list[#list + 1] = data
 			nodeByData[data] = child
@@ -325,25 +300,6 @@ local function SortRecipes(list, key, ctx)
 	end)
 end
 
--- The flat list: learned recipes in the chosen order, then the unlearned ones under Blizzard's divider, which
--- draws the "Unlearned" label itself.
----@param learned SkillUpRecipeNodeData[]
----@param unlearned SkillUpRecipeNodeData[]
----@return SkillUpTreeProvider
-local function Flat(learned, unlearned)
-	local sorted = CreateTreeDataProvider()
-	for _, data in ipairs(learned) do
-		sorted:Insert(data)
-	end
-	if #unlearned > 0 then
-		sorted:Insert({ isDivider = true, dividerHeight = #learned > 0 and 70 or 30 })
-		for _, data in ipairs(unlearned) do
-			sorted:Insert(data)
-		end
-	end
-	return sorted
-end
-
 -- The buff filter's default order: highest required level first, then the name SortRecipes breaks ties on.
 ---@param recipeInfo TradeSkillRecipeInfo
 ---@return number
@@ -380,59 +336,7 @@ local function HasRecipe(node)
 end
 ns.HasLearnedRecipe = HasRecipe
 
--- The client's learned categories, copied as they are, with the unlearned recipes after them. A copy
--- loses Blizzard's sort comparator, so the order inserted here is the order drawn. A favourite is
--- copied into its favourites category and into its own category, as the native list draws it.
----@param source SkillUpTreeProvider
----@param extra SkillUpRecipeNodeData[]
----@return SkillUpTreeProvider
-local function BuildCategories(source, extra)
-	local copied = CreateTreeDataProvider()
-	local count = 0
-	---@param node SkillUpTreeNode
-	---@param target SkillUpTreeProvider|SkillUpTreeNode
-	local function Clone(node, target)
-		local children, lastLearned = node:GetNodes(), 0
-		for index, child in ipairs(children) do
-			local info = child:GetData().recipeInfo
-			if (info and info.learned) or (not info and HasRecipe(child)) then
-				lastLearned = index
-			end
-		end
-		for index, child in ipairs(children) do
-			local data = child:GetData()
-			if data.recipeInfo and data.recipeInfo.learned then
-				count = count + 1
-				-- The client's own node data, as in the sorted list: a table of ours would be the addon's and
-				-- the selection keeps it for the craft path to read (#350).
-				target:Insert(data)
-			elseif data.categoryInfo then
-				if HasRecipe(child) then
-					local category = target:Insert({ categoryInfo = data.categoryInfo })
-					if child.IsCollapsed and child:IsCollapsed() and category.SetCollapsed then
-						category:SetCollapsed(true)
-					end
-					Clone(child, category)
-				end
-			elseif data.isDivider and index < lastLearned then
-				target:Insert({ isDivider = true, dividerHeight = data.dividerHeight })
-			elseif data.topPadding or data.bottomPadding then
-				target:Insert({ topPadding = data.topPadding, bottomPadding = data.bottomPadding })
-			end
-		end
-	end
-	Clone(source:GetRootNode(), copied)
-	if #extra > 0 then
-		copied:Insert({ isDivider = true, dividerHeight = count > 0 and 70 or 30 })
-		for _, data in ipairs(extra) do
-			copied:Insert(data)
-		end
-	end
-	return copied
-end
-
--- The ordered recipes and mode SkillUp wants for the client's provider, shared between provider replacement and
--- UI/RecipeRows.lua's native-row layout.
+-- The ordered recipes and mode UI/RecipeRows.lua lays out from the client's own rows.
 ---@param source SkillUpTreeProvider
 ---@param ctx SkillUpContext?
 ---@return SkillUpRecipeListPlan
@@ -482,75 +386,17 @@ function ns.PlanRecipeList(source, ctx)
 	}
 end
 
--- The list SkillUp draws for the client's provider, or nil when the client's own list is already it.
----@param source SkillUpTreeProvider
----@param ctx SkillUpContext?
----@return SkillUpTreeProvider?
-local function BuildProvider(source, ctx)
-	local plan = ns.PlanRecipeList(source, ctx)
-	if plan.mode == "native" then
-		return nil
-	end
-	if plan.mode == "flat" then
-		return Flat(plan.learned, plan.unlearned)
-	end
-	return BuildCategories(source, plan.unlearned)
-end
-
--- What a row is: its recipe (and whether it is the favourites copy), its category, or its spacer. The builders make
--- new tables for categories, dividers and unlearned recipes on every build, so rows compare by this, not by table.
----@param data table
----@return string
-local function RowKey(data)
-	local info = data.recipeInfo
-	if info then
-		return "r" .. tostring(info.recipeID) .. (info.favoritesInstance and "f" or "") .. (info.learned and "" or "u")
-	end
-	if data.categoryInfo then
-		return "c" .. tostring(data.categoryInfo.categoryID)
-	end
-	return ("s%s:%s:%s"):format(tostring(data.dividerHeight), tostring(data.topPadding), tostring(data.bottomPadding))
-end
-
--- Whether two providers hold the same rows in the same order, depth first. A redraw that builds the list already
--- shown keeps the shown provider: replacing it clears the client's row selection, and only the client's own Init
--- selects again. Row text is drawn from the client's live data on each redraw, not from these nodes.
----@param a SkillUpTreeProvider
----@param b SkillUpTreeProvider
----@return boolean
-local function SameRows(a, b)
-	local left, right = {}, {}
-	local function walk(node, out)
-		for _, child in ipairs(node:GetNodes()) do
-			out[#out + 1] = RowKey(child:GetData())
-			walk(child, out)
-		end
-	end
-	walk(a:GetRootNode(), left)
-	walk(b:GetRootNode(), right)
-	if #left ~= #right then
-		return false
-	end
-	for index = 1, #left do
-		if left[index] ~= right[index] then
-			return false
-		end
-	end
-	return true
-end
-
 -- Whether SkillUp may reorder the client's list now. A linked or guild window lists someone else's recipes. With the
--- gamepad interface on, the client's Create button was refused as tainted after the list was replaced (#313), and
--- replacing the provider refreshes the gamepad footer from addon execution, whose bindings then reach the global
--- binding stack when Professions closes (#967): the gamepad keeps the client's own order.
+-- gamepad interface on, the client's Create button was refused as tainted after addon sorting (#313), and
+-- refreshing the gamepad footer from addon execution let its bindings reach the global binding stack when
+-- Professions closes (#967): the gamepad keeps the client's own order.
 ---@return boolean
-local function MayReorder()
+function ns.MayReorderRecipeList()
 	return not (C_TradeSkillUI.IsTradeSkillLinked() or C_TradeSkillUI.IsTradeSkillGuild() or ns.GamepadUI())
 end
-ns.MayReorderRecipeList = MayReorder
 
 ---@param err unknown
-local function ReportBuildFailure(err)
+function ns.ReportRecipeListFailure(err)
 	if ns.db.sortMode ~= "blizzard" then
 		ns.SetOption("sortMode", "blizzard")
 		ns.Print(string.format(L["sorting failed and has been turned off: %s"], tostring(err)))
@@ -558,50 +404,6 @@ local function ReportBuildFailure(err)
 		warned = true
 		ns.Print(string.format(L["listing unlearned recipes failed: %s"], tostring(err)))
 	end
-end
-ns.ReportRecipeListFailure = ReportBuildFailure
-
----@param scrollBox SkillUpRecipeScrollBox
-local function ApplyList(scrollBox)
-	if replacing then
-		return
-	end
-	local source = scrollBox:GetDataProvider()
-	if not (source and source.GetRootNode) then
-		return
-	end
-	-- A provider the client built replaces the one we kept; ours replacing itself does not.
-	if not builtProviders[source] then
-		nativeProvider = source
-	end
-	-- While the list may not be written, nothing is built: the client's own list stays, or, when ours is up (the
-	-- gamepad interface came on with the window open), the client's provider goes back once, as 1.15.8 did.
-	local ok, built = true, nil
-	if MayReorder() then
-		-- Rebuild from the client's own provider, so a redraw never sorts or copies our own rows.
-		local base = builtProviders[source] and nativeProvider or source
-		ok, built = pcall(BuildProvider, base, ns.SkillContext())
-	end
-	if not ok then
-		ReportBuildFailure(built)
-		return
-	end
-	if not built then
-		if builtProviders[source] and nativeProvider then
-			replacing = true
-			scrollBox:SetDataProvider(nativeProvider, ScrollBoxConstants.RetainScrollPosition)
-			replacing = false
-		end
-		return
-	end
-	---@cast built SkillUpTreeProvider
-	if builtProviders[source] and SameRows(source, built) then
-		return
-	end
-	builtProviders[built] = true
-	replacing = true
-	scrollBox:SetDataProvider(built, ScrollBoxConstants.RetainScrollPosition)
-	replacing = false
 end
 
 -- The list options at the bottom of Blizzard's own Filter menu, each written through its setting so the options
@@ -670,22 +472,15 @@ function ns.AttachRecipeList()
 	local craftingPage = ProfessionsFrame.CraftingPage --[[@as SkillUpCraftingPage]]
 	recipeList = craftingPage.RecipeList
 	bindPreview = ns.AttachRecipePreview(craftingPage)
-	-- Read once on attach: switching between native-row layout and provider replacement takes effect after /reload.
-	recipeRows = ns.db.sortGameRows == true and ns.AttachRecipeRows(craftingPage, recipeList) or nil
+	local recipeRows = ns.AttachRecipeRows(craftingPage, recipeList)
 	-- No iterateExisting: it calls back as (frame, data), not (owner, frame, data),
 	-- and the list is still empty when Blizzard_Professions finishes loading.
 	ScrollUtil.AddInitializedFrameCallback(recipeList.ScrollBox, function(_, row, elementData)
 		DecorateRow(row, elementData)
-		if recipeRows then
-			recipeRows.OnFrameChanged()
-		end
+		recipeRows.OnFrameChanged()
 	end, ns)
 	recipeList.ScrollBox:RegisterCallback("OnDataProviderReassigned", function()
-		if recipeRows then
-			recipeRows.OnProviderChanged()
-		else
-			ApplyList(recipeList.ScrollBox)
-		end
+		recipeRows.OnProviderChanged()
 	end, ns)
 	EventRegistry:RegisterCallback("Professions.RecipeListOnEnter", ns.ShowRecipeTooltip, ns)
 	ns.WhenEvent("ITEM_DATA_LOAD_RESULT", function(itemID)
@@ -696,23 +491,14 @@ function ns.AttachRecipeList()
 	end)
 	ns.WhenEvent("INPUT_DEVICE_INTERFACE_TRANSITION" --[[@as WowEvent]], function()
 		if recipeList:IsVisible() then
-			if recipeRows then
-				recipeRows.Invalidate()
-			else
-				ApplyList(recipeList.ScrollBox)
-			end
+			recipeRows.Invalidate()
 		end
 	end)
 	-- A row setting, a price or a profession changed: redraw the rows and re-sort in place. Never rebuild
 	-- the page through Blizzard's Init, which would write its recipe selection and schematic as ours (#350).
 	ns.WhenStale("recipeList", function()
 		if recipeList:IsVisible() and ProfessionsFrame.professionInfo then
-			if recipeRows then
-				recipeRows.Invalidate(true)
-			else
-				ApplyList(recipeList.ScrollBox)
-				Redecorate()
-			end
+			recipeRows.Invalidate(true)
 		end
 	end)
 	ns.AttachRoute()

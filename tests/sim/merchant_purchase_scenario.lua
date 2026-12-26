@@ -1,8 +1,7 @@
 -- luacheck: read globals scenario ADDON
--- #1280: with sortGameRows off, SkillUp's provider replacement taints SchematicForm.currentRecipeInfo. Opening a
--- merchant beside Professions runs OpenAllBags -> ItemButtonUtil.GetItemContext -> currentRecipeInfo, tainting the
--- merchant buttons and BuyMerchantItem; a bank visit taints UseContainerItem for a pattern in the bags. Default
--- sortGameRows (UI/RecipeRows.lua) leaves the provider alone and keeps purchases and bag use secure.
+-- #1280: SkillUp leaves the client's provider alone and moves its own recipe rows (UI/RecipeRows.lua), keeping
+-- SchematicForm.currentRecipeInfo secure. Opening a merchant beside Professions runs OpenAllBags ->
+-- ItemButtonUtil.GetItemContext -> currentRecipeInfo, and a bank visit uses the same path for a pattern in the bags.
 local Secure = dofile("tests/sim/secure_flows.lua")
 local ForeverCore = dofile("tests/forever_core.lua")
 
@@ -79,8 +78,7 @@ local CASES = {
 	{ db = { sortMode = "cost" }, label = "cost sort keeps merchant purchases and pattern use secure" },
 	{
 		db = { showUnlearned = true, sortGameRows = false, sortGameRowsSeen = true },
-		known = true,
-		label = "known limitation: provider-replaced unlearned list taints the purchase beside Professions",
+		label = "a saved row-sorting setting off keeps merchant purchases and pattern use secure beside Professions",
 	},
 }
 
@@ -162,20 +160,8 @@ for _, case in ipairs(CASES) do
 		OpenMerchantBesideProfessions(sim)
 		local merchantButton = G.MerchantItem1ItemButton
 
-		assert(
-			TaintedBySkillUp(sim, merchantButton) == not not case.known,
-			case.known and "known limitation: merchant button is tainted by SkillUp"
-				or "MerchantItem1ItemButton carries no SkillUp taint"
-		)
+		assert(not TaintedBySkillUp(sim, merchantButton), "MerchantItem1ItemButton carries no SkillUp taint")
 		sim:click(merchantButton, "RightButton")
-		if case.known then
-			assert(#purchases == 1 and purchases[1].taint == ADDON, "known limitation: purchase is tainted by SkillUp")
-			CloseMerchant(sim)
-			sim:closeProfessions()
-			sim:expectNoErrors(ADDON)
-			return
-		end
-
 		sim:input(function()
 			G.MerchantItemButton_BuyMultipleStacks(merchantButton)
 		end)

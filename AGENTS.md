@@ -44,10 +44,10 @@ A change's player-facing notes go in `changes/<issue>.md`; only the release comm
   public API and trainer window draw what it returns and never read the modifier or trainer tables.
 - `Core/Changes.lua` decides what goes stale: a writer calls `ns.Changed(kind)`, game events arrive on its one frame.
   No file clears or redraws another's cache or view: own one with `ns.WhenStale`, per-event work with `ns.WhenEvent`.
-- `UI/RecipeList.lua` plans the sorted/filtered order (`ns.PlanRecipeList`). With `sortGameRows` on, the
-  default (read once on attach), `UI/RecipeRows.lua` leaves the client's provider and nodes alone and lays out the
-  client's own row frames with `ClearAllPoints`/`SetPoint`, its own scrollbar and SkillUp-owned unlearned rows. With
-  it off, SkillUp replaces the crafting list's data provider.
+- `UI/RecipeList.lua` plans the sorted/filtered order (`ns.PlanRecipeList`) and `UI/RecipeRows.lua` draws it: it leaves
+  the client's provider and nodes alone and lays out the client's own row frames with `ClearAllPoints`/`SetPoint`, its
+  own scrollbar and SkillUp-owned unlearned rows. Never call `SetDataProvider` on the client's recipe list: it taints
+  the recipe the client selects next, then merchant purchases, bag use and the free bank tab (#1201, #1280).
 - `Locales/enUS.lua` makes `ns.L` keyed by the English phrase, text is a whole `L["..."]` phrase;
   `python3 tools/phrases.py > Locales/phrases.txt` after a change (`tests/locale_spec.lua` checks both).
 - `tools/forever_tools/` and `tools/forever_sim/` are vendored from forever-core: never edit them here.
@@ -101,21 +101,14 @@ The flows players rely on; WFA-41 says how a change to one ships.
 
 ## Waivers
 
-WFA-38 exception: with `sortGameRows` off, `UI/RecipeList.lua` replaces the data provider of Blizzard's own recipe list
-when sorting, filtering or showing unlearned recipes (category order alone leaves the native provider untouched),
-because only a click on the client's own row selects a recipe in one click without tainting the craft path (#350,
-#1129); every other selection route closes the window or taints Create. It leaves the client's list alone in a linked or
-guild window and with the gamepad interface on (Create was refused as tainted there, #313). Known limitation of provider replacement: any recipe
-the client selects after the swap writes `SchematicForm.currentRecipeInfo` under SkillUp's taint; in game, opening the
-bank while Professions is open reads that field via `OpenAllBags` -> `ItemButtonUtil.GetItemContext`, taints
-`BankPanel.bankType`, and blocks bag right-clicks, whereas closing Professions first keeps `bankType` clean (#1201,
-`tests/sim/sorted_bank_bag_scenario.lua`). In the simulator it also blocks the free first bank tab purchase (#1083, not
-checked in game; `tests/sim/recipe_preview_input_scenario.lua`), for which `/reload` clears it. The default,
-`sortGameRows` (`UI/RecipeRows.lua`), avoids replacing the provider by moving the client's own row frames via anchors
-(`tests/sim/sort_game_rows_scenario.lua`); a collapsed category keeps its heading in the list, because the
-client creates no row for its recipes (#1305), and sorting pauses when the provider holds 1000 or more realized
-elements. Checked in game on 87f6a6a7 (#1207): every sort, crafting and bag use at the bank. The free first bank tab and
-collapsed categories are checked in the simulator only.
+WFA-38 exception: when sorting, filtering or showing unlearned recipes, `UI/RecipeRows.lua` moves the client's own
+recipe row frames via anchors, because only a click on the client's own row selects a recipe in one click without
+tainting the craft path (#350, #1129); every other selection route closes the window or taints Create
+(`tests/sim/sort_game_rows_scenario.lua`). It leaves the client's list alone in a linked or guild window and with the
+gamepad interface on (Create was refused as tainted there, #313). A collapsed category keeps its heading in the list,
+because the client creates no row for its recipes (#1305), and sorting pauses when the provider holds 1000 or more
+realized elements. Checked in game on 87f6a6a7 (#1207): every sort, crafting and bag use at the bank. The free first
+bank tab, merchant purchases and collapsed categories are checked in the simulator only.
 
 WFA-28 exceptions, each from CMaNGOS classic-db unless noted, because neither QuestieDB nor AtlasLoot holds it; what
 the client shows at a window wins over the bundled value:

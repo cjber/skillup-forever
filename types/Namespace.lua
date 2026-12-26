@@ -346,8 +346,6 @@
 ---@field auctionOnly boolean
 ---@field restockCost number Copper for one trip to buy more after a shortfall; 0 counts no trip.
 ---@field sortMode 'blizzard'|'skill'|'newest'|'chance'|'cost'|'profit'
----@field sortGameRows boolean
----@field sortGameRowsSeen boolean
 ---@field unlearnedSortMode 'skill'|'newest'
 ---@field showTrainer boolean
 ---@field showProfessionTabs boolean

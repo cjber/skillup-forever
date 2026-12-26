@@ -600,9 +600,6 @@ L["Auctionator could not start the route search."] = "O Auctionator não consegu
 L["Farm gathered materials in Gathering Guide"] = "Coletar materiais no Gathering Guide" -- mt
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"A lista mantém a ordem do próprio jogo enquanto a interface de controle estiver ativa." -- mt
-L["Sort the game's own rows"] = "Ordenar as linhas do próprio jogo" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Recipes in a collapsed category join the list when you open it. Takes effect after /reload."] =
-	"Move as linhas de receitas do próprio jogo em vez de substituir a lista, para manter os itens das bolsas utilizáveis quando o banco abre ao lado de Profissões. As receitas de uma categoria recolhida entram na lista quando você a abre. Entra em vigor após /reload." -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	'Rastreie novamente com a caixa "Rastrear" na página "Rota" do SkillUp.' -- mt
 L["Cooldown"] = "Recarga" -- mt

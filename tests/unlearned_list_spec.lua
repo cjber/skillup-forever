@@ -1,7 +1,6 @@
 -- Run from the repository root: luajit tests/unlearned_list_spec.lua
 -- The recipe list's unlearned rows: the setting off leaves the client's order alone; on, the bundle's
--- unlearned recipes follow the learned ones, and one the client already lists is not added twice. The
--- added row shows its source and skill while the recipe preview owns its click.
+-- unlearned recipes follow the learned ones, and one the client already lists is not added twice.
 local Client = dofile("tests/client.lua")
 local client = Client.load({
 	boot = false,
@@ -104,7 +103,6 @@ function recipeList.CreateFontString()
 end
 
 local page = { RecipeList = recipeList }
-page.Init = noop
 local frame = { CraftingPage = page, width = 673, professionInfo = { professionID = 165 } }
 function frame:GetWidth()
 	return self.width
@@ -159,13 +157,6 @@ local ns = {
 		local starts = { [10] = 1, [20] = 60, [30] = 80 }
 		return { starts[id], 100, 100, 100 }
 	end,
-	LearnSourceText = function(source)
-		local text = source.kind == "trainer" and "Trainer" or "Recipe item"
-		if source.skill > 0 then
-			text = string.format("%s %d", text, source.skill)
-		end
-		return text
-	end,
 	Describe = function()
 		return { thresholds = { 1, 25, 50, 75 }, chance = 0.5, perSkillUp = 3 }
 	end,
@@ -206,9 +197,6 @@ local ns = {
 	Print = function(message)
 		error(message)
 	end,
-	SetSortMode = function()
-		error("unexpected sort failure")
-	end,
 }
 
 local env = setmetatable({
@@ -236,21 +224,7 @@ local env = setmetatable({
 		GetRecipeItemNameFilter = function()
 			return searchText
 		end,
-		GetAllRecipeIDs = function()
-			return { 10 }
-		end,
-		GetRecipeInfo = function(recipeID)
-			return recipeID == 10 and { recipeID = 10, name = "Learned", learned = true } or nil
-		end,
 	},
-	UIParent = {
-		GetWidth = function()
-			return 1920
-		end,
-	},
-	InCombatLockdown = function()
-		return false
-	end,
 	ScrollUtil = {
 		AddReleasedFrameCallback = noop,
 		AddInitializedFrameCallback = function(_, fn)
@@ -259,14 +233,8 @@ local env = setmetatable({
 	},
 	EventRegistry = { RegisterCallback = noop },
 	Menu = { ModifyMenu = noop },
-	ScrollBoxConstants = { RetainScrollPosition = true },
-	GRAY_FONT_COLOR = { GetRGB = noop },
-	HIGHLIGHT_FONT_COLOR = { GetRGB = noop },
 	strlower = string.lower,
 	strfind = string.find,
-	hooksecurefunc = function()
-		error("native recipe methods must stay unhooked")
-	end,
 }, { __index = _G })
 
 setfenv(assert(loadfile("UI/RecipeList.lua")), env)("SkillUpForever", ns)
@@ -401,7 +369,7 @@ recipeList.width, frame.width = 304, 673
 ns.PlanRecipeList(input, ctx)
 assert(recipeList.width == 304 and frame.width == 673, "at the client's width the list keeps its width")
 
--- An added recipe has grey source text, no craftable count, and no native click.
+-- A learned row shows the skill-up text and hands the preview the client's record.
 local function Row()
 	local row = {
 		Count = Font(),
@@ -411,19 +379,9 @@ local function Row()
 				return false
 			end,
 		},
-		SkillUps = {
-			GetWidth = function()
-				return 26
-			end,
-		},
-		mouse = true,
-		motion = true,
 		width = 276,
 		texts = {},
 	}
-	function row:GetWidth()
-		return self.width
-	end
 	function row:GetRight()
 		return self.width
 	end
@@ -436,12 +394,6 @@ local function Row()
 		self.texts[#self.texts + 1] = text
 		return text
 	end
-	function row:EnableMouse(value)
-		self.mouse, self.motion = value, value
-	end
-	function row:SetMouseMotionEnabled(value)
-		self.motion = value
-	end
 	function row:GetText()
 		return self.texts[#self.texts]
 	end
@@ -449,66 +401,14 @@ local function Row()
 end
 local row = Row()
 row.Label.width = 250 -- what the client's Init left the name
-row.Label:SetText("Ahead")
-decorate(ns, row, {
-	GetData = function()
-		return {
-			recipeInfo = {
-				recipeID = 20,
-				name = "Ahead",
-				learned = false,
-				skillUpUnlearned = {
-					recipeID = 20,
-					name = "Ahead",
-					kind = "trainer",
-					skill = 60,
-					thresholds = { 1, 25, 50, 75 },
-				},
-			},
-		}
-	end,
-})
--- The Unlearned divider already says the row is not learned, so the row gives its width to the name (#854).
-assert(row:GetText().text == "Trainer 60", "the row says only where and at what skill")
-assert(row.Label:GetWidth() == #"Ahead" * 6, "the recipe name keeps its own width beside the source text")
-assert(row.Count.shown == false, "an unlearned row has no craftable count")
-assert(row.mouse == false, "the native recipe row takes no click")
-assert(previewRows[row] and previewRows[row].recipeInfo.recipeID == 20, "the preview gets the unlearned record")
-assert(row.motion == true, "but still takes mouse motion, so it can show its tooltip")
-
--- Recycled for a learned recipe, the same row shows the ordinary row text; the row layout restores its mouse state.
+row.Label:SetText("Learned")
 local learnedData = { recipeInfo = { recipeID = 10, name = "Learned", learned = true } }
 decorate(ns, row, {
 	GetData = function()
 		return learnedData
 	end,
 })
-assert(row.mouse == false, "decoration leaves the row's mouse state to the row layout")
-assert(previewRows[row] == learnedData, "the preview gets the record after a row is recycled")
-assert(row.motion == true, "and keeps mouse motion")
-assert(row:GetText().text == "50%", "and shows the skill-up text")
+assert(previewRows[row] == learnedData, "the preview gets the client's record")
+assert(row:GetText().text == "50%", "the row shows the skill-up text")
 
--- With the row text off, an unlearned row still says where it is learned.
-ns.db.showRowText = false
-decorate(ns, row, {
-	GetData = function()
-		return {
-			recipeInfo = {
-				recipeID = 30,
-				name = "Recipe item",
-				learned = false,
-				skillUpUnlearned = {
-					recipeID = 30,
-					name = "Recipe item",
-					kind = "scroll",
-					skill = 80,
-					thresholds = { 1, 25, 50, 75 },
-				},
-			},
-		}
-	end,
-})
-assert(row:GetText().shown and row:GetText().text == "Recipe item 80", "the source stays")
-assert(previewRows[row] and previewRows[row].recipeInfo.recipeID == 30, "the preview gets the new unlearned record")
-
-print("unlearned_list_spec: setting, dedupe, width, marker, source and click: ok")
+print("unlearned_list_spec: setting, dedupe, width and learned row: ok")

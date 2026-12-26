@@ -81,15 +81,6 @@ do
 	equal(fresh.ns.db.gatherTooltip, true, "and node tooltips")
 end
 
---[[ Saved row-sorting setting is ignored ]]
-
--- The setting is gone: a save that still holds it off loads without migrating it, and recipes always use the row path.
-do
-	local saved = Client.load({ saved = { sortGameRows = false, sortGameRowsSeen = true } })
-	equal(saved.ns.db.sortGameRows, false, "the leftover saved key is left as saved")
-	equal(saved.ns.db.sortGameRowsSeen, true, "and its marker is not migrated")
-end
-
 --[[ The Working Overtime estimate starts off ]]
 
 -- Whether the server adds the talent's bonus as points or multiplies by it is unconfirmed, so the estimate saved

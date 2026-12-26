@@ -23,7 +23,7 @@ end
 ---@param text FontString
 ---@param full string?
 ---@param short string?
----@param color ColorMixin?
+---@param color ColorMixin
 local function FitLabel(row, text, full, short, color)
 	local locked = row.LockedIcon:IsShown()
 	---@type Region
@@ -61,7 +61,7 @@ local function FitLabel(row, text, full, short, color)
 	end
 	text:ClearAllPoints()
 	text:SetPoint("RIGHT", anchor, locked and "LEFT" or "RIGHT", -inset, 0)
-	text:SetTextColor((color or HIGHLIGHT_FONT_COLOR):GetRGB())
+	text:SetTextColor(color:GetRGB())
 	text:Show()
 end
 
@@ -91,11 +91,10 @@ local function DecorateRow(row, elementData)
 	end
 
 	local recipeInfo = Professions.GetHighestLearnedRecipe(info) or info
-	local entry = recipeInfo.skillUpUnlearned
 
 	-- The client's own count says how many the bags can make; give it the parentheses the list reads better
 	-- with, and keep it whether or not our row text is on.
-	local count = not entry and CraftableCount(recipeInfo.recipeID) or 0
+	local count = CraftableCount(recipeInfo.recipeID)
 	if count > 0 then
 		row.Count:SetFormattedText(" (%d) ", count)
 		row.Count:Show()
@@ -108,16 +107,6 @@ local function DecorateRow(row, elementData)
 		text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight_NoShadow")
 		text:SetJustifyH("RIGHT")
 		rowTexts[row] = text
-	end
-	-- A recipe SkillUp added sits under the Unlearned divider, which already says it is not learned: its text is
-	-- where and at what skill it is learned, grey like the names Blizzard greys.
-	if entry then
-		FitLabel(row, text, ns.LearnSourceText(entry), nil, GRAY_FONT_COLOR)
-		-- Keep Blizzard's selection script off for these partial records. The addon-owned preview button handles
-		-- clicks; the row can still raise its tooltip when the button is hidden.
-		row:EnableMouse(false)
-		row:SetMouseMotionEnabled(true)
-		return
 	end
 	if not ns.db.showRowText then
 		text:Hide()

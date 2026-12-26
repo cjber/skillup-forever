@@ -2147,8 +2147,8 @@ function ns.RouteFollowable(plan)
 	return Affordable(ExpandRoute(plan.crafts))
 end
 
--- Whether two plans walk the same recipes in the same order: the crafts, the training on the way and the ranks
--- it takes. Money, counts and colours are not part of it.
+-- Whether two plans walk the same recipes over the same skill ends: the crafts, the training on the way and
+-- the ranks it takes. Money, counts and colours are not part of it.
 ---@param a SkillUpPlan
 ---@param b SkillUpPlan
 ---@return boolean
@@ -2157,7 +2157,7 @@ local function SameSteps(a, b)
 		return false
 	end
 	for index, craft in ipairs(a.crafts) do
-		if craft.recipeID ~= b.crafts[index].recipeID then
+		if craft.recipeID ~= b.crafts[index].recipeID or craft.to ~= b.crafts[index].to then
 			return false
 		end
 	end
@@ -2445,16 +2445,24 @@ local function SpliceEarly(segments, recipeID, fromSkill, toSkill, skillUps)
 	return spliced
 end
 
----@param before SkillUpPlan
----@param after SkillUpPlan
+---@param before SkillUpSegment[]
+---@param after SkillUpSegment[]
 ---@return boolean
 local function KeepsPins(before, after)
-	local present = {}
-	for _, craft in ipairs(after.crafts) do
-		present[craft.recipeID] = true
+	local points = {}
+	for _, segment in ipairs(before) do
+		if ns.PinPreference(segment.recipeID) > 0 then
+			points[segment.recipeID] = (points[segment.recipeID] or 0) + segment.toSkill - segment.fromSkill
+		end
 	end
-	for _, craft in ipairs(before.crafts) do
-		if ns.PinPreference(craft.recipeID) > 0 and not present[craft.recipeID] then
+	for _, segment in ipairs(after) do
+		local recipeID = segment.recipeID
+		if points[recipeID] then
+			points[recipeID] = points[recipeID] - (segment.toSkill - segment.fromSkill)
+		end
+	end
+	for _, left in pairs(points) do
+		if left > 0 then
 			return false
 		end
 	end
@@ -2463,11 +2471,28 @@ end
 
 -- What a whole route costs the player, nil when a reagent has no price. plan.cost cannot rank two routes: a step
 -- that reuses earlier output is priced at what is bought, any other at its reagents' sale floor (WithSaleFloor).
+---@param snapshot SkillUpSnapshot
 ---@param plan SkillUpPlan
 ---@return number?
-local function RouteMoney(plan)
+local function RouteMoney(snapshot, plan)
 	local money = ns.PlanMoney(plan)
-	return money.unknown == 0 and money.buy + money.fees - money.sells or nil
+	if money.unknown > 0 then
+		return nil
+	end
+	local held = 0
+	for itemID, taken in pairs(expansionTakes[planExpansions[plan]] or {}) do
+		if taken > 0 then
+			if snapshot.held[itemID] == nil then
+				CountHeld(snapshot, { { itemID = itemID, quantity = 1 } })
+			end
+			local had = snapshot.held[itemID] or 0
+			if had > 0 then
+				local worth, spare = HeldWorth(snapshot, itemID)
+				held = held + ns.Model.HeldCost(worth, spare, had, math.max(had - taken, 0))
+			end
+		end
+	end
+	return money.buy + money.fees - money.sells + held
 end
 
 -- Whether later steps use every unit the early step makes.
@@ -2542,13 +2567,14 @@ end
 
 -- Making a component early can lower the route when later steps reuse it (#1314). Fresh plans try each own-profession
 -- component their steps list as a sub-craft; followed routes keep their steps.
+---@param snapshot SkillUpSnapshot
 ---@param profession SkillUpProfession
 ---@param target number
 ---@param route SkillUpTrainedRoute
 ---@param segments SkillUpSegment[] the route's steps before Finish
 ---@param basePlan SkillUpPlan
 ---@return SkillUpPlan
-local function EarlySubcrafts(profession, target, route, segments, basePlan)
+local function EarlySubcrafts(snapshot, profession, target, route, segments, basePlan)
 	local plan, modifier = basePlan, profession.modifier
 	local counts = {}
 	for _, craft in ipairs(basePlan.crafts) do
@@ -2566,7 +2592,7 @@ local function EarlySubcrafts(profession, target, route, segments, basePlan)
 	table.sort(order, function(a, b)
 		return counts[a] > counts[b] or (counts[a] == counts[b] and a < b)
 	end)
-	local cost = #order > 0 and RouteMoney(basePlan)
+	local cost = #order > 0 and RouteMoney(snapshot, basePlan)
 	if not cost then
 		return basePlan
 	end
@@ -2590,12 +2616,14 @@ local function EarlySubcrafts(profession, target, route, segments, basePlan)
 				local best = SearchEnds(ends, function(toSkill)
 					ns.PlanCheckpoint()
 					local spliced = SpliceEarly(segments, recipeID, fromSkill, toSkill, ups)
+					if not KeepsPins(segments, spliced) then
+						return { plan = plan, cost = math.huge, accepted = false, segments = spliced }
+					end
 					local trial = Finish(profession, target, TrialRoute(route, CopySegments(spliced)))
-					local valid = KeepsPins(plan, trial)
-						and ReusesEarly(trial, recipeID, fromSkill, toSkill, quantity, modifier)
+					local valid = ReusesEarly(trial, recipeID, fromSkill, toSkill, quantity, modifier)
 						and trial.reached >= plan.reached
 						and (trial.completion or 0) >= minCompletion - 1e-9
-					local trialCost = valid and RouteMoney(trial) or math.huge
+					local trialCost = valid and RouteMoney(snapshot, trial) or math.huge
 					return {
 						plan = trial,
 						cost = trialCost,
@@ -2620,7 +2648,7 @@ local function FreshPlan(profession, target)
 	local route = ns.Model.PlanWithTraining(snapshot, Trainable(profession, snapshot))
 	local segments = CopySegments(route.segments)
 	local plan = Finish(profession, target, route)
-	return EarlySubcrafts(profession, target, route, segments, plan)
+	return EarlySubcrafts(snapshot, profession, target, route, segments, plan)
 end
 
 ---@param profession SkillUpProfession

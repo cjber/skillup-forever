@@ -5,7 +5,7 @@ local Client = dofile("tests/client.lua")
 local equal = Client.equal
 
 local TAILORING, WOOL_CLOTH, BOLT = 197, 2592, 2964
-local WOOLEN_VEST = 2402
+local WOOLEN_VEST, HEAVY_GLOVES = 2402, 3840
 local KNOWN = {
 	[2963] = true,
 	[2964] = true,
@@ -97,6 +97,16 @@ local function HasSubcraft(plan, recipeID)
 		end
 	end
 	return false
+end
+
+local function PinnedPoints(plan, recipeID)
+	local points = 0
+	for _, craft in ipairs(plan.crafts) do
+		if craft.recipeID == recipeID then
+			points = points + craft.to - craft.from + (craft.subcraftSkill or 0)
+		end
+	end
+	return points
 end
 
 -- A cooldown holds the early pass off for bolts, so the same route is planned without the pass's step.
@@ -204,6 +214,35 @@ do
 	)
 end
 
+-- Held cloth is worth what selling it would give up, so early bolts using more cloth are not cheaper.
+do
+	local known = { [BOLT] = true, [8467] = true }
+	local function Setup(client)
+		client.items[WOOL_CLOTH] = { name = "Wool Cloth", sell = 60 }
+		client.bags[WOOL_CLOTH] = 600
+	end
+	local _, heldNs = Tailoring({ known = known, setup = Setup })
+	equal(heldNs.HeldWorth(WOOL_CLOTH), 60, "the held cloth is worth its sale price")
+	local held = Plan(heldNs)
+	local base, baseNs = BasePlan({ known = known, setup = Setup })
+	local function RealCost(nodeNs, routePlan)
+		local money = nodeNs.PlanMoney(routePlan)
+		assert(money.unknown == 0, "the route has no unknown prices")
+		local heldWorth = 0
+		for _, item in ipairs(nodeNs.RouteReagents(routePlan)) do
+			if (item.have or 0) > 0 then
+				heldWorth = heldWorth + item.have * nodeNs.HeldWorth(item.itemID)
+			end
+		end
+		return money.buy + money.fees - money.sells + heldWorth
+	end
+	local heldCost, baseCost = RealCost(heldNs, held), RealCost(baseNs, base)
+	assert(
+		heldCost <= baseCost,
+		string.format("the held route is not dearer than the base route: %.1f vs %.1f", heldCost, baseCost)
+	)
+end
+
 -- A component that already has its own step on the base route is extended by the same splice.
 do
 	local _, ownNs = Tailoring({ rank = 70 })
@@ -290,6 +329,23 @@ do
 	assert(#Crafts(pinned, WOOLEN_VEST) > 0, "the pinned recipe stays on the route")
 end
 
+-- A pinned recipe keeps every skill point it covered before the early splice.
+do
+	local function PinGloves(_, nodeNs)
+		nodeNs.SetPinned(HEAVY_GLOVES, true)
+	end
+	local _, pinNs = Tailoring({ setup = PinGloves })
+	local pinned = Plan(pinNs)
+	local base, baseNs = BasePlan({ setup = PinGloves })
+	local covered, baseCovered = PinnedPoints(pinned, HEAVY_GLOVES), PinnedPoints(base, HEAVY_GLOVES)
+	assert(baseCovered > 0, "the base route uses the pinned recipe")
+	assert(
+		covered >= baseCovered,
+		string.format("the pinned recipe keeps its skill points: %d vs %d", covered, baseCovered)
+	)
+	assert(baseNs.PinPreference(HEAVY_GLOVES) > 0, "the fixture pins the gloves")
+end
+
 -- A followed route keeps its steps after a skill point: Advance does not run the early pass again.
 do
 	local followed, followedNs = Tailoring()
@@ -308,6 +364,42 @@ do
 	local lastAfter = after.crafts[#after.crafts]
 	equal(lastAfter.recipeID, lastBefore.recipeID, "the followed route keeps its later steps")
 	equal(lastAfter.to, lastBefore.to, "the followed route keeps the later step's end")
+end
+
+-- A followed route keeps its step ends when a price changes without a replan.
+do
+	local _, followedNs = Tailoring()
+	local first = Plan(followedNs)
+	local before = {}
+	for index, craft in ipairs(first.crafts) do
+		before[index] = { recipeID = craft.recipeID, to = craft.to }
+	end
+	followedNs.db.vendor[WOOL_CLOTH] = 25
+	followedNs.Changed("prices")
+	local after = Plan(followedNs)
+	equal(#after.crafts, #before, "the followed route keeps its step count after a price change")
+	for index, expected in ipairs(before) do
+		equal(after.crafts[index].recipeID, expected.recipeID, "the followed route keeps recipe #" .. index)
+		equal(after.crafts[index].to, expected.to, "the followed route keeps step end #" .. index)
+	end
+end
+
+-- CompletionOdds yields a checkpoint once per simulated craft.
+do
+	local checkpoint = ns.PlanCheckpoint
+	local calls = 0
+	ns.PlanCheckpoint = function()
+		calls = calls + 1
+		return checkpoint()
+	end
+	local odds = ns.Model.CompletionOdds({ 1, 10, 20, 30 }, 20, 21, 1)
+	ns.PlanCheckpoint = checkpoint
+	local crafts = #odds - 1
+	assert(crafts > 1, "the odds span several crafts")
+	assert(
+		calls >= crafts,
+		string.format("CompletionOdds checkpoints each craft: %d calls for %d crafts", calls, crafts)
+	)
 end
 
 -- An unpriced reagent adds no cost to StepCost, so its plan must not gain an early step that looks like a saving.
@@ -333,7 +425,7 @@ do
 	equal(#Crafts(unknown, BOLT), 0, "an unpriced reagent does not create an early bolt step")
 	local unpriced
 	for _, craft in ipairs(unknown.crafts) do
-		if ns.StepCost(craft.recipeID, craft.crafts, craft) == nil then
+		if unknownNs.StepCost(craft.recipeID, craft.crafts, craft) == nil then
 			unpriced = craft
 		end
 	end

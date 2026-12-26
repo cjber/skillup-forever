@@ -351,8 +351,8 @@ function C.Trainers(skillLine, cap)
 end
 
 -- The trainers who teach one recipe, as classic-db's npc_trainer rows say. A trainer teaches only the
--- recipes it lists, which is not the same as every recipe up to the rank cap it teaches (#722). Nil for a
--- recipe no trainer teaches.
+-- recipes it lists, which is not the same as every recipe up to the rank cap it teaches (#722). Nil when
+-- the bundled data lists no trainer for the recipe.
 ---@param recipeID integer
 ---@return integer[]?
 function C.RecipeTrainers(recipeID)

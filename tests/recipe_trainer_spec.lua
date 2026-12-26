@@ -7,6 +7,7 @@ local equal = Client.equal
 
 local LEATHERWORKING = 165
 local BARBARIC_SHOULDERS, GUARDIAN_GLOVES, JOURNEYMAN_ONLY, UNA_ONLY = 7151, 7156, 7147, 7400
+local POULTICE = 1259342
 -- Una (Thunder Bluff), Telonis (Darnassus), Drakk Stonehand (Aerie Peak), Randal Worth (a journeyman).
 local DRAKK, UNA, TELONIS, RANDAL = 11097, 3007, 4212, 11096
 local THREAD, UNA_SCROLL = 2996, 900001
@@ -78,6 +79,26 @@ local function Load(faction, level, withQuestie, onlyRecipe)
 	return c, c.ns.PlayerProfessions()[LEATHERWORKING]
 end
 
+local function TrainerLines(client, profession, recipeID)
+	local lines = {}
+	local G = client.G
+	G.GameTooltip_AddInstructionLine = function() end
+	G.GameTooltip_AddNormalLine = function() end
+	G.GameTooltip_AddDisabledLine = function() end
+	G.GameTooltip_AddColoredDoubleLine = function() end
+	G.strcmputf8i = function(a, b)
+		if a == b then
+			return 0
+		end
+		return a < b and -1 or 1
+	end
+	G.GameTooltip_AddColoredLine = function(_, text)
+		lines[#lines + 1] = text
+	end
+	client.ns.AddRecipeTrainer({}, profession, recipeID)
+	return lines
+end
+
 local c, leatherworking = Load("Alliance")
 local ns = c.ns
 
@@ -90,18 +111,16 @@ equal(
 )
 equal(ns.NearestRecipeTrainer(leatherworking, BARBARIC_SHOULDERS), TELONIS, "and only him for this character")
 equal(ns.NearestRecipeTrainer(leatherworking, GUARDIAN_GLOVES), TELONIS, "as for the other recipe he teaches")
-equal(
-	ns.NearestRecipeTrainer(leatherworking, UNA_ONLY),
-	nil,
-	"a recipe only the other faction's trainers teach names nobody of yours"
-)
+local unaNPC, unaNone = ns.NearestRecipeTrainer(leatherworking, UNA_ONLY)
+equal(unaNPC, nil, "a recipe only the other faction's trainers teach names nobody of yours")
+equal(unaNone, true, "and says no trainer of your faction teaches it")
 equal(ns.RecipeNPC(leatherworking, UNA_ONLY), nil, "and falls back to no other NPC either")
 
 -- Without QuestieDB nobody's place is known: that is not the same as no trainer of yours teaching it.
 local bare = Load("Alliance", 35, false)
-local bareNPC, bareKnown = bare.ns.NearestRecipeTrainer(bare.ns.PlayerProfessions()[LEATHERWORKING], BARBARIC_SHOULDERS)
+local bareNPC, bareNone = bare.ns.NearestRecipeTrainer(bare.ns.PlayerProfessions()[LEATHERWORKING], BARBARIC_SHOULDERS)
 equal(bareNPC, nil, "without QuestieDB no trainer is named")
-equal(bareKnown, false, "and the step does not claim none teaches it")
+equal(bareNone, false, "and the step does not claim none teaches it")
 
 -- A journeyman who trains no rank is not in the profession's cap list, but he teaches a recipe and is read.
 equal(ns.NearestRecipeTrainer(leatherworking, JOURNEYMAN_ONLY), RANDAL, "a recipe only a journeyman teaches names him")
@@ -116,24 +135,9 @@ equal(
 )
 
 -- The step says why it names nobody, rather than pointing at a trainer who will not talk.
-local lines = {}
-c.G.GameTooltip_AddInstructionLine = function() end
-c.G.GameTooltip_AddNormalLine = function() end
-c.G.GameTooltip_AddDisabledLine = function() end
-c.G.GameTooltip_AddColoredDoubleLine = function() end
-c.G.strcmputf8i = function(a, b)
-	if a == b then
-		return 0
-	end
-	return a < b and -1 or 1
-end
-c.G.GameTooltip_AddColoredLine = function(_, text)
-	lines[#lines + 1] = text
-end
-ns.AddRecipeTrainer({}, leatherworking, UNA_ONLY)
+local lines = TrainerLines(c, leatherworking, UNA_ONLY)
 equal(lines[1], "No trainer of your faction teaches this recipe.", "the step says no trainer of yours teaches it")
-lines = {}
-ns.AddRecipeTrainer({}, leatherworking, BARBARIC_SHOULDERS)
+lines = TrainerLines(c, leatherworking, BARBARIC_SHOULDERS)
 equal(lines[1], nil, "while a step with a trainer says nothing against it")
 equal(ns.NPCLocation(ns.NearestRecipeTrainer(leatherworking, BARBARIC_SHOULDERS)).name, "Telonis", "and names him")
 
@@ -163,6 +167,11 @@ do
 	local visit = { 400, 150, 150, side = "A" }
 	alliance.ns.db.trainer[LEATHERWORKING] = { [UNA_ONLY] = visit }
 	equal(alliance.ns.TrainingFor(profession, UNA_ONLY), visit, "a visit on this side wins")
+	local visitNPC, visitNone = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
+	equal(visitNPC, nil, "a listed recipe with a visit on this side names no NPC")
+	equal(visitNone, false, "and does not say no trainer of your faction teaches it")
+	local visitLines = TrainerLines(alliance, profession, UNA_ONLY)
+	equal(visitLines[1], nil, "the tooltip has no line against your faction teaching it")
 	visit.side = "H"
 	equal(alliance.ns.TrainingFor(profession, UNA_ONLY), nil, "a visit on the other side does not teach it")
 	visit.side = nil
@@ -211,6 +220,46 @@ do
 	visit[4] = 45
 	rules.Changed("fees")
 	equal(#rules.PlanRoute(profession).training, 0, "a newly recorded gate also removes a followed lesson")
+end
+
+do
+	-- A saved fee from a trainer of this side proves a trainer of yours teaches a recipe the bundled data lists no
+	-- trainer for (#1317).
+	local alliance, profession = Load("Alliance", 35, true, POULTICE)
+	alliance.spells[POULTICE] = "Simple Poultice"
+	alliance.ns.TrainerFees[POULTICE] = nil
+	alliance.ns.db.trainer[LEATHERWORKING] = { [POULTICE] = { 200, 90, 90, 0, side = "A" } }
+	alliance.ns.Catalogue.EnsureProfession(LEATHERWORKING)
+	alliance.Advance(0)
+	local poulticeNPC, poulticeNone = alliance.ns.NearestRecipeTrainer(profession, POULTICE)
+	equal(poulticeNPC, nil, "a recipe with no listed trainer names no NPC")
+	equal(poulticeNone, false, "and does not say no trainer of your faction teaches it")
+	local poulticeLines = TrainerLines(alliance, profession, POULTICE)
+	equal(poulticeLines[1], nil, "the tooltip never says no trainer of your faction teaches this recipe")
+	local trainStep
+	for _, step in ipairs(alliance.G.SkillUpForever.API.Professions({ steps = 25 })[1].steps) do
+		if step.kind == "train" and step.spellID == POULTICE then
+			trainStep = step
+		end
+	end
+	equal(
+		trainStep and trainStep.detail,
+		"Leatherworking trainer \194\183 200c",
+		"the public API step detail says the profession trainer and the saved fee"
+	)
+end
+
+do
+	-- Two trainers of yours, neither on this continent, and nothing to rank them by: none is named, but the recipe
+	-- is still known to be taught by your faction (#1317).
+	local alliance, profession = Load("Alliance", 35, true, UNA_ONLY)
+	alliance.ns.TrainerSets[3] = { TELONIS, DRAKK }
+	alliance.player.instance = 1
+	alliance.ns.Catalogue.EnsureProfession(LEATHERWORKING)
+	alliance.Advance(0)
+	local npcID, none = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
+	equal(npcID, nil, "two usable trainers off this continent name nobody")
+	equal(none, false, "and do not claim no trainer of yours teaches it")
 end
 
 Client.report("recipe_trainer_spec")

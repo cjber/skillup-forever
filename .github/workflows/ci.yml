@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       # Every tool version below lives in this checkout's tools/toolchain.json, which the action reads (its manifest
       # input defaults to that file, resolved against the workspace) and installs and verifies each pin from.
-      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
+      - uses: cjber/forever-core/.github/actions/toolchain@d0df15896f6d5630e2b96e2f4b164138e46b1bde # main
         with:
           tools: lua stylua
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -100,7 +100,7 @@ jobs:
           persist-credentials: false
       # Every tool version below lives in this checkout's tools/toolchain.json, which the action reads (its manifest
       # input defaults to that file, resolved against the workspace) and installs and verifies each pin from.
-      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
+      - uses: cjber/forever-core/.github/actions/toolchain@d0df15896f6d5630e2b96e2f4b164138e46b1bde # main
         with:
           tools: lua luals wowlua_ls
       - run: tools/typecheck.sh
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false
       # Every tool version below lives in this checkout's tools/toolchain.json, which the action reads (its manifest
       # input defaults to that file, resolved against the workspace) and installs and verifies each pin from.
-      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
+      - uses: cjber/forever-core/.github/actions/toolchain@d0df15896f6d5630e2b96e2f4b164138e46b1bde # main
         with:
           tools: gitleaks
       - name: Gitleaks over the full history
@@ -206,7 +206,7 @@ jobs:
           persist-credentials: false
       # Every tool version below lives in this checkout's tools/toolchain.json, which the action reads (its manifest
       # input defaults to that file, resolved against the workspace) and installs and verifies each pin from.
-      - uses: cjber/forever-core/.github/actions/toolchain@9701fc4bdbaeed03240c831ff4e7f78f2c4511ae # main
+      - uses: cjber/forever-core/.github/actions/toolchain@d0df15896f6d5630e2b96e2f4b164138e46b1bde # main
         with:
           tools: lua
       # .pkgmeta's manual changelog, which the release fills with the version's entry.

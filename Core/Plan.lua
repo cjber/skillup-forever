@@ -1876,13 +1876,14 @@ local plans = {}
 -- The route each profession is following: the plan last handed out, the key it was planned for, and the bag
 -- change it was last checked against. Prices, bags, recipes and fees moving replan into a fresh route, but the
 -- player is shopping for this one, so while every step of it can still be walked its recipes and their order are
--- kept (#621). A key the player asked for (a new target, the collect switch, a level) is another route and is
+-- kept (#621). A key the player asked for (a new target, the collect switch) is another route and is
 -- committed in its place.
 ---@class SkillUpFollowedRoute
 ---@field key string
 ---@field intent string
 ---@field base number
 ---@field cap number
+---@field level integer The character level it was planned at.
 ---@field plan SkillUpPlan
 ---@field bags integer The bag change it was last checked against.
 ---@field epoch integer The plan drop it was planned under.
@@ -2189,6 +2190,7 @@ local function Commit(skillLine, key, intent, plan)
 	if entry then
 		entry.replace = nil
 		entry.key, entry.intent, entry.base, entry.cap = key, intent, plan.profession.base, plan.profession.max
+		entry.level = UnitLevel("player") or 0
 		entry.plan, entry.bags, entry.epoch, entry.recipes = plan, bagEpoch, planEpoch, recipeEpoch
 	else
 		committed[skillLine] = {
@@ -2196,6 +2198,7 @@ local function Commit(skillLine, key, intent, plan)
 			intent = intent,
 			base = plan.profession.base,
 			cap = plan.profession.max,
+			level = UnitLevel("player") or 0,
 			plan = plan,
 			bags = bagEpoch,
 			epoch = planEpoch,
@@ -2658,12 +2661,11 @@ end
 ---@param profession SkillUpProfession
 ---@return string
 local function Intent(profession)
-	-- The collect mode prices gathered reagents differently (#190), and player level changes usable buffs (#357).
+	-- The collect mode prices gathered reagents differently (#190).
 	return table.concat({
 		profession.modifier,
 		ns.db.routeTargets[profession.skillLine] or "",
 		ns.CollectMode(),
-		UnitLevel("player") or 0,
 	}, ":")
 end
 
@@ -2682,6 +2684,8 @@ function ns.PlanRoute(profession)
 	end
 	local target = RouteTarget(profession)
 	local intent = Intent(profession)
+	-- A level gained changes usable buffs (#357) and what a trainer teaches, but not the route the player chose.
+	local level = UnitLevel("player") or 0
 	local cache = plans[skillLine]
 	if not cache then
 		cache = { plans = {}, order = {}, bags = {} }
@@ -2707,22 +2711,13 @@ function ns.PlanRoute(profession)
 		and kept.intent == intent
 		and profession.base >= kept.base
 		and profession.base < kept.plan.reached
-		-- A route that stopped short is followed like any other, until the recipes move: one learned since may
-		-- carry it on, which a fresh plan finds.
-		and (kept.recipes == recipeEpoch or kept.plan.reached == kept.plan.target)
+		-- A route that stopped short is followed like any other, until the recipes or the character's level move:
+		-- one learned, or teachable, since may carry it on, which a fresh plan finds.
+		and (kept.plan.reached == kept.plan.target or (kept.recipes == recipeEpoch and kept.level == level))
 	then
-		local sameCap = profession.max == kept.cap
-		local trainedRank = false
-		if profession.max > kept.cap then
-			for _, rank in ipairs(kept.plan.ranks) do
-				if rank.cap == profession.max then
-					trainedRank = true
-					break
-				end
-			end
-		end
-		local sameProgress = sameCap and profession.base == kept.base
-		if trainedRank or (sameCap and not sameProgress) then
+		-- A rank or a character level gained on the way keeps the route it was gained on (#1322).
+		local sameProgress = profession.max == kept.cap and level == kept.level and profession.base == kept.base
+		if profession.max >= kept.cap and not sameProgress then
 			if kept.epoch == planEpoch then
 				-- Crafting moved only skill and bags: the route's own steps are walked again, with no search of
 				-- every recipe on each skill point gained.
@@ -2741,7 +2736,7 @@ function ns.PlanRoute(profession)
 	if replannedTarget then
 		target = replannedTarget
 	end
-	local key = table.concat({ profession.skill, profession.max, target, intent }, ":")
+	local key = table.concat({ profession.skill, profession.max, target, intent, level }, ":")
 	if not advanced and kept and kept.bags ~= bagEpoch then
 		local expanded = ExpandRoute(kept.plan.crafts)
 		if not Affordable(expanded) then
@@ -2817,7 +2812,7 @@ end)
 ---@param intent string
 ---@return string
 local function PlanInputs(profession, intent)
-	return table.concat({ profession.skill, profession.base, profession.max, intent }, ":")
+	return table.concat({ profession.skill, profession.base, profession.max, intent, UnitLevel("player") or 0 }, ":")
 end
 
 -- Views can keep showing the last route for this intent while a fresh one is being built.
@@ -2842,6 +2837,7 @@ function ns.TrackedPlan(profession)
 		and kept.bags == bagEpoch
 		and kept.base == profession.base
 		and kept.cap == profession.max
+		and kept.level == (UnitLevel("player") or 0)
 		and kept.plan.profession.skill == profession.skill
 	then
 		return ns.PlanRoute(profession), false

@@ -1,10 +1,10 @@
 -- Run from the repository root: luajit tests/planner_spec.lua
 -- A training search keeps what one re-plan works out for the next (the planner in Core/Model.lua). It must plan
 -- exactly what re-planning every candidate from scratch planned. That full replan is kept below as the
--- reference, with the same route cost rule (net and time, and a free or profitable recipe's extra crafts at
--- its reagents and time), and both run on seeded random snapshots and on a character half-way through five
--- professions with every reagent priced. Equal means equal: the same segments, crafts, costs and training,
--- every number to the last bit.
+-- reference, with the same route cost rule (net and time, and a profitable recipe's extra crafts beyond the
+-- crafts a step's points need at its reagents and time), and both run on seeded random snapshots and on a
+-- character half-way through five professions with every reagent priced. Equal means equal: the same
+-- segments, crafts, costs and training, every number to the last bit.
 local Client = dofile("tests/client.lua")
 local equal = Client.equal
 
@@ -135,8 +135,12 @@ function Reference.Route(snapshot)
 		segment.crafts =
 			Reference.CoveredCrafts(thresholds[recipeID], segment.fromSkill, segment.toSkill, segment.skillUps)
 		route.money = route.money + segment.cost * segment.crafts
+		local needed = math.ceil((segment.toSkill - segment.fromSkill) / math.max(segment.skillUps or 1, 1))
 		route.expectedCost = route.expectedCost
-			+ (Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
+			+ (
+				Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST, needed)
+				or 0
+			)
 	end
 	return route
 end
@@ -149,8 +153,12 @@ function Reference.BudgetRoute(route, restockCost)
 	for index, segment in ipairs(route.segments) do
 		segment.crafts = budgets[index]
 		route.money = route.money + segment.cost * segment.crafts
+		local needed = math.ceil((segment.toSkill - segment.fromSkill) / math.max(segment.skillUps or 1, 1))
 		route.expectedCost = route.expectedCost
-			+ (Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
+			+ (
+				Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST, needed)
+				or 0
+			)
 	end
 	return route
 end

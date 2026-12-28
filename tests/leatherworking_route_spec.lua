@@ -111,4 +111,73 @@ equal(spreadDominant ~= nil, true, "the route still has a largest reagent")
 equal(spreadDominant and spreadDominant.share < 0.5, true, "but it is less than half the route")
 equal(spread.ns.RouteNotice(spreadPlan), nil, "a spread-out route never produces a notice")
 
+-- Issue #1327: a multi-point profitable segment must not charge reagents for the crafts its points need.
+local NIGHTSCAPE_PANTS, BIG_VOODOO_PANTS = 10548, 10560
+local EXPERT_KNOWN = { 10507, 10511, 14930 }
+local EXPERT_AUCTION = {
+	[4304] = 456,
+	[4291] = 439,
+	[8343] = 1737,
+	[8167] = 418,
+	[8151] = 150,
+	[8152] = 598,
+	[8189] = 11030,
+	[8386] = 2500,
+	[8389] = 1399,
+}
+
+local function UsesRecipe(plan, recipeID)
+	for _, craft in ipairs(plan.crafts) do
+		if craft.recipeID == recipeID then
+			return true
+		end
+	end
+	return false
+end
+
+local function ExpertPlan(craftValue, pinned)
+	local c = Client.load({})
+	c.level = 55
+	c.player.faction = "Alliance"
+	c.professions = { { name = "Leatherworking", id = LEATHERWORKING, rank = 201, max = 225 } }
+	for _, recipeID in ipairs(EXPERT_KNOWN) do
+		c.known[recipeID] = true
+	end
+	for itemID, price in pairs(EXPERT_AUCTION) do
+		c.auction[itemID] = price
+	end
+	c.ns.db.craftValue = craftValue
+	c.ns.db.routeTargets[LEATHERWORKING] = 225
+	for _, recipeID in ipairs(pinned or {}) do
+		c.ns.SetPinned(recipeID, true)
+	end
+	c.ns.Changed("prices")
+	c.ns.Changed("settings")
+	local plan = c.ns.PlanRoute(c.ns.RouteProfessions()[LEATHERWORKING])
+	return plan, c.ns.PlanMoney(plan)
+end
+
+local vendorPlan, vendorMoney = ExpertPlan("vendor")
+local pinnedPlan, pinnedMoney = ExpertPlan("vendor", { 10507, NIGHTSCAPE_PANTS })
+equal(vendorPlan.reached, 225, "unpinned vendor route reaches 225")
+equal(UsesRecipe(vendorPlan, NIGHTSCAPE_PANTS), true, "unpinned vendor route uses Nightscape Pants")
+equal(UsesRecipe(vendorPlan, BIG_VOODOO_PANTS), false, "unpinned vendor route avoids Big Voodoo Pants")
+equal(
+	vendorMoney.buy + vendorMoney.fees - vendorMoney.sells <= pinnedMoney.buy + pinnedMoney.fees - pinnedMoney.sells,
+	true,
+	"unpinned vendor route net is no worse than the pinned route's"
+)
+equal(pinnedPlan.reached, 225, "pinned vendor route reaches 225")
+equal(UsesRecipe(pinnedPlan, 10507), true, "pinning a recipe still keeps it on the route")
+equal(UsesRecipe(pinnedPlan, NIGHTSCAPE_PANTS), true, "pinned Nightscape Pants stays on the route")
+
+local auctionPlan = ExpertPlan("auction")
+equal(auctionPlan.reached, 225, "auction resale route reaches 225")
+equal(UsesRecipe(auctionPlan, NIGHTSCAPE_PANTS), true, "auction resale route uses Nightscape Pants")
+equal(UsesRecipe(auctionPlan, BIG_VOODOO_PANTS), false, "auction resale route avoids Big Voodoo Pants")
+
+local noValuePlan, noValueMoney = ExpertPlan("none")
+equal(noValuePlan.reached, 225, "route with resale off reaches 225")
+equal(noValueMoney.sells, 0, "route with resale off counts no craft sales")
+
 Client.report("leatherworking_route_spec")

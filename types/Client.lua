@@ -182,10 +182,6 @@ AuctionHouseFrame = nil
 
 ---@class SkillUpTreeProvider : SkillUpBaseDataProvider
 ---@field GetRootNode fun(self: SkillUpTreeProvider): SkillUpTreeNode
----@field Insert fun(self: SkillUpTreeProvider, data: SkillUpRecipeNodeData): SkillUpTreeNode
-
----@return SkillUpTreeProvider
-function CreateTreeDataProvider() end
 
 ---@class SkillUpScrollBox : Frame
 ---@field ScrollToBegin fun(self: SkillUpScrollBox)
@@ -201,7 +197,6 @@ function CreateTreeDataProvider() end
 ---@field GetDerivedScrollRange fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDerivedScrollOffset fun(self: SkillUpRecipeScrollBox): number
 ---@field GetDataProvider fun(self: SkillUpRecipeScrollBox): SkillUpTreeProvider?
----@field SetDataProvider fun(self: SkillUpRecipeScrollBox, provider: SkillUpBaseDataProvider, retain?: boolean|integer)
 ---@field ForEachFrame fun(self: SkillUpRecipeScrollBox, callback: fun(frame: SkillUpRecipeRow, elementData: SkillUpTreeNode))
 
 ---@class SkillUpScrollBarThumb : Button

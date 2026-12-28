@@ -32,8 +32,7 @@ local function Open(sim, settings)
 	sim:tick(0.3)
 end
 
--- The recipe rows on screen, top to bottom: the client's own, then the unlearned rows SkillUp draws below them when it
--- moves the game's rows instead of replacing the list.
+-- The recipe rows on screen, top to bottom: the client's own, then the unlearned rows SkillUp draws below them.
 local function Rows(sim, list)
 	local rows = sim:recipeRows()
 	for _, child in ipairs({ list:GetChildren() }) do
@@ -72,33 +71,41 @@ local function AssertTogether(sim)
 	end
 end
 
-for _, moved in ipairs({ true, false }) do
-	local list = moved and "" or ", replaced list"
+for _, savedOff in ipairs({ false, true }) do
+	local list = savedOff and ", saved setting off" or ""
+	local function Settings(settings)
+		if savedOff then
+			settings.sortGameRows = false
+			settings.sortGameRowsSeen = true
+		end
+		return settings
+	end
 
 	scenario("Learned and unlearned recipes show together in the client's order" .. list, {
 		addons = ForeverCore.addons(),
 	}, function(sim)
-		Open(sim, { showUnlearned = true, sortGameRows = moved, sortGameRowsSeen = true })
+		Open(sim, Settings({ showUnlearned = true }))
 		AssertTogether(sim)
 	end)
 
 	scenario("Learned and unlearned recipes show together when sorted" .. list, {
 		addons = ForeverCore.addons(),
 	}, function(sim)
-		Open(sim, {
-			showUnlearned = true,
-			sortMode = "skill",
-			unlearnedSortMode = "newest",
-			sortGameRows = moved,
-			sortGameRowsSeen = true,
-		})
+		Open(
+			sim,
+			Settings({
+				showUnlearned = true,
+				sortMode = "skill",
+				unlearnedSortMode = "newest",
+			})
+		)
 		AssertTogether(sim)
 	end)
 
 	scenario("Turning List unlearned recipes on with the window open keeps the learned recipes" .. list, {
 		addons = ForeverCore.addons(),
 	}, function(sim)
-		Open(sim, { sortGameRows = moved, sortGameRowsSeen = true })
+		Open(sim, Settings({}))
 		sim.run(function()
 			sim.G.Settings.SetValue("SkillUpForever_showUnlearned", true)
 		end)

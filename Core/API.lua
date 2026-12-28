@@ -204,20 +204,20 @@ local function Train(profession, text, cap, fee)
 end
 
 -- A recipe a trainer teaches: the nearest trainer who teaches that one, never one whose rank cap covers it
--- but who does not offer it (#722). A recipe only the other faction's trainers teach says so in the detail.
+-- but who does not offer it (#722). When no trainer of your faction teaches it, the detail says so.
 ---@param profession SkillUpProfession
 ---@param text string
 ---@param training SkillUpPlanTraining
 ---@return SkillUpAPIStep
 ---@return (fun(): integer?)?
 local function RecipeTrain(profession, text, training)
-	local trainer, known = ns.NearestRecipeTrainer(profession, training.recipeID)
+	local trainer, none = ns.NearestRecipeTrainer(profession, training.recipeID)
 	local step = {
 		kind = "train",
 		text = text,
 		detail = Detail(
 			trainer,
-			known and L["No trainer of your faction teaches this recipe."]
+			none and L["No trainer of your faction teaches this recipe."]
 				or string.format(L["%s trainer"], profession.name),
 			training.fee
 		),

@@ -1,8 +1,7 @@
 -- luacheck: read globals scenario ADDON
--- #1201, #1203: replacing ScrollBox's data provider causes Blizzard's recipe selection to write
--- SchematicForm.currentRecipeInfo under SkillUp's taint, which then taints BankPanel.bankType when the bank opens
--- beside Professions and blocks bag right-clicks. With sortGameRows on, UI/RecipeRows.lua leaves the client's
--- provider and nodes alone and moves the client's own row frames with ClearAllPoints/SetPoint.
+-- #1201, #1203: UI/RecipeRows.lua leaves the client's provider and nodes alone and moves the client's own row
+-- frames with ClearAllPoints/SetPoint, keeping SchematicForm.currentRecipeInfo and BankPanel.bankType secure when
+-- the bank opens beside Professions.
 -- This scenario verifies clicks on moved rows, crafting (Create and Create All), scrolling via wheel and scrollbar,
 -- offscreen rows staying non-hittable, SkillUp-owned unlearned rows opening the preview, collapsed categories falling
 -- back cleanly to the client's own order, and MayReorder (gamepad) restoring the client's layout.
@@ -179,14 +178,13 @@ end
 
 for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 	scenario(
-		"sortGameRows: moved row selects, crafts, scrolls and hides offscreen rows under " .. mode,
+		"moved row selects, crafts, scrolls and hides offscreen rows under " .. mode,
 		{ addons = ForeverCore.addons() },
 		function(sim)
 			local crafts = SetupCooking(sim, mode == "cost" and 40 or 0)
 			sim:login({
 				savedVariables = {
 					SkillUpForeverDB = {
-						sortGameRows = true,
 						sortMode = mode,
 						priceSource = "naowh",
 						craftValue = "auction",
@@ -327,14 +325,13 @@ for _, mode in ipairs({ "skill", "newest", "chance", "cost", "profit" }) do
 end
 
 scenario(
-	"sortGameRows: unlearned preview, collapsed category, gamepad restore and reopen",
+	"unlearned preview, collapsed category, gamepad restore and reopen",
 	{ addons = ForeverCore.addons() },
 	function(sim)
 		SetupCooking(sim, 0)
 		sim:login({
 			savedVariables = {
 				SkillUpForeverDB = {
-					sortGameRows = true,
 					sortMode = "cost",
 					showUnlearned = true,
 					priceSource = "naowh",
@@ -403,14 +400,13 @@ scenario(
 )
 
 scenario(
-	"sortGameRows: selecting an offscreen recipe scrolls it into view without jumping on visible clicks or wheel",
+	"selecting an offscreen recipe scrolls it into view without jumping on visible clicks or wheel",
 	{ addons = ForeverCore.addons() },
 	function(sim)
 		SetupCooking(sim, 40)
 		sim:login({
 			savedVariables = {
 				SkillUpForeverDB = {
-					sortGameRows = true,
 					sortMode = "cost",
 					priceSource = "naowh",
 					craftValue = "auction",
@@ -470,7 +466,7 @@ scenario(
 -- #1305: the client creates no row for a recipe in a collapsed category. The sort stays for the rest, and the
 -- category's own heading stays on top, so one click brings its recipes into the sort.
 scenario(
-	"sortGameRows: a collapsed category keeps the sort and its heading opens it",
+	"a collapsed category keeps the sort and its heading opens it",
 	{ addons = ForeverCore.addons() },
 	function(sim)
 		local crafts = SetupCooking(sim, 0)
@@ -540,7 +536,7 @@ scenario(
 )
 
 scenario(
-	"sortGameRows: collapsed learned categories keep the full gap above the unlearned recipes",
+	"collapsed learned categories keep the full gap above the unlearned recipes",
 	{ addons = ForeverCore.addons() },
 	function(sim)
 		SetupCooking(sim, 0)

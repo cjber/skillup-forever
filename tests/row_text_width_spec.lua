@@ -63,6 +63,9 @@ local ns = {
 	AttachRecipePreview = function()
 		return noop
 	end,
+	AttachRecipeRows = function()
+		return { OnProviderChanged = noop, OnFrameChanged = noop, Invalidate = noop }
+	end,
 	Print = function(message)
 		error(message)
 	end,

@@ -505,19 +505,19 @@ local function RecipeTrainers(recipeID)
 end
 
 -- The nearest trainer, of your faction, who teaches one recipe. A trainer whose rank cap covers the recipe
--- is not enough: only one who lists it will talk (#722). Nil until the trainers are read, and nil when no
--- trainer of your faction teaches it; `known` is false while nobody could say where one stands, so a caller
--- does not read that as none teaching it.
+-- is not enough: only one who lists it will talk (#722). Nil until the trainers are read, or when none can
+-- be named. `none` is true only when it is known that no trainer of your faction teaches it.
 ---@param profession SkillUpContext
 ---@param recipeID integer
 ---@param byTravel boolean?
 ---@return integer? npcID
----@return boolean known
+---@return boolean none
 function ns.NearestRecipeTrainer(profession, recipeID, byTravel)
 	if not C.EnsureProfession(profession.skillLine) then
 		return nil, false
 	end
-	return ns.NearestNPC(RecipeTrainers(recipeID), byTravel), C.Hint(true) == nil
+	local none = C.RecipeTrainersUnusable(recipeID) and ns.ListedTraining(profession, recipeID) == nil
+	return ns.NearestNPC(RecipeTrainers(recipeID), byTravel), none
 end
 
 -- Whether a click could name a trainer of a recipe by travel time: what a draw asks when the straight line picks
@@ -595,14 +595,14 @@ function ns.AddNearest(tooltip, label, npcID)
 	GameTooltip_AddInstructionLine(tooltip, L["Click for a waypoint."])
 end
 
--- Under a training step: the nearest trainer who teaches that recipe, or that none of your faction does. While
--- the trainers are still being read it says what to install, as AddNearest does.
+-- Under a training step: the nearest trainer who teaches that recipe, or that none of your faction does when that is
+-- known. With no trainer to name it says what to install, as AddNearest does.
 ---@param tooltip GameTooltip
 ---@param profession SkillUpContext
 ---@param recipeID integer
 function ns.AddRecipeTrainer(tooltip, profession, recipeID)
-	local npcID, known = ns.NearestRecipeTrainer(profession, recipeID, true)
-	if npcID or not known then
+	local npcID, none = ns.NearestRecipeTrainer(profession, recipeID, true)
+	if npcID or not none then
 		ns.AddNearest(tooltip, L["Nearest trainer"], npcID)
 		return
 	end

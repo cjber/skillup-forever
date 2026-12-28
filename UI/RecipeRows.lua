@@ -7,8 +7,8 @@ end
 
 -- Sorts and filters the crafting page's recipe list by moving the client's own row frames with
 -- ClearAllPoints/SetPoint, leaving the client's ScrollBox data provider, tree nodes and selection untouched.
--- On unless ns.db.sortGameRows is off (read once on attach): keeps SchematicForm.currentRecipeInfo and
--- BankPanel.bankType untainted when the bank opens beside Professions (#1201, #1203).
+-- Keeps SchematicForm.currentRecipeInfo and BankPanel.bankType untainted when the bank opens beside
+-- Professions (#1201, #1203).
 
 local BOX_LEFT, BOX_TOP, BOX_RIGHT, BOX_BOTTOM = 8, -35, -20, 5
 local RIGHT_PADDING = 5

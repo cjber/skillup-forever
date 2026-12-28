@@ -1,5 +1,5 @@
 -- Run from the repository root: luajit tests/recipe_rows_spec.lua
--- Focused unit spec for UI/RecipeRows.lua, UI/RecipePreview.lua row-view state, and sortGameRows mode lock.
+-- Focused unit spec for UI/RecipeRows.lua and UI/RecipePreview.lua row-view state.
 local function noop() end
 
 local Region = {}
@@ -624,22 +624,33 @@ local function Harness(dbInit, opts)
 	}
 end
 
--- Attach-time mode lock: flipping sortGameRows mid-session does not switch modes.
+-- A save that still holds the removed row-sorting setting off uses the row path and never calls SetDataProvider.
 do
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = false })
+	local h = Harness({
+		sortMode = "skill",
+		unlearnedSortMode = "skill",
+		sortGameRows = false,
+		sortGameRowsSeen = true,
+	})
 	local p = makeProvider()
-	p:Insert({ recipeInfo = { recipeID = 30, name = "Beta", learned = true } })
-	p:Insert({ recipeInfo = { recipeID = 10, name = "Alpha", learned = true } })
-	h.ns.db.sortGameRows = true
-	h.setProvider(p, {})
-	assert(h.counts() == 1, "flipping sortGameRows on mid-session keeps provider replacement")
+	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
+	local n1 = cat:Insert({ recipeInfo = { recipeID = 30, name = "Beta", learned = true } })
+	local n2 = cat:Insert({ recipeInfo = { recipeID = 10, name = "Alpha", learned = true } })
+	h.setProvider(
+		p,
+		{ { h.makeRow(cat, 0, { category = true }), cat }, { h.makeRow(n1, -26), n1 }, { h.makeRow(n2, -47), n2 } }
+	)
+	h.flushAll()
+	local sdpCalls = h.counts()
+	assert(sdpCalls == 0, "a saved row-sorting setting off never calls SetDataProvider")
+	assert(h.viewport:IsShown(), "the sorted list uses the row path")
 end
 
 -- Items 1, 2, 3, 4, 5, 7: viewport visibility, box overflow hit-rect & bottom border clip, no dirty measures,
 -- exact mouse flag restore (CollapseButton, padding, motion-only), Deactivate preserves newer Blizzard anchor,
 -- and 5px right padding.
 do
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true, showRowText = true })
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", showRowText = true })
 	assert(not h.viewport:IsShown(), "item 1: viewport starts hidden while inactive")
 	assert(select(4, h.viewport:GetPoint(2)) == -25, "item 7: viewport keeps 5px right padding clear of scrollbar")
 
@@ -655,12 +666,11 @@ do
 		rows[#rows + 1] = { r, n }
 		byID[id] = r
 	end
-	h.ns.db.sortGameRows = false -- mid-session toggle must not switch modes
 	h.setProvider(p, rows)
 	h.flushAll()
 
 	local sdpCalls, selCalls = h.counts()
-	assert(sdpCalls == 0 and selCalls == 0, "sortGameRows never calls SetDataProvider or SelectRecipe")
+	assert(sdpCalls == 0 and selCalls == 0, "row sorting never calls SetDataProvider or SelectRecipe")
 	assert(h.viewport:IsShown(), "item 1: viewport shows when active")
 	assert(select(4, h.box:GetHitRectInsets()) == 112, "item 2: stretched ScrollBox bottom inset equals overflow")
 	assert(select(4, byID[10]:GetPoint(2)) == -5, "item 7: native rows keep 5px right padding")
@@ -728,7 +738,7 @@ do
 			thresholds = { i, i + 10, i + 20, i + 30 },
 		}
 	end
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", showUnlearned = true, sortGameRows = true }, {
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", showUnlearned = true }, {
 		unlearned = unlearned,
 		zeroViewportWidth = true,
 	})
@@ -775,7 +785,7 @@ end
 
 -- Item 9: 1000+ realized elements leaves the client's layout alone without stretching ScrollBox.
 do
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill" })
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
 	local n1 = cat:Insert({ recipeInfo = { recipeID = 10, name = "Bread", learned = true } })
@@ -786,7 +796,7 @@ end
 
 -- Item 12: OnRecipeSelected reveals an offscreen recipe without jumping on initial auto-select or visible clicks.
 do
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill" })
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
 	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
@@ -828,7 +838,7 @@ end
 
 -- Defect 2b: pendingRevealID is cleared on native fallback and Deactivate so old selections never reveal later.
 do
-	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill", sortGameRows = true })
+	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill" })
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
 	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
@@ -867,7 +877,7 @@ end
 -- Defect 1: WhenStale(recipeList) redecorates on every inactive exit without looping, and active -> inactive
 -- redecorates stale parked rows on the next flush without measuring in the same frame as ScrollBox re-anchor.
 do
-	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill", sortGameRows = true, showRowText = true })
+	local h = Harness({ sortMode = "blizzard", unlearnedSortMode = "skill", showRowText = true })
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
 	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}
@@ -946,7 +956,7 @@ end
 -- Defect 3: SetScrollOffset while blizzardLaidOut is pending snapshots native anchors without clearing
 -- blizzardLaidOut for the pending flush.
 do
-	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", sortGameRows = true })
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill" })
 	local p = makeProvider()
 	local cat = p:Insert({ categoryInfo = { categoryID = 1, name = "Food" } })
 	local rows, byID = { { h.makeRow(cat, 0, { category = true }), cat } }, {}

@@ -505,7 +505,7 @@ end
 -- Engineering at 1 to 125 under a 75 cap: the parent needs a same-profession maker for every craft, so the
 -- expected maker skill would carry the route to 63. Journeyman (reqSkill 50) must stay after the sub-craft
 -- step where it is reachable, before the parent crosses the old cap, not before any skill is earned.
-local function Engineering(skill, parentThresholds, subThresholds, extra)
+local function Engineering(skill, parentThresholds, subThresholds, extra, cooldown)
 	local ENGINEERING = 202
 	local PARENT, SUB = 3949, 3956
 	local ITEM, INTERMEDIATE, RAW = 9701, 9702, 9703
@@ -544,6 +544,9 @@ local function Engineering(skill, parentThresholds, subThresholds, extra)
 	client.known[PARENT], client.known[SUB] = true, true
 	client.items[ITEM] = { name = "Parent", sell = 0 }
 	client.items[INTERMEDIATE] = { name = "Intermediate", sell = 0 }
+	if cooldown then
+		planNs.RecipeData[SUB].cooldown = cooldown
+	end
 	planNs.db.routeTargets[ENGINEERING] = 125
 	planNs.Changed("target")
 	return client, planNs, planNs.PlanRoute(planNs.RouteProfessions()[ENGINEERING])
@@ -589,7 +592,8 @@ for start = 1, 60, 3 do
 	end
 end
 do
-	local _, synthNs, synthPlan = Engineering(1, { 1, 60, 70, 80 }, { 1, 30, 55, 70 })
+	-- A cooldown keeps the maker out of the early step so this fixture still has multiple credited steps.
+	local _, synthNs, synthPlan = Engineering(1, { 1, 60, 70, 80 }, { 1, 30, 55, 70 }, nil, 1)
 	local credited = 0
 	for _, craft in ipairs(synthPlan.crafts) do
 		if (craft.subcraftSkill or 0) > 0 then

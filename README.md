@@ -72,7 +72,7 @@ With **Combine reagents in bags and bank** off, the tooltip counts bags and bank
 - Skill-up estimates include gear bonuses; whether the game counts them is unconfirmed.
 - Some Demonsage may show no required skill, as one of its two objects lists none.
 - With the gamepad interface on, the recipe list keeps the game's own order.
-- While you sort or filter, a collapsed category shows as its heading; click it to add its recipes. If you turn off **Sort the game's own rows** under **Tooltips and sorting** (takes effect after `/reload`), sorting, filtering or showing unlearned recipes can block bag right-clicks if the bank opens while Professions is open, and can block your free first bank tab; close Professions first, or run `/reload`.
+- While you sort or filter, a collapsed category shows as its heading; click it to add its recipes.
 - Herb and ore tooltips need object IDs to show skill requirements in Brazilian Portuguese. Demonsage and Heavy Thorium Vein need IDs outside English.
 - Prices need an auction scan or a price addon; until then, steps show a price unknown.
 - **Include Working Overtime estimate** is off by default. The estimate adds 4% of the base chance per rank. The 20% at rank five was fitted from 408 crafts. Lower ranks are extrapolated.

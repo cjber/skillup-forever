@@ -596,9 +596,6 @@ L["Auctionator could not start the route search."] = "Auctionator 無法開始�
 L["Farm gathered materials in Gathering Guide"] = "在 Gathering Guide 中採集材料" -- mt
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"啟用手把介面時，清單會保持遊戲本身的順序。" -- mt
-L["Sort the game's own rows"] = "排序遊戲內建列" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Recipes in a collapsed category join the list when you open it. Takes effect after /reload."] =
-	"透過移動遊戲內建的配方列來排序與篩選，而不是替換清單，用於在銀行與專業視窗同時開啟時保持背包物品可用。展開已摺疊的分類後，其中的配方會加入清單。輸入 /reload 後生效。" -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"在 SkillUp 的「路線」頁面勾選「追蹤」方塊即可再次追蹤。" -- mt
 L["Cooldown"] = "冷卻時間" -- mt

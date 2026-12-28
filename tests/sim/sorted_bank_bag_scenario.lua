@@ -1,11 +1,9 @@
 -- luacheck: read globals scenario ADDON
--- #1201, #1083: SkillUp sorts by calling ScrollBox:SetDataProvider with its own provider. Any recipe the client then
--- selects (on open or on a row click) writes SchematicForm.currentRecipeInfo under SkillUp's taint. When the bank
--- opens with Professions visible on a wide screen, BankFrame:OnShow -> OpenAllBags -> bag button
--- UpdateItemContextMatching -> ItemButtonUtil.GetItemContext reads SchematicForm.currentRecipeInfo, and
--- BankPanel.bankType is then written tainted, so right-clicking a bag item is refused.
--- With sortGameRows on, the default, SkillUp leaves the client's provider and nodes alone and moves the client's own
--- row frames with ClearAllPoints/SetPoint, keeping SchematicForm.currentRecipeInfo and BankPanel.bankType secure.
+-- #1201, #1083: SkillUp leaves the client's provider and nodes alone and moves the client's own row frames with
+-- ClearAllPoints/SetPoint. When the bank opens with Professions visible on a wide screen, BankFrame:OnShow ->
+-- OpenAllBags -> bag button UpdateItemContextMatching -> ItemButtonUtil.GetItemContext reads
+-- SchematicForm.currentRecipeInfo; keeping it secure keeps BankPanel.bankType secure so right-clicking a bag item
+-- works.
 local Secure = dofile("tests/sim/secure_flows.lua")
 local ForeverCore = dofile("tests/forever_core.lua")
 
@@ -118,26 +116,19 @@ local CASES = {
 			sortGameRows = false,
 			sortGameRowsSeen = true,
 		},
-		refused = true,
-		label = "known limitation: provider-replaced sort blocks bag clicks when the bank opens beside Professions",
+		label = "a saved row-sorting setting off keeps bag items usable under cost sort beside Professions",
 	},
 	{
 		db = { buffsOnly = true, sortGameRows = false, sortGameRowsSeen = true },
-		refused = true,
-		label = "known limitation: provider-replaced buff filter blocks bag clicks beside Professions",
+		label = "a saved row-sorting setting off keeps bag items usable under the buff filter beside Professions",
 	},
 	{
 		db = { showUnlearned = true, sortGameRows = false, sortGameRowsSeen = true },
-		refused = true,
-		label = "known limitation: showing unlearned recipes blocks bag right-clicks when the bank opens beside Professions",
+		label = "a saved row-sorting setting off keeps bag items usable with showUnlearned beside Professions",
 	},
 	{
 		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
 		label = "a sorted list keeps bag items usable by default when the bank opens beside Professions",
-	},
-	{
-		db = { sortMode = "cost", priceSource = "naowh", craftValue = "auction", sortGameRows = false },
-		label = "a sorted list saved before row sorting became the default keeps bag items usable",
 	},
 	{
 		db = { buffsOnly = true },
@@ -150,39 +141,26 @@ local CASES = {
 	{
 		db = { sortGameRows = false, sortGameRowsSeen = true },
 		unlearned = true,
-		refused = true,
-		label = "known limitation: client-listed unlearned recipes block bag clicks beside Professions",
+		label = "a saved row-sorting setting off keeps client-listed unlearned recipes usable beside Professions",
 	},
 	{
-		db = { sortGameRows = true, sortMode = "skill", priceSource = "naowh", craftValue = "auction" },
-		label = "sortGameRows keeps bag items usable and state secure under skill sort",
+		db = { sortMode = "skill", priceSource = "naowh", craftValue = "auction" },
+		label = "skill sort keeps bag items usable and state secure",
 	},
 	{
-		db = { sortGameRows = true, sortMode = "newest", priceSource = "naowh", craftValue = "auction" },
-		label = "sortGameRows keeps bag items usable and state secure under newest sort",
+		db = { sortMode = "newest", priceSource = "naowh", craftValue = "auction" },
+		label = "newest sort keeps bag items usable and state secure",
 	},
 	{
-		db = { sortGameRows = true, sortMode = "chance", priceSource = "naowh", craftValue = "auction" },
-		label = "sortGameRows keeps bag items usable and state secure under chance sort",
+		db = { sortMode = "chance", priceSource = "naowh", craftValue = "auction" },
+		label = "chance sort keeps bag items usable and state secure",
 	},
 	{
-		db = { sortGameRows = true, sortMode = "cost", priceSource = "naowh", craftValue = "auction" },
-		label = "sortGameRows keeps bag items usable and state secure under cost sort",
+		db = { sortMode = "profit", priceSource = "naowh", craftValue = "auction" },
+		label = "profit sort keeps bag items usable and state secure",
 	},
 	{
-		db = { sortGameRows = true, sortMode = "profit", priceSource = "naowh", craftValue = "auction" },
-		label = "sortGameRows keeps bag items usable and state secure under profit sort",
-	},
-	{
-		db = { sortGameRows = true, buffsOnly = true },
-		label = "sortGameRows keeps bag items usable and state secure under the buff filter",
-	},
-	{
-		db = { sortGameRows = true, showUnlearned = true },
-		label = "sortGameRows keeps bag items usable and state secure with showUnlearned",
-	},
-	{
-		db = { sortGameRows = true },
+		db = {},
 		unlearned = true,
 		label = "client-listed unlearned recipes keep bag items usable by default beside Professions",
 	},
@@ -281,28 +259,6 @@ for _, case in ipairs(CASES) do
 
 		local page = sim:openProfessions(185).CraftingPage
 		sim:advance(0.3)
-
-		if case.refused then
-			-- Known limitation with sortGameRows off: replacing the data provider taints currentRecipeInfo,
-			-- and opening the bank beside Professions taints BankPanel.bankType and blocks bag right-clicks.
-			OpenBankBesideProfessions(sim)
-			local bankTaint = SlotTaint(sim, G.BankPanel, "bankType")
-			assert(bankTaint and bankTaint.addon == ADDON, "known limitation: BankPanel.bankType is tainted by SkillUp")
-			CloseBank(sim)
-			ClickPotion(sim)
-			assert(uses == 0, "known limitation: bag right-click is blocked")
-			assert(#sim.errors == 1, "expected exactly one blocked action error, got " .. #sim.errors)
-			local refused = table.remove(sim.errors).message
-			assert(
-				refused:find("C_Container.UseContainerItem", 1, true)
-					and refused:find("BankPanel", 1, true)
-					and refused:find("bankType", 1, true),
-				"known limitation: refusal names UseContainerItem and BankPanel bankType: " .. refused
-			)
-			sim:closeProfessions()
-			sim:expectNoErrors(ADDON)
-			return
-		end
 
 		if case.collapsed then
 			CollapseAndReopen(sim, page.RecipeList.ScrollBox)

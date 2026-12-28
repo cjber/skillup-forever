@@ -640,9 +640,6 @@ L["Farm gathered materials in Gathering Guide"] =
 	"Фармить собираемые материалы в Gathering Guide" -- mt
 L["The list keeps the game's own order while the gamepad interface is on."] =
 	"Список сохраняет порядок игры, пока включён интерфейс геймпада." -- mt
-L["Sort the game's own rows"] = "Сортировать собственные строки игры" -- mt
-L["Moves the game's own recipe rows instead of replacing the list, so bag items stay usable when the bank opens beside Professions. Recipes in a collapsed category join the list when you open it. Takes effect after /reload."] =
-	"Перемещает собственные строки рецептов игры вместо замены списка, чтобы предметы в сумках оставались доступными при открытии банка рядом с окном профессий. Рецепты из свёрнутой категории появляются в списке, когда вы её раскроете. Вступает в силу после /reload." -- mt
 L["Track it again with the Track box on SkillUp's route page."] =
 	"Отслеживайте снова с помощью флажка «Отслеживать» на странице «Маршрут» в SkillUp." -- mt
 L["Cooldown"] = "Перезарядка" -- mt

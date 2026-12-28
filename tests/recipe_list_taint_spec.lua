@@ -45,64 +45,19 @@ local function Font()
 	return font
 end
 
-local function Tree(nodes)
-	return {
-		GetRootNode = function()
-			return {
-				GetNodes = function()
-					return nodes
-				end,
-			}
-		end,
-	}
+local setDataProviderCalls = 0
+local box = { callbacks = {} }
+function box:RegisterCallback(event, callback, owner)
+	self.callbacks[event] = { callback = callback, owner = owner }
 end
-
--- The client's tree provider, as CreateTreeDataProvider makes one.
-local function Provider()
-	local nodes = {}
-	return {
-		Insert = function(_, data)
-			nodes[#nodes + 1] = {
-				GetData = function()
-					return data
-				end,
-				GetNodes = function()
-					return {}
-				end,
-			}
-		end,
-		GetRootNode = function()
-			return {
-				GetNodes = function()
-					return nodes
-				end,
-			}
-		end,
-	}
+function box.GetDataProvider()
+	return nil
 end
-
-local function Box()
-	local box = { callbacks = {}, frames = {}, Show = function() end, Hide = function() end }
-	function box:RegisterCallback(event, callback, owner)
-		self.callbacks[event] = { callback = callback, owner = owner }
-	end
-	function box:GetDataProvider()
-		return self.provider
-	end
-	function box:SetDataProvider(provider)
-		self.provider = provider
-		local entry = self.callbacks.OnDataProviderReassigned
-		entry.callback(entry.owner, self)
-	end
-	function box:ForEachFrame(callback)
-		for _, pair in ipairs(self.frames) do
-			callback(pair[1], pair[2])
-		end
-	end
-	return box
+function box.SetDataProvider()
+	setDataProviderCalls = setDataProviderCalls + 1
 end
+function box.ForEachFrame() end
 
-local box = Box()
 local recipeList = { ScrollBox = box, width = 304, visible = true }
 function recipeList:GetWidth()
 	return self.width
@@ -131,7 +86,7 @@ function frame:SetWidth(width)
 end
 
 local stale, events, decorate = {}, {}, nil
-local gamepad = false
+local invalidations = {}
 local craftable = 0
 local ns = {
 	Art = { Fit = function() end, Icon = function() end },
@@ -149,7 +104,7 @@ local ns = {
 		events[event] = callback
 	end,
 	GamepadUI = function()
-		return gamepad
+		return false
 	end,
 	WhenStale = function(name, callback)
 		stale[name] = callback
@@ -160,6 +115,15 @@ local ns = {
 	AttachDetailsBar = noop,
 	AttachRecipePreview = function()
 		return noop
+	end,
+	AttachRecipeRows = function()
+		return {
+			OnProviderChanged = noop,
+			OnFrameChanged = noop,
+			Invalidate = function(redecorate)
+				invalidations[#invalidations + 1] = redecorate == true
+			end,
+		}
 	end,
 	ShowRecipeTooltip = noop,
 	HideOwnedTooltip = function() end,
@@ -219,7 +183,8 @@ local env = setmetatable({
 	EventRegistry = { RegisterCallback = noop },
 	Menu = { ModifyMenu = noop },
 	ScrollBoxConstants = { RetainScrollPosition = true },
-	CreateTreeDataProvider = Provider,
+	HIGHLIGHT_FONT_COLOR = { GetRGB = noop },
+	GRAY_FONT_COLOR = { GetRGB = noop },
 	hooksecurefunc = function()
 		error("native recipe methods must stay unhooked")
 	end,
@@ -267,70 +232,27 @@ decorate(ns, row, {
 assert(row.SkillUpText == nil, "SkillUp writes no field on the client's recipe row")
 assert(created[#created]:IsShown(), "the row text is drawn")
 
-box.frames = {
-	{
-		row,
-		{
-			GetData = function()
-				return { recipeInfo = { recipeID = 1, name = "Camp Tent" } }
-			end,
-		},
-	},
-}
-local clientData = { recipeInfo = { recipeID = 1, name = "Camp Tent", learned = true } }
-local native = Tree({
-	{
-		GetData = function()
-			return clientData
-		end,
-		GetNodes = function()
-			return {}
-		end,
-	},
-})
-box:SetDataProvider(native)
--- A sort replaces the client's provider; Default puts the client's own back in place, with no Init.
+-- A settings change invalidates the row layout in place, never rebuilding the page or replacing the provider.
 ns.db.sortMode = "skill"
-box:SetDataProvider(native)
-assert(box:GetDataProvider() ~= native, "a chosen sort replaces the client's provider")
-local sortedNodes = box:GetDataProvider():GetRootNode():GetNodes()
-assert(sortedNodes[1]:GetData() == clientData, "the sort keeps the client's own node data in the list")
--- A redraw that builds the same rows keeps the shown provider: replacing it clears the client's row selection.
-local shownSorted = box:GetDataProvider()
 stale.recipeList()
-assert(box:GetDataProvider() == shownSorted, "a redraw with the same rows keeps the shown provider")
-ns.db.sortMode = "blizzard"
-stale.recipeList()
+assert(#invalidations == 1 and invalidations[1] == true, "a settings change invalidates the rows with redecoration")
 assert(inits == 0, "a settings change never rebuilds Blizzard's crafting page")
-assert(box:GetDataProvider() == native, "Default restores the client's own provider")
-
--- With the gamepad interface on, Create was refused after the list was replaced (#313): the client's list stays.
-ns.db.sortMode = "skill"
-gamepad = true
-box:SetDataProvider(native)
-assert(box:GetDataProvider() == native, "the gamepad interface keeps the client's own list")
--- Switching to the gamepad interface with a sorted list up puts the client's own provider back, once.
-gamepad = false
-box:SetDataProvider(native)
-assert(box:GetDataProvider() ~= native, "mouse and keyboard sort the list")
-gamepad = true
+assert(setDataProviderCalls == 0, "the client's provider is never replaced")
 events.INPUT_DEVICE_INTERFACE_TRANSITION()
-assert(box:GetDataProvider() == native, "switching to the gamepad interface restores the client's own list")
-gamepad = false
-events.INPUT_DEVICE_INTERFACE_TRANSITION()
-assert(box:GetDataProvider() ~= native, "switching back sorts the list again")
-ns.db.sortMode = "blizzard"
-stale.recipeList()
+assert(#invalidations == 2 and invalidations[2] == false, "an input change invalidates the rows in place")
 
--- A row setting change redraws the rows on screen without rebuilding the page either.
+-- A row setting change redraws the rows from what they hold without rebuilding the page either.
 ns.db.showRowText = false
 craftable = 3
-stale.recipeList()
-assert(box:GetDataProvider() == native, "redrawing keeps the native provider")
+decorate(ns, row, {
+	GetData = function()
+		return { recipeInfo = { recipeID = 1, name = "Camp Tent" } }
+	end,
+})
 assert(inits == 0, "a row setting change never rebuilds Blizzard's crafting page")
 assert(row.Count:IsShown() and row.Count:GetText() == " (3) ", "the rows redraw from what they hold")
 
 assert(scripts.OnLeave == ns.HideOwnedTooltip, "leaving a row dismisses its addon tooltip")
 assert(scripts.OnHide == ns.HideOwnedTooltip, "hiding a row also dismisses its addon tooltip")
 
-print("recipe_list_taint_spec: 19 checks passed")
+print("recipe_list_taint_spec: 11 checks passed")

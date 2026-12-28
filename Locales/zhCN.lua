@@ -4,8 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["The levelling route no longer has you buy a recipe for a few crafts that do not cover its price."] =
-	"升级路线不再让你为了制作寥寥几次、不够抵消价格的配方而花钱购买。" -- mt
+L["Your levelling route no longer changes when you train the next rank or gain a character level part way through."] =
+	"在升级途中学习下一等级的专业技能或角色升级时，你的升级路线不再改变。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

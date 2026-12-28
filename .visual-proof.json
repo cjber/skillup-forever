@@ -1,23 +1,11 @@
 {
-  "input_digest": "4d8d1cacd1ac08e727eec14d5de0f8bdb72d1650bc20ea6240d3b1815927ebe5",
-  "runtime_sha256": "4d8d1cacd1ac08e727eec14d5de0f8bdb72d1650bc20ea6240d3b1815927ebe5",
-  "candidate": "202c67397b350b16e9250b770ae8a4f30bf47b90835925fef89746342ec3860a",
+  "input_digest": "91004f1740ad2436c995759e4f4b12517e929c3dc357b8f064621b349008e916",
+  "runtime_sha256": "91004f1740ad2436c995759e4f4b12517e929c3dc357b8f064621b349008e916",
+  "candidate": "fb66b91975138985762e1ab4ed606b62c94c659fda9193a358937c45fbc19d33",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "58b8d5b0a31b7e9d5bc55a1aff4ab0df00a28111",
+  "source_commit": "41a933fca109ee1aefcc38d9adee3b36dc48e7db",
   "flows": [
-    {
-      "name": "secure",
-      "steps": [
-        "sha256:54e887db80b26a5de6527f172b28581231890e0662b74b1a604022b0c23edf56 secure.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast First Aid"
-        }
-      ],
-      "result": "pass"
-    },
     {
       "name": "first-aid",
       "steps": [
@@ -29,16 +17,28 @@
         }
       ],
       "result": "pass"
+    },
+    {
+      "name": "route",
+      "steps": [
+        "sha256:e049340d8fb30f4813cc988d2c59313c67b989ab7c2cfd22270e6fea041fc0a0 route.lua"
+      ],
+      "inputs": [
+        {
+          "type": "/cast Leatherworking"
+        }
+      ],
+      "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/3d0d3b4d0302d3e7f5b71abf7dfe56c5/raw/797ac1eb690173c659568d132d9a867026389047/1-secure.png",
-      "sha256": "a14dad90c85eccfff9f598d3d54de48c5f8019b360e6ea71064e839b69d2c908"
+      "url": "https://gist.githubusercontent.com/cjber/af03fbaa4928961eda5d0a2cf8340cd7/raw/fdf52602d79e97e42319fa483b2f61c29556144b/1-first-aid.png",
+      "sha256": "aa6bc5c383fcdbf4d373af34b9c25ae8d82e6258ba3dfb36bfa2c9a8383da1a9"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/3d0d3b4d0302d3e7f5b71abf7dfe56c5/raw/797ac1eb690173c659568d132d9a867026389047/2-first-aid.png",
-      "sha256": "e48714c37f3714c5f5685503c300a21bff6d9a1bd7f608703b8e397ec0d3cf28"
+      "url": "https://gist.githubusercontent.com/cjber/af03fbaa4928961eda5d0a2cf8340cd7/raw/fdf52602d79e97e42319fa483b2f61c29556144b/2-route.png",
+      "sha256": "596fc91ee7cbe3510d87f6c10213b828704f1dfa22c7714a498a55c17c159324"
     }
   ]
 }

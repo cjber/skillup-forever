@@ -221,6 +221,8 @@ for _, step in ipairs(belowGate.training) do
 end
 equal(hasBreadBelow, false, "a level-gated service is omitted below the player level")
 playerLevel = 35
+-- A level alone keeps a followed route (#1322); another target asks for a fresh one.
+ns.db.routeTargets[COOKING] = 36
 local atGate = ns.PlanRoute(profession)
 equal(ns.TrainingFor(profession, BREAD)[4], 35, "the recorded gate remains available at the player level")
 local hasBreadAt = false

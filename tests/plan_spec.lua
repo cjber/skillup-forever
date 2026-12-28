@@ -578,6 +578,7 @@ buffClient.ns.db.routeTargets[171] = 10
 local buffPlan = buffClient.ns.PlanRoute(buffClient.ns.RouteProfessions()[171])
 equal(buffPlan.crafts[1].recipeID, 102, "the usable buff recipe wins the tie")
 buffClient.level = 5
+buffClient.ns.Changed("replan")
 local lowPlan = buffClient.ns.PlanRoute(buffClient.ns.RouteProfessions()[171])
 equal(lowPlan.crafts[1].recipeID, 101, "below its required level the buff recipe loses the tie")
 

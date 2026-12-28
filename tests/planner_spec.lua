@@ -12,7 +12,7 @@ local ns = {}
 assert(loadfile("Core/Model.lua"))("SkillUpForever", ns)
 local Model = ns.Model
 
---[[ The reference: v0.18.0's planner, re-planning every candidate in full ]]
+--[[ The reference: a planner that re-plans every candidate in full ]]
 
 local Reference = {}
 

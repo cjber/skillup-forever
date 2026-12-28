@@ -126,13 +126,16 @@ local EXPERT_AUCTION = {
 	[8389] = 1399,
 }
 
-local function UsesRecipe(plan, recipeID)
+local function CraftOf(plan, recipeID)
 	for _, craft in ipairs(plan.crafts) do
 		if craft.recipeID == recipeID then
-			return true
+			return craft
 		end
 	end
-	return false
+end
+
+local function UsesRecipe(plan, recipeID)
+	return CraftOf(plan, recipeID) ~= nil
 end
 
 local function ExpertPlan(craftValue, pinned)
@@ -169,7 +172,9 @@ equal(
 )
 equal(pinnedPlan.reached, 225, "pinned vendor route reaches 225")
 equal(UsesRecipe(pinnedPlan, 10507), true, "pinning a recipe still keeps it on the route")
-equal(UsesRecipe(pinnedPlan, NIGHTSCAPE_PANTS), true, "pinned Nightscape Pants stays on the route")
+local pinnedPants = CraftOf(pinnedPlan, NIGHTSCAPE_PANTS)
+equal(pinnedPants and pinnedPants.from, 210, "pinned Nightscape Pants starts at 210")
+equal(pinnedPants and pinnedPants.to, 225, "pinned Nightscape Pants reaches 225")
 
 local auctionPlan = ExpertPlan("auction")
 equal(auctionPlan.reached, 225, "auction resale route reaches 225")

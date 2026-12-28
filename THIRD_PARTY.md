@@ -47,7 +47,7 @@ Credit for the reports and requests behind the addon.
 
 | Who | What | Notes |
 |---|---|---|
-| [icouldonlygetthisname](https://github.com/icouldonlygetthisname) | Levelling routes no longer skip recipes that sell for more than their materials (code) | GitHub; #1327 |
+| [icouldonlygetthisname](https://github.com/icouldonlygetthisname) | Levelling routes price recipes that sell for more than their materials correctly (code) | GitHub; #1327 |
 | [zazomazzo](https://github.com/zazomazzo) | Mining tooltips use Forever's later yellow-to-green point (code) | GitHub; PR #1261 |
 | [patrikwl](https://github.com/patrikwl) | Routes no longer plan repeated crafts of a recipe with a cooldown | GitHub; #1241, #831 |
 | r3aper0487 | Stop tracking says how to track the profession again | Discord; #1247 |

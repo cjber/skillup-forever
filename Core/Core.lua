@@ -138,7 +138,8 @@ ns.TITLE = "SkillUp Forever"
 -- maintenance version says nothing new but still remembers the version. Rewrite both lines for each release that has
 -- a headline (tests/core_spec.lua checks them against CHANGELOG.md).
 ns.WHATS_NEW_VERSION = "1.24.3"
-ns.WHATS_NEW = L["Your levelling route no longer changes when you train the next rank or gain a character level part way through."]
+ns.WHATS_NEW =
+	L["Your levelling route no longer changes when you train the next rank or gain a character level part way through."]
 
 -- Classic difficulty colours, matching the retail recipe list's own palette.
 ns.COLORS = {

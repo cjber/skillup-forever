@@ -10,6 +10,23 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.2] - 2026-12-28
+
+### Fixed
+
+- **Vendor purchases, bag items and learning patterns no longer get blocked for players who had turned off Sort the game's own rows.** Recipes are now always sorted by moving the game's own rows, so the setting is gone (#1280).
+- **Craft on the levelling route no longer crafts past the plan.** Shift-click used to press the game's Create All, which
+  kept going until your materials ran out. To craft the planned number in one go, enter it on the game's crafting page:
+  the route's Craft button then makes that many, and waits if the number is higher than the plan. Thanks to patrikwl on
+  CurseForge for the report (#1309).
+- **The route no longer spends a valuable reagent just because you hold it.** A reagent in your bags or bank counts as what selling it would bring, so one Elemental Earth does not make the Earthen Vest look cheaper than an Azure Silk Vest. Reagents the route you follow asked for are still used first. Thanks to patrikwl on CurseForge for the report (#1310).
+- **The levelling route no longer has you buy a recipe for a few crafts that do not cover its price.** When recipes
+  further along took over most of its crafts, the first one stayed in the route and you still paid for it. Pinned
+  recipes stay. Thanks to pendan on CurseForge for the report (#1313).
+- **The levelling route now makes parts such as Bolts of Woolen Cloth early, while they still give skill points, when that makes the whole route cheaper.** Thanks to pendan on CurseForge for the report (#1314).
+- **Recipes your trainers teach no longer say that no trainer of your faction teaches them.** A recipe the addon has no
+  trainer list for now shows your profession's trainer and the fee you saw (#1317).
+
 ## [1.24.1] - 2026-12-24
 
 ### Fixed

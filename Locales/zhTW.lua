@@ -4,8 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["Bag items work again after you visit the bank with Professions open."] =
-	"開啟專業視窗時造訪銀行後，背包物品可再次正常使用。" -- mt
+L["The levelling route no longer has you buy a recipe for a few crafts that do not cover its price."] =
+	"升級路線不再讓你為了製作寥寥幾次、不足以抵銷價格的配方而花錢購買。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

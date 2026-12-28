@@ -4,8 +4,8 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
-L["The levelling route no longer has you buy a recipe for a few crafts that do not cover its price."] =
-	"Die Leveling-Route lässt Euch kein Rezept mehr für ein paar Herstellungen kaufen, die seinen Preis nicht decken." -- mt
+L["Your levelling route no longer changes when you train the next rank or gain a character level part way through."] =
+	"Eure Leveling-Route ändert sich nicht mehr, wenn Ihr unterwegs den nächsten Rang erlernt oder eine Charakterstufe aufsteigt." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt

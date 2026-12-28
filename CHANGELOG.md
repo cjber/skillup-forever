@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.3] - 2026-12-28
+
+### Fixed
+
+- **Your levelling route no longer changes when you train the next rank or gain a character level part way through.** It used to jump to a further target and could swap recipes, leaving you with materials you no longer needed. Thanks to seirodomo on CurseForge for the report (#1322).
+
 ## [1.24.2] - 2026-12-28
 
 ### Fixed

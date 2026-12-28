@@ -117,6 +117,40 @@ do
 	equal(Crafts(levelled), "9101>130 9102>145", "and its recipes")
 end
 
+-- With no recipe learned beside it, the same ask costs no search, and what the window reads settles on that route.
+do
+	local c = Load({ ranks = RANKS })
+	c.Fire("PLAYER_ENTERING_WORLD")
+	local plan = c.ns.PlanRoute(At(120))
+	Buy(c, plan)
+	c.ns.PlanRoute(At(126))
+	local searches, search = 0, c.ns.Model.PlanWithTraining
+	c.ns.Model.PlanWithTraining = function(...)
+		searches = searches + 1
+		return search(...)
+	end
+	equal(Crafts(c.ns.PlanRoute(At(126, 225))), "9101>130 9102>145", "a rank alone keeps the route")
+	c.level = 21
+	c.Fire("PLAYER_LEVEL_UP", 21)
+	c.Advance(0)
+	local shown, pending = c.ns.TrackedPlan(At(126, 225))
+	equal(Crafts(shown), "9101>130 9102>145", "the followed route stays on show after a level")
+	equal(pending, true, "while its next check is queued")
+	c.ns.PlanRoute(At(126, 225))
+	shown, pending = c.ns.TrackedPlan(At(126, 225))
+	equal(Crafts(shown), "9101>130 9102>145", "and is the route the check settles on")
+	equal(pending, false, "with nothing left to plan")
+	equal(searches, 0, "and no search of every recipe")
+end
+
+-- A route that stopped short for a recipe above the character's level goes on once that level is reached.
+do
+	local c = Load({ target = 145, fees = { [SECOND] = { 100, 130, [4] = 35 } } })
+	equal(c.ns.PlanRoute(At(120)).reached, 130, "the route stops where only a level 35 recipe goes on")
+	c.level = 35
+	equal(Crafts(c.ns.PlanRoute(At(120))), "9101>130 9102>145", "at level 35 it goes on")
+end
+
 -- Asking for another target still plans another route.
 do
 	local c = Load({ target = 145, ranks = RANKS })

@@ -1876,7 +1876,7 @@ local plans = {}
 -- The route each profession is following: the plan last handed out, the key it was planned for, and the bag
 -- change it was last checked against. Prices, bags, recipes and fees moving replan into a fresh route, but the
 -- player is shopping for this one, so while every step of it can still be walked its recipes and their order are
--- kept (#621). A key the player asked for (a new target, the collect switch, a level) is another route and is
+-- kept (#621). A key the player asked for (a new target, the collect switch) is another route and is
 -- committed in its place.
 ---@class SkillUpFollowedRoute
 ---@field key string
@@ -2711,9 +2711,9 @@ function ns.PlanRoute(profession)
 		and kept.intent == intent
 		and profession.base >= kept.base
 		and profession.base < kept.plan.reached
-		-- A route that stopped short is followed like any other, until the recipes move: one learned since may
-		-- carry it on, which a fresh plan finds.
-		and (kept.recipes == recipeEpoch or kept.plan.reached == kept.plan.target)
+		-- A route that stopped short is followed like any other, until the recipes or the character's level move:
+		-- one learned, or teachable, since may carry it on, which a fresh plan finds.
+		and (kept.plan.reached == kept.plan.target or (kept.recipes == recipeEpoch and kept.level == level))
 	then
 		-- A rank or a character level gained on the way keeps the route it was gained on (#1322).
 		local sameProgress = profession.max == kept.cap and level == kept.level and profession.base == kept.base

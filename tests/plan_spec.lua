@@ -545,8 +545,7 @@ equal(
 )
 
 -- #357: two recipes that cost and skill up the same, the route takes the one whose product is a buff this
--- character can use. Below the buff's required level it loses the tie again, and the level in the plan cache
--- key makes that a fresh plan rather than the one already made.
+-- character can use. Below the buff's required level it loses the tie again once the route is replanned.
 local buffClient = Client.load({
 	saved = { craftValue = "none" },
 	data = {

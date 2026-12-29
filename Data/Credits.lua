@@ -4,6 +4,7 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "patrikwl", what = "Shopping lists include tools the character has never seen" },
 		{
 			name = "icouldonlygetthisname",
 			what = "Levelling routes price recipes that sell for more than their materials correctly (code)",

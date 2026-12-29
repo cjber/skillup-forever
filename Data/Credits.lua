@@ -8,6 +8,7 @@ ns.Credits = {
 			name = "patrikwl",
 			what = "Shift-click a pattern on the route to search for it, and patterns on the shopping list",
 		},
+		{ name = "patrikwl", what = "Shopping lists include tools the character has never seen" },
 		{
 			name = "icouldonlygetthisname",
 			what = "Levelling routes price recipes that sell for more than their materials correctly (code)",

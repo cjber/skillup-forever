@@ -1,31 +1,19 @@
 {
-  "input_digest": "18f1bc1b479576dea9aacd5f962f3ff11221dfdb06e19461fbcef8f4acfe395b",
-  "runtime_sha256": "18f1bc1b479576dea9aacd5f962f3ff11221dfdb06e19461fbcef8f4acfe395b",
-  "candidate": "1dbf948fe31a06f9e7cd9614e29d4b5a6c0121f2bdde95be18a65ee604d8ac79",
+  "input_digest": "2f6fd31c7d88f992618dd7bd00f6ea5993acecb62f1d62f87d4b751f87ced9fd",
+  "runtime_sha256": "2f6fd31c7d88f992618dd7bd00f6ea5993acecb62f1d62f87d4b751f87ced9fd",
+  "candidate": "62d43747dd79f12e08f76a7d5dc024eca7489c01671a1261e59a4b339e6b10f7",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "2c573b8b0da70a1252f96c9ed2aedecd7acfc6f6",
+  "source_commit": "2aa8e68e5835cc6b67d79c06f375d3c93b0694c1",
   "flows": [
-    {
-      "name": "first-aid",
-      "steps": [
-        "sha256:ea9cef6b761114c7d052aac3c69006c66b2d758492982e3eddefb946cee69aaa first-aid.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast First Aid"
-        }
-      ],
-      "result": "pass"
-    },
     {
       "name": "route",
       "steps": [
-        "sha256:c37661d324d23b6dd9968b85ef2983c926d923a28ccfef6efbba99ceb1aa8ad4 route2.lua"
+        "sha256:be240ca5e75327a1bf59c594a2edb7303a901f8669601e691ef36bb24abd4e04 route-plain.lua"
       ],
       "inputs": [
         {
-          "type": "/cast Leatherworking"
+          "type": "/cast Cooking"
         }
       ],
       "result": "pass"
@@ -33,12 +21,8 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/9c80026eb5d9981776401e22c517b5c2/raw/c9471ea8ddd70b85640336234d3a63e5c05cf7a6/1-first-aid.png",
-      "sha256": "f4b0f98892cf09839cd6dc888cd81a8c1d5cffc732cfc782baf19983ef49c767"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/9c80026eb5d9981776401e22c517b5c2/raw/c9471ea8ddd70b85640336234d3a63e5c05cf7a6/2-route.png",
-      "sha256": "fd5f6d477b740f21ffb95042fc88331a5c9a17d6569241e8736506558d38c38f"
+      "url": "https://gist.githubusercontent.com/cjber/ffd6c5899e5dc42c30736ed959db5f1f/raw/f833090b6d3c14a8549baa563ae23de04dbd563d/1-route.png",
+      "sha256": "292fc68d76510a04918772347ddcf65ce28d304cf63647d306603cac82270ad8"
     }
   ]
 }

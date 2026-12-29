@@ -137,8 +137,8 @@ ns.TITLE = "SkillUp Forever"
 -- core sync's maintenance entry has no headline, so these stay on the release before it, and an update to a
 -- maintenance version says nothing new but still remembers the version. Rewrite both lines for each release that has
 -- a headline (tests/core_spec.lua checks them against CHANGELOG.md).
-ns.WHATS_NEW_VERSION = "1.24.4"
-ns.WHATS_NEW = L["Levelling routes now price recipes that sell for more than their materials correctly."]
+ns.WHATS_NEW_VERSION = "1.24.5"
+ns.WHATS_NEW = L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."]
 
 -- Classic difficulty colours, matching the retail recipe list's own palette.
 ns.COLORS = {

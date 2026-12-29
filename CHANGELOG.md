@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.5] - 2026-12-29
+
+### Added
+
+- **Patterns and schematics a route buys now appear in its shopping list and support Shift-click.** Shift-clicking a pattern step on the route links it into chat or fills the open auction house search box. Patterns the route buys are also listed beside its reagents and tools in the route's Shopping list column, the tracker, the shopping window and the merchant Reagents tab, showing 1/1 once you hold a copy. Thanks to patrikwl for the request (#1333).
+
+### Fixed
+
+- **The tools a route needs you to buy are now always on its shopping list.** A tool your character had never seen, such as the Arclight Spanner or an enchanting rod, was left off the list once you had learned the recipe that needs it. A tool the route has you make first is no longer listed as something to buy. Thanks to patrikwl for the report (#1332).
+
 ## [1.24.4] - 2026-12-29
 
 ### Fixed

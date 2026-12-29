@@ -1,10 +1,10 @@
 {
-  "input_digest": "4c5d1416b8decb0b978b785327f4709f7c323194535b552107ddc656a6e1aa5e",
-  "runtime_sha256": "4c5d1416b8decb0b978b785327f4709f7c323194535b552107ddc656a6e1aa5e",
-  "candidate": "052646bb18696f2c5955624e64e35672188253d673ad41baa43a95e624c8d2cc",
+  "input_digest": "39a22917b0c30c9a91ba56fcf4df01c32c21db64538c550451eb4960ad215b32",
+  "runtime_sha256": "39a22917b0c30c9a91ba56fcf4df01c32c21db64538c550451eb4960ad215b32",
+  "candidate": "93fe3d6ea33ccc59806d4a44465ffe9cf66d46215f7210608db786a06a63f166",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "326032ed071f9d82568ce90cd5c56f434a3afda9",
+  "source_commit": "7d988840bf4e428eeb7c423ddb1167537336307d",
   "flows": [
     {
       "name": "route",
@@ -17,28 +17,12 @@
         }
       ],
       "result": "pass"
-    },
-    {
-      "name": "link",
-      "steps": [
-        "sha256:a5c093e2221d9c1776a31e7f9256ca60d27b486d01854e66abe4e1e72133b548 route-link.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Cooking"
-        }
-      ],
-      "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/16991374ba2e5bcc45d68bcfef9a47b3/raw/9753c47ca8f459a89a1cec54ec0455cdeeedce1f/1-route.png",
-      "sha256": "00c63597e6c9c98ab64368e2c46291c2a39e7d5c88ef683761368fb96ac91d88"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/16991374ba2e5bcc45d68bcfef9a47b3/raw/9753c47ca8f459a89a1cec54ec0455cdeeedce1f/2-link.png",
-      "sha256": "c3ef9214447211cbc67dc5d36b947e820f48b9f50eea2a4be5e7deb412632253"
+      "url": "https://gist.githubusercontent.com/cjber/c308b6a978ea42be5dfc6b00b79c6e3f/raw/5bbee4d69ef3cad51fd3a3d9bfb8c2f263ad08b0/1-route.png",
+      "sha256": "cd989bb2eaeab43805be6b54e79fc5a792a93b2922cb081dc8a0d46f3156ce39"
     }
   ]
 }

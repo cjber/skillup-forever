@@ -187,6 +187,18 @@ equal(Model.StepCost(nil, 4, 5), nil, "an unpriced recipe has no step cost")
 equal(Model.StepCost(10, 4, 0), 0, "no crafts cost nothing")
 equal(Model.RouteStepCost(10, 4, 5, 1), 55, "a route prices a non-profitable craft at its net and time")
 equal(Model.RouteStepCost(-10, 4, 5, 1), 21, "but a profitable recipe's extra crafts still pay their reagents")
+equal(Model.RouteStepCost(-10, 4, 5, 1, 5), 5, "a profitable step where every craft is needed costs only time")
+equal(Model.RouteStepCost(-10, 4, 5, 1, 8), 5, "needed crafts above the craft count never pay negative extras")
+equal(
+	Model.RouteStepCost(-10, 4, 5, 1, 3),
+	13,
+	"a profitable step pays reagents only for crafts beyond what its points need"
+)
+equal(
+	Model.RouteStepCost(10, 4, 5, 1, 3),
+	Model.RouteStepCost(10, 4, 5, 1),
+	"a recipe that loses money is unchanged by needed crafts"
+)
 equal(Model.RouteStepCost(nil, 4, 5), nil, "an unpriced recipe has no route cost")
 equal(Model.RoundMoney(80.4), 80, "copper stays copper")
 equal(Model.RoundMoney(0), 0, "free recipes stay free")
@@ -339,6 +351,54 @@ local profitable = Model.PlanRoute({
 })
 equal(profitable.segments[1].recipeID, 20, "a profit never rewards a lower chance")
 near(profitable.expectedCost, 100, "a profit never lowers the route's cost")
+-- #1327: a profitable segment pays time only for the crafts its points need, and reagents plus time for extras.
+local profitableFade = Model.PlanRoute({
+	skill = 1,
+	target = 7,
+	recipes = { { recipeID = 10, thresholds = { 1, 4, 6, 8 }, netCost = -50, reagentCost = 300 } },
+})
+local fadeCrafts = profitableFade.segments[1].crafts
+equal(fadeCrafts > 6, true, "a profitable recipe going yellow and green needs extra crafts")
+equal(
+	profitableFade.expectedCost,
+	Model.CRAFT_TIME_COST * 6 + (300 + Model.CRAFT_TIME_COST) * (fadeCrafts - 6),
+	"only crafts beyond the points needed pay reagents in a profitable segment"
+)
+local profitableDouble = Model.PlanRoute({
+	skill = 1,
+	target = 9,
+	recipes = { { recipeID = 10, thresholds = { 1, 5, 8, 12 }, netCost = -50, reagentCost = 300, skillUps = 2 } },
+})
+local doubleCrafts = profitableDouble.segments[1].crafts
+equal(doubleCrafts > 4 and doubleCrafts < 8, true, "a two-point recipe has extras above half its points")
+equal(
+	profitableDouble.expectedCost,
+	Model.CRAFT_TIME_COST * 4 + (300 + Model.CRAFT_TIME_COST) * (doubleCrafts - 4),
+	"a two-points-a-craft recipe needs half the crafts"
+)
+local profitablePooled = Model.PlanRoute({
+	skill = 1,
+	target = 6,
+	held = { [100] = 3 },
+	recipes = {
+		{
+			recipeID = 10,
+			thresholds = { 1, 4, 6, 8 },
+			netCost = -100,
+			reagentCost = 200,
+			value = 300,
+			reagents = { { itemID = 100, quantity = 1, buy = 200, held = 50 } },
+		},
+	},
+})
+local pooledCrafts = profitablePooled.segments[1].crafts
+local pooledEach = (3 * 50 + (pooledCrafts - 3) * 200) / pooledCrafts
+equal(pooledCrafts > 5, true, "the pooled profitable segment also needs extra crafts")
+near(
+	profitablePooled.expectedCost,
+	Model.CRAFT_TIME_COST * 5 + (pooledEach + Model.CRAFT_TIME_COST) * (pooledCrafts - 5),
+	"a profitable recipe priced from held reagents follows the same rule"
+)
 -- One vendor unit makes the first point cheap. The depleted quote stays valid
 -- while the fallback is crafted, since it spends no bags or limited stock.
 local stockQuotes = 0

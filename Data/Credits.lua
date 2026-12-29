@@ -4,6 +4,10 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{
+			name = "icouldonlygetthisname",
+			what = "Levelling routes price recipes that sell for more than their materials correctly (code)",
+		},
 		{ name = "zazomazzo", what = "Mining tooltips use Forever's later yellow-to-green point (code)" },
 		{ name = "patrikwl", what = "Routes no longer plan repeated crafts of a recipe with a cooldown" },
 		{ name = "r3aper0487", what = "Stop tracking says how to track the profession again" },

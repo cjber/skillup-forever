@@ -266,16 +266,18 @@ function Model.HeldCost(worth, spare, before, after)
 	return worth * (math.min(before, spare) - math.min(after, spare))
 end
 
--- What a step adds to a planned route. Every craft is priced at its net and time, except that a free or
--- profitable recipe's extra crafts, which are made only to fish for a skill-up, still pay their reagents
--- and time, so a run to grey cannot be free (#400). The route's step money uses Model.StepCost: a recipe
--- that sells above its reagents shows the gain its crafts make, even when the planner will not chase it.
+-- What a step adds to a planned route. A non-profitable recipe pays its net and time on every craft. A
+-- profitable recipe (netCost < 0) pays time only for the crafts its skill points need (`neededCrafts`, default
+-- 1), and its reagents and time for any extra crafts made to fish for skill-ups, so a run into grey cannot
+-- look free (#400, #1327). The route's step money uses Model.StepCost: a recipe that sells above its reagents
+-- shows the gain its crafts make, even when the planner will not chase it.
 ---@param netCost number?
 ---@param reagentCost number?
 ---@param crafts number
 ---@param timeCost number?
+---@param neededCrafts number?
 ---@return number?
-function Model.RouteStepCost(netCost, reagentCost, crafts, timeCost)
+function Model.RouteStepCost(netCost, reagentCost, crafts, timeCost, neededCrafts)
 	if not netCost then
 		return nil
 	end
@@ -286,9 +288,19 @@ function Model.RouteStepCost(netCost, reagentCost, crafts, timeCost)
 	if netCost >= 0 then
 		return (netCost + time) * crafts
 	end
-	local first = time
+	local needed = math.min(neededCrafts or 1, crafts)
 	local extra = (reagentCost or 0) + time
-	return first + extra * (crafts - 1)
+	return time * needed + extra * (crafts - needed)
+end
+
+-- What one planned segment adds to a route's cost: its skill points say how many of its crafts are needed.
+---@param segment SkillUpSegment
+---@param netCost number?
+---@param reagentCost number?
+---@return number
+local function SegmentCost(segment, netCost, reagentCost)
+	local needed = math.ceil((segment.toSkill - segment.fromSkill) / math.max(segment.skillUps or 1, 1))
+	return Model.RouteStepCost(netCost, reagentCost, segment.crafts, Model.CRAFT_TIME_COST, needed) or 0
 end
 
 -- The chance the whole route completes from its starting inventory: every leg's crafts are chosen
@@ -699,7 +711,7 @@ end
 
 -- A recipe's place in a route's order at a skill: what a point there costs, nil when a craft there gains none,
 -- and the chance that breaks a tie. A non-profitable craft costs its net and time, so a sale value lowers
--- every craft; a free or profitable recipe's extra crafts a falling chance needs cost their reagents and time,
+-- every craft; a profitable recipe's extra crafts a falling chance needs cost their reagents and time,
 -- so a near-grey recipe cannot rank as free into grey (#400, #466).
 ---@param recipe SkillUpCandidate
 ---@param skill number
@@ -1066,8 +1078,7 @@ local function Planner(snapshot, ranks)
 			if candidate and candidate.cooldown then
 				route.cooldownCrafts = route.cooldownCrafts + segment.crafts
 			end
-			route.expectedCost = route.expectedCost
-				+ (Model.RouteStepCost(cost, reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
+			route.expectedCost = route.expectedCost + SegmentCost(segment, cost, reagentCost)
 		end
 	end
 
@@ -1223,8 +1234,7 @@ function Model.BudgetRoute(route, confidence, restockCost)
 	local cost = 0
 	for index, segment in ipairs(route.segments) do
 		segment.crafts = budgets[index]
-		cost = cost
-			+ (Model.RouteStepCost(segment.cost, segment.reagentCost, segment.crafts, Model.CRAFT_TIME_COST) or 0)
+		cost = cost + SegmentCost(segment, segment.cost, segment.reagentCost)
 	end
 	route.completion = completion
 	route.expectedCost = cost

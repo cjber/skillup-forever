@@ -772,8 +772,9 @@ function ns.ShoppingTrip(skillLineID)
 			if row.missing and row.missing > 0 then
 				anyMissing = true
 				if row.source == "vendor" then
-					local target = scrollRecipes[row.itemID]
-							and { itemID = row.itemID, source = row.source, recipeID = scrollRecipes[row.itemID] }
+					local recipeID = scrollRecipes[row.itemID]
+					local target = recipeID
+							and { itemID = row.itemID, need = row.need, source = row.source, recipeID = recipeID }
 						or row
 					for _, npcID in ipairs(ns.RouteDemand.Vendors(target, true)) do
 						byVendor[npcID] = true

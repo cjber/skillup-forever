@@ -340,8 +340,9 @@ function RouteDemand.Price(item)
 	if item.allocatedPrice then
 		return item.allocatedPrice
 	end
-	if item.fee and item.source == "vendor" then
-		return { copper = item.fee, source = "vendor" }
+	local fee = item.fee
+	if fee and item.source == "vendor" then
+		return { copper = fee, source = "vendor" }
 	end
 	return ns.Price(item.itemID)
 end

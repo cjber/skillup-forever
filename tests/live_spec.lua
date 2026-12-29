@@ -148,15 +148,27 @@ for recipeID, groups in pairs(ns.RecipeTools) do
 end
 equal(#lost, 0, "and no recipe of any profession loses one")
 
--- A tool the route makes before the step that needs it is not bought as well, unless a later step uses it up.
+-- A tool the route makes before the step that needs it is not bought as well.
 local SPANNER_RECIPE, CRUDE_SCOPE = 7430, 3977
 c.bags[HAMMER] = 1
-local makes = { crafts = { { recipeID = SPANNER_RECIPE, crafts = 2 }, { recipeID = CRUDE_SCOPE, crafts = 1 } } }
+local makes = { crafts = { { recipeID = SPANNER_RECIPE }, { recipeID = CRUDE_SCOPE } } }
 equal(#ns.MissingToolItems(makes), 0, "a spanner the route makes first is not shopped for")
-makes.crafts[1].reused = 2
-equal(ns.MissingToolItems(makes)[1], SPANNER, "one the route uses up as a reagent is")
-makes = { crafts = { makes.crafts[2], { recipeID = SPANNER_RECIPE, crafts = 1 } } }
-equal(ns.MissingToolItems(makes)[1], SPANNER, "and so is one it makes only after the step that needs it")
+makes.crafts[1], makes.crafts[2] = makes.crafts[2], makes.crafts[1]
+equal(ns.MissingToolItems(makes)[1], SPANNER, "one it makes only after the step that needs it is")
+
+-- Picking a tool up is a bag change to everything that lists one, the cached public API included.
+local bagChanges = 0
+ns.WhenStaleObserver("bags", function()
+	bagChanges = bagChanges + 1
+end)
+c.Fire("BAG_UPDATE_DELAYED")
+c.Advance(0)
+bagChanges = 0
+c.bags[SPANNER] = 1
+c.Fire("BAG_UPDATE_DELAYED")
+c.Advance(0)
+equal(bagChanges, 1, "a tool picked up is a bag change")
+c.bags[SPANNER] = nil
 c.bags[HAMMER] = nil
 
 --[[ A recipe the character has not learned reports no tools: the bundled list names them. ]]

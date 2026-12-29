@@ -47,9 +47,10 @@ Credit for the reports and requests behind the addon.
 
 | Who | What | Notes |
 |---|---|---|
+| [patrikwl](https://github.com/patrikwl) | Shopping lists include tools the character has never seen | GitHub; #1332 |
 | [icouldonlygetthisname](https://github.com/icouldonlygetthisname) | Levelling routes price recipes that sell for more than their materials correctly (code) | GitHub; #1327 |
 | [zazomazzo](https://github.com/zazomazzo) | Mining tooltips use Forever's later yellow-to-green point (code) | GitHub; PR #1261 |
-| [patrikwl](https://github.com/patrikwl) | Routes no longer plan repeated crafts of a recipe with a cooldown | GitHub; #1332, #1241, #831 |
+| [patrikwl](https://github.com/patrikwl) | Routes no longer plan repeated crafts of a recipe with a cooldown | GitHub; #1241, #831 |
 | r3aper0487 | Stop tracking says how to track the profession again | Discord; #1247 |
 | [hgiacoman](https://github.com/hgiacoman) | Updating from an older version keeps one Auctionator list per route (code) | GitHub; #1211, PR #1212 |
 | [adamhl8](https://github.com/adamhl8) | Replanning keeps the route target and raw materials already bought | GitHub; #1157 |

@@ -89,8 +89,7 @@ end
 ---@return boolean
 local function Carries(itemIDs)
 	for _, itemID in ipairs(itemIDs) do
-		local count = ns.Readable(C_Item.GetItemCount(itemID))
-		if count and count > 0 then
+		if ns.Have(itemID, true) > 0 then
 			return true
 		end
 	end
@@ -102,7 +101,7 @@ end
 -- names a recipe's tools by item, with the cheapest that serves: the client names them only by text, which
 -- it turns into an item only once this character has seen one, so a tool never seen would be lost (#1332).
 -- A recipe the bundle has no tools for still takes the client's names. A tool an earlier step of the route
--- makes and does not use up is not shopped for.
+-- makes is not shopped for: no recipe uses one up.
 ---@param plan SkillUpPlan
 ---@return integer[]
 function ns.MissingToolItems(plan)
@@ -142,7 +141,7 @@ function ns.MissingToolItems(plan)
 		end
 		Add(craft.recipeID)
 		local output = ns.RecipeOutput(craft.recipeID)
-		if output and output.itemID and (craft.reused or 0) < (craft.crafts or 0) * output.quantity then
+		if output and output.itemID then
 			made[output.itemID] = true
 		end
 	end

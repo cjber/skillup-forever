@@ -73,7 +73,7 @@ jobs:
           python3 tools/check_generated.py --offline
       # Every tool version below lives in this checkout's tools/toolchain.json, which the action reads (its manifest
       # input defaults to that file, resolved against the workspace) and installs and verifies each pin from.
-      - uses: cjber/forever-core/.github/actions/toolchain@a9257487b678aa2aaf7bc8725de2bda7d15ce47b # main
+      - uses: cjber/forever-core/.github/actions/toolchain@e73e1df8fe221920d96906e3a442262cb8dacb78 # main
         if: steps.pins.outputs.moved != ''
         with:
           tools: lua stylua
@@ -107,7 +107,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - if: steps.pins.outputs.moved != ''
         id: pr
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           # main requires signed commits, and create-pull-request signs with GitHub's identity when asked.
           sign-commits: true

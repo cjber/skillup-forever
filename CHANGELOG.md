@@ -18,7 +18,7 @@ optional `### For addon authors` subsection after a version's player bullets.
 
 ### Fixed
 
-- **The tools a route needs are now always on its shopping list.** A tool your character had never seen, such as the Arclight Spanner or an enchanting rod, was left off the list once you had learned the recipe that needs it. A tool the route has you make first is no longer listed as something to buy. Thanks to patrikwl for the report (#1332).
+- **The tools a route needs you to buy are now always on its shopping list.** A tool your character had never seen, such as the Arclight Spanner or an enchanting rod, was left off the list once you had learned the recipe that needs it. A tool the route has you make first is no longer listed as something to buy. Thanks to patrikwl for the report (#1332).
 
 ## [1.24.4] - 2026-12-29
 

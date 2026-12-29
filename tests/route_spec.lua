@@ -1786,6 +1786,7 @@ page.ShowRecipe(3275, true)
 equal(guided[1], recipeSkillLine, "a closed window points the player at the recipe's profession")
 equal(openedRecipe, nil, "without asking the client to open the recipe")
 pageEnv.ProfessionsFrame.IsShown = shown
+pageEnv.ProfessionsFrame.CraftingPage = nativePage
 page.OpenSkillLine = openSkillLine
 pageEnv.SkillUpForever = previousSkillUp
 
@@ -1798,5 +1799,184 @@ for _ = 1, 10 do
 	eventFrame:Event("SKILL_LINES_CHANGED")
 end
 equal(#timers, 2, "a burst of skill updates schedules one route pass and one tracker refresh, not one per event")
+
+-- #1333: shift-clicking a route scroll row or reagent row links the item or searches the auction house through
+-- HandleModifiedItemClick, requests uncached items without setting a waypoint, and TrainTooltip hints at it.
+do
+	local modified = false
+	local handledLinks, waypoints = {}, {}
+	local itemLinks = {
+		[5001] = "|Hitem:5001|h[Schematic: Gizmo]|h",
+		[5002] = "|Hitem:5002|h[Pattern: Vest]|h",
+		[2589] = "|Hitem:2589|h[Linen Cloth]|h",
+	}
+	local savedModified = rawget(pageEnv, "IsModifiedClick")
+	local savedHandle = rawget(pageEnv, "HandleModifiedItemClick")
+	local savedGetInfo = pageEnv.C_Item.GetItemInfo
+	local savedInstruction = rawget(pageEnv, "GameTooltip_AddInstructionLine")
+	local savedNearestScroll = page.NearestScrollVendor
+	local savedNearestVendor = page.NearestVendor
+	local savedAddNearest = page.AddNearest
+	local savedAddTrainer = page.AddRecipeTrainer
+	local savedSetWaypoint = page.SetWaypoint
+	local savedRequest = page.RequestItemData
+	local priorPlan = page.PlanRoute
+	local priorHave = page.Have
+	local requestedItems, scrollInstructions = {}, {}
+
+	pageEnv.IsModifiedClick = function()
+		return modified
+	end
+	pageEnv.HandleModifiedItemClick = function(link)
+		handledLinks[#handledLinks + 1] = link
+		return true
+	end
+	pageEnv.C_Item.GetItemInfo = function(id)
+		local link = itemLinks[id]
+		if link then
+			return "Item " .. id, link
+		end
+	end
+	pageEnv.GameTooltip_AddInstructionLine = function(_, text)
+		scrollInstructions[#scrollInstructions + 1] = text
+	end
+	page.NearestScrollVendor = function(recipeID)
+		return recipeID == 9002 and 7702 or nil
+	end
+	page.NearestVendor = function(itemID)
+		return itemID == 2589 and 7789 or nil
+	end
+	page.AddNearest = function() end
+	page.AddRecipeTrainer = function() end
+	page.SetWaypoint = function(npcID)
+		waypoints[#waypoints + 1] = npcID
+	end
+	page.RequestItemData = function(itemID)
+		requestedItems[#requestedItems + 1] = itemID
+	end
+
+	local held = {}
+	page.Have = function(itemID)
+		return held[itemID] or 0
+	end
+	local auctionStep =
+		{ recipeID = 9001, fee = 400, usedAt = 1, reqSkill = 1, cap = 75, scroll = 5001, source = "auction" }
+	local vendorStep =
+		{ recipeID = 9002, fee = 100, usedAt = 1, reqSkill = 1, cap = 75, scroll = 5002, source = "vendor" }
+	local trainerStep = { recipeID = 9003, fee = 50, usedAt = 1, reqSkill = 1, cap = 75 }
+	local craftStep = { recipeID = 3275, from = 1, to = 10, crafts = 9, color = "orange" }
+	page.PlanRoute = function(profession)
+		return {
+			profession = profession,
+			target = 10,
+			crafts = { craftStep },
+			training = { auctionStep, vendorStep, trainerStep },
+			steps = {
+				{ training = auctionStep },
+				{ training = vendorStep },
+				{ training = trainerStep },
+				{ craft = craftStep },
+			},
+			ranks = {},
+			cost = 550,
+			unpriced = 0,
+			unpricedRecipes = {},
+		}
+	end
+	local realRouteReagents = page.RouteReagents
+	page.RouteReagents = function()
+		return {
+			{ itemID = 2589, need = 5, source = "vendor" },
+			{ itemID = 5001, need = 1, source = "auction", recipeID = 9001, fee = 400 },
+			{ itemID = 5002, need = 1, source = "vendor", recipeID = 9002, fee = 100 },
+		}
+	end
+	local routeStart, reagentStart = #lists[1].rows, #lists[2].rows
+	routeTab:Click()
+	Drain()
+	local auctionRow = lists[1].rows[routeStart + 1]
+	local vendorRow = lists[1].rows[routeStart + 2]
+	local trainerRow = lists[1].rows[routeStart + 3]
+	local linenRow = lists[2].rows[reagentStart + 1]
+	local auctionShopRow = lists[2].rows[reagentStart + 2]
+	local vendorShopRow = lists[2].rows[reagentStart + 3]
+
+	equal(auctionRow.click ~= nil, true, "an auction pattern route row handles clicks")
+	equal(vendorRow.click ~= nil, true, "a vendor pattern route row handles clicks")
+	equal(auctionShopRow.bar.have, 0, "an unheld auction pattern starts 0/1 in the shopping column")
+	equal(vendorShopRow.bar.have, 0, "an unheld vendor pattern starts 0/1 in the shopping column")
+
+	-- Shift-click on cached auction and vendor scroll rows hands the item link to HandleModifiedItemClick.
+	modified = true
+	auctionRow.click()
+	vendorRow.click()
+	equal(handledLinks[1], itemLinks[5001], "shift-clicking an auction scroll links or searches it")
+	equal(handledLinks[2], itemLinks[5002], "shift-clicking a vendor scroll links or searches it")
+	equal(#waypoints, 0, "shift-clicking scroll rows never sets a waypoint")
+
+	-- Plain clicks keep their behaviour: vendor scroll waypoints, auction scroll does nothing.
+	modified = false
+	handledLinks = {}
+	auctionRow.click()
+	equal(#waypoints, 0, "plain-clicking an auction scroll sets no waypoint")
+	equal(#handledLinks, 0, "and links nothing")
+	vendorRow.click()
+	equal(waypoints[1], 7702, "plain-clicking a vendor scroll sets its vendor waypoint")
+	equal(#handledLinks, 0, "without calling HandleModifiedItemClick")
+
+	-- Uncached scroll and reagent rows request item data on shift-click and never fall through to a waypoint.
+	modified = true
+	waypoints, handledLinks, requestedItems = {}, {}, {}
+	itemLinks[5002] = nil
+	itemLinks[2589] = nil
+	vendorRow.click()
+	linenRow.click()
+	equal(#handledLinks, 0, "uncached shift-clicks do not call HandleModifiedItemClick")
+	equal(#waypoints, 0, "uncached shift-clicks never fall through to a vendor waypoint")
+	equal(requestedItems[1], 5002, "uncached scroll shift-click requests its item data")
+	equal(requestedItems[2], 2589, "uncached reagent shift-click requests its item data")
+
+	-- TrainTooltip adds the shift-click hint for scroll rows and not for trainer recipes.
+	local hint = "Shift-click to link it or search the auction house for it."
+	local function HasHint(list)
+		for _, line in ipairs(list) do
+			if line == hint then
+				return true
+			end
+		end
+		return false
+	end
+	scrollInstructions = {}
+	auctionRow.tooltip(Stub())
+	equal(HasHint(scrollInstructions), true, "auction scroll tooltip names shift-click link or auction search")
+	scrollInstructions = {}
+	vendorRow.tooltip(Stub())
+	equal(HasHint(scrollInstructions), true, "vendor scroll tooltip names shift-click link or auction search")
+	scrollInstructions = {}
+	trainerRow.tooltip(Stub())
+	equal(HasHint(scrollInstructions), false, "trainer tooltip does not add the scroll shift-click hint")
+
+	-- Held copies show as 1/1 in green through ns.RouteDemand.Held.
+	held[5001] = 1
+	reagentStart = #lists[2].rows
+	routeTab:Click()
+	Drain()
+	equal(lists[2].rows[reagentStart + 2].bar.have, 1, "a held pattern shows 1/1 in the shopping column")
+	equal(lists[2].rows[reagentStart + 2].barColor, "green", "and turns the bar green")
+
+	pageEnv.IsModifiedClick = savedModified
+	pageEnv.HandleModifiedItemClick = savedHandle
+	pageEnv.C_Item.GetItemInfo = savedGetInfo
+	pageEnv.GameTooltip_AddInstructionLine = savedInstruction
+	page.NearestScrollVendor = savedNearestScroll
+	page.NearestVendor = savedNearestVendor
+	page.AddNearest = savedAddNearest
+	page.AddRecipeTrainer = savedAddTrainer
+	page.SetWaypoint = savedSetWaypoint
+	page.RequestItemData = savedRequest
+	page.PlanRoute = priorPlan
+	page.RouteReagents = realRouteReagents
+	page.Have = priorHave
+end
 
 Client.report("route_spec")

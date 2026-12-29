@@ -11,7 +11,7 @@ local equal = Client.equal
 local WIDTH = {
 	["Buy reagents"] = 73,
 	["Route"] = 33,
-	["Reagents  (have / need)"] = 133,
+	["Shopping list"] = 74,
 	["Light Leather"] = 74,
 	["Coarse Thread"] = 81,
 	["Simple Wood"] = 76,
@@ -924,15 +924,15 @@ Flush()
 equal(page ~= nil, true, "the route page is created")
 equal(page.RouteList ~= nil and page.ReagentList ~= nil, true, "with its two lists")
 
-local function Find(text)
+local function Find(text, frameType)
 	for _, region in ipairs(created) do
-		if region.text == text then
+		if region.text == text and (not frameType or region.frameType == frameType) then
 			return region
 		end
 	end
 end
 
-local headings = { Find("Route"), Find("Reagents  (have / need)") }
+local headings = { Find("Route", "FontString"), Find("Shopping list", "FontString") }
 equal(headings[1] ~= nil and headings[2] ~= nil, true, "the two inset headings exist")
 
 local pageL, pageB, pageR, pageT = Rect(page)

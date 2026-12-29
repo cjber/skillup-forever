@@ -318,12 +318,33 @@ end
 function RouteDemand.Vendors(item, byTravel)
 	local vendors = {}
 	if item.source == "vendor" then
-		local npcID = item.allocatedPrice and item.allocatedPrice.vendor or ns.NearestVendor(item.itemID, byTravel)
+		local npcID
+		if item.allocatedPrice and item.allocatedPrice.vendor then
+			npcID = item.allocatedPrice.vendor
+		elseif item.recipeID then
+			npcID = ns.NearestScrollVendor(item.recipeID, byTravel) or ns.NearestVendor(item.itemID, byTravel)
+		else
+			npcID = ns.NearestVendor(item.itemID, byTravel)
+		end
 		if npcID then
 			vendors[1] = npcID
 		end
 	end
 	return vendors
+end
+
+-- What a listed row costs each: a vendor pattern costs what its training step says, whoever else prices it.
+---@param item SkillUpNeededItem
+---@return SkillUpPrice?
+function RouteDemand.Price(item)
+	if item.allocatedPrice then
+		return item.allocatedPrice
+	end
+	local fee = item.fee
+	if fee and item.source == "vendor" then
+		return { copper = fee, source = "vendor" }
+	end
+	return ns.Price(item.itemID)
 end
 
 -- Explicit current offer selections only. This quotes requirements without
@@ -370,6 +391,7 @@ ns.RouteDemand = {
 	Gathered = RouteDemand.Gathered,
 	Shortfalls = RouteDemand.Shortfalls,
 	Vendors = RouteDemand.Vendors,
+	Price = RouteDemand.Price,
 	Summary = RouteDemand.Summary,
 	Count = RouteDemand.Count,
 	Snapshot = RouteDemand.Snapshot,

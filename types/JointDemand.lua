@@ -39,6 +39,7 @@
 ---@class SkillUpRouteDemandProducer
 ---@field Summary fun(plan: SkillUpPlan): SkillUpSupplySummary
 ---@field Vendors fun(item: SkillUpNeededItem|SkillUpAPIShoppingItem, byTravel?: boolean): integer[]
+---@field Price fun(item: SkillUpNeededItem): SkillUpPrice?
 ---@field Shortfalls fun(tracked: SkillUpTracked[]): table<integer, number>
 ---@field Held fun(item: SkillUpNeededItem): number?
 ---@field Gathered fun(item: SkillUpNeededItem): number?

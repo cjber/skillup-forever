@@ -2596,7 +2596,7 @@ def route_frame(ui, scene_data):
     route_list, reagent_list = route["lists"][0], route["lists"][1]
     inset_frame(canvas, route_x, top, route_right - route_x, bottom - top, "Route")
     draw_list(canvas, route_x, top, route_right - route_x, bottom - top, route_list["rows"])
-    inset_frame(canvas, reagents_x, top, reagents_right - reagents_x, bottom - top, "Reagents  (have / need)")
+    inset_frame(canvas, reagents_x, top, reagents_right - reagents_x, bottom - top, "Shopping list")
     draw_list(canvas, reagents_x, top, reagents_right - reagents_x, bottom - top, reagent_list["rows"])
     # Track reads at the route's bottom left, checkbox then label; the actions end at the reagents' edge.
     track = route["track"]

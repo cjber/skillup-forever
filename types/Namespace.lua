@@ -741,6 +741,8 @@ SkillUpForeverDB = nil
 ---@field need number
 ---@field source SkillUpShoppingSource
 ---@field limited? number How many the nearest vendor sells at a time, when it limits its stock.
+---@field recipeID? integer Recipe a scroll row teaches, so vendor lookup uses NearestScrollVendor.
+---@field fee? number Training fee for a scroll row, matching its training step.
 
 ---@class SkillUpTracked
 ---@field plan SkillUpPlan

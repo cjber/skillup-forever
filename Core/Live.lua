@@ -84,18 +84,6 @@ function ns.ToolItemID(name)
 	return type(itemID) == "number" and itemID or nil
 end
 
--- Whether the recipe's live requirements name a carried tool, met or not.
----@param recipeID integer
----@return boolean
-local function ReportsTool(recipeID)
-	for _, requirement in ipairs(ns.RecipeRequirements(recipeID)) do
-		if IsTool(requirement) then
-			return true
-		end
-	end
-	return false
-end
-
 -- Whether any of the items is in the bags.
 ---@param itemIDs integer[]
 ---@return boolean
@@ -110,41 +98,52 @@ local function Carries(itemIDs)
 end
 
 -- The distinct carried tools the plan's crafts, sub-crafts included, need and the player is not
--- holding, one each, so a tool used by many steps is added to the shopping list once. The client names
--- the tools of a recipe the character knows; for one it has not learned it names none, so the bundled
--- list stands in, with the cheapest tool that serves.
+-- holding, one each, so a tool used by many steps is added to the shopping list once. The bundled list
+-- names a recipe's tools by item, with the cheapest that serves: the client names them only by text, which
+-- it turns into an item only once this character has seen one, so a tool never seen would be lost (#1332).
+-- A recipe the bundle has no tools for still takes the client's names. A tool an earlier step of the route
+-- makes and does not use up is not shopped for.
 ---@param plan SkillUpPlan
 ---@return integer[]
 function ns.MissingToolItems(plan)
-	local seen, items = {}, {}
-	---@param itemID integer
-	local function AddItem(itemID)
-		if not seen[itemID] then
-			seen[itemID] = true
-			items[#items + 1] = itemID
+	local seen, made, items = {}, {}, {}
+	---@param itemIDs integer[]
+	local function AddMissing(itemIDs)
+		for _, itemID in ipairs(itemIDs) do
+			if made[itemID] then
+				return
+			end
+		end
+		local cheapest = itemIDs[1]
+		if not seen[cheapest] and not Carries(itemIDs) then
+			seen[cheapest] = true
+			items[#items + 1] = cheapest
 		end
 	end
 	---@param recipeID integer
 	local function Add(recipeID)
-		if ReportsTool(recipeID) then
-			for _, requirement in ipairs(ns.RecipeRequirements(recipeID)) do
-				local itemID = IsTool(requirement) and requirement.met == false and ns.ToolItemID(requirement.name)
-				if itemID then
-					AddItem(itemID)
-				end
+		local bundled = ns.RecipeTools[recipeID]
+		if bundled then
+			for _, itemIDs in ipairs(bundled) do
+				AddMissing(itemIDs)
 			end
 			return
 		end
-		for _, itemIDs in ipairs(ns.RecipeTools[recipeID] or EMPTY) do
-			if not Carries(itemIDs) then
-				AddItem(itemIDs[1])
+		for _, requirement in ipairs(ns.RecipeRequirements(recipeID)) do
+			local itemID = IsTool(requirement) and requirement.met == false and ns.ToolItemID(requirement.name)
+			if itemID then
+				AddMissing({ itemID })
 			end
 		end
 	end
 	for _, craft in ipairs(plan.crafts or {}) do
-		Add(craft.recipeID)
 		for _, sub in ipairs(craft.subcrafts or {}) do
 			Add(sub.recipeID)
+		end
+		Add(craft.recipeID)
+		local output = ns.RecipeOutput(craft.recipeID)
+		if output and output.itemID and (craft.reused or 0) < (craft.crafts or 0) * output.quantity then
+			made[output.itemID] = true
 		end
 	end
 	table.sort(items)

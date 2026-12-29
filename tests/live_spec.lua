@@ -118,10 +118,46 @@ local cordTools = ns.MissingToolItems(cordPlan)
 equal(#cordTools, 2, "every unmet tool of a learned recipe joins the shopping list")
 equal(cordTools[1], SPANNER, "the spanner")
 equal(cordTools[2], ADJUSTOR, "and the micro-adjustor")
-c.live[CLANKING_CORD].requirements[1].met = true
+c.live[CLANKING_CORD].requirements[1].met, c.bags[SPANNER] = true, 1
 cordTools = ns.MissingToolItems(cordPlan)
 equal(#cordTools, 1, "a carried tool drops out")
 equal(cordTools[1], ADJUSTOR, "leaving the one still missing")
+c.live[CLANKING_CORD].requirements[1].met, c.bags[SPANNER] = false, nil
+
+-- The client turns a tool's name into an item only once this character has seen one, so a tool it reports by a
+-- name it cannot resolve is still shopped for, whatever the profession (#1332).
+c.items[SPANNER], c.items[ADJUSTOR] = nil, nil
+equal(table.concat(ns.MissingToolItems(cordPlan), " "), "6219 10498", "tools never seen join the shopping list")
+local lost = {}
+for recipeID, groups in pairs(ns.RecipeTools) do
+	local reported, shopped = {}, {}
+	for index in ipairs(groups) do
+		reported[index] = { name = "Unseen tool " .. index, type = required.Totem, met = false }
+	end
+	local before = c.live[recipeID]
+	c.live[recipeID] = { info = { learned = true, numSkillUps = 1 }, requirements = reported }
+	for _, itemID in ipairs(ns.MissingToolItems({ crafts = { { recipeID = recipeID } } })) do
+		shopped[itemID] = true
+	end
+	for _, itemIDs in ipairs(groups) do
+		if not shopped[itemIDs[1]] then
+			lost[#lost + 1] = recipeID
+		end
+	end
+	c.live[recipeID] = before
+end
+equal(#lost, 0, "and no recipe of any profession loses one")
+
+-- A tool the route makes before the step that needs it is not bought as well, unless a later step uses it up.
+local SPANNER_RECIPE, CRUDE_SCOPE = 7430, 3977
+c.bags[HAMMER] = 1
+local makes = { crafts = { { recipeID = SPANNER_RECIPE, crafts = 2 }, { recipeID = CRUDE_SCOPE, crafts = 1 } } }
+equal(#ns.MissingToolItems(makes), 0, "a spanner the route makes first is not shopped for")
+makes.crafts[1].reused = 2
+equal(ns.MissingToolItems(makes)[1], SPANNER, "one the route uses up as a reagent is")
+makes = { crafts = { makes.crafts[2], { recipeID = SPANNER_RECIPE, crafts = 1 } } }
+equal(ns.MissingToolItems(makes)[1], SPANNER, "and so is one it makes only after the step that needs it")
+c.bags[HAMMER] = nil
 
 --[[ A recipe the character has not learned reports no tools: the bundled list names them. ]]
 
@@ -409,5 +445,38 @@ equal(ns6.PlanRoute(profession6) == withLive, true, "and the scan after it finds
 c6.Fire("TRADE_SKILL_LIST_UPDATE")
 c6.Advance(0)
 equal(ns6.PlanRoute(profession6) == withLive, true, "once")
+
+-- #1332: Engineering 1 to 150 with every recipe on it learned, on a character that has seen neither tool.
+do
+	local ENGINEERING = 202
+	local e = Client.load({ saved = { routeTargets = { [ENGINEERING] = 150 } } })
+	local ens = e.ns
+	e.level = 60
+	e.professions = { { name = "Engineering", id = ENGINEERING, rank = 1, max = 75 } }
+	for recipeID in pairs(ens.Thresholds) do
+		local recipe = ens.RecipeData[recipeID]
+		if recipe and recipe.skillLine == ENGINEERING then
+			for _, reagent in ipairs(recipe.reagents) do
+				e.auction[reagent.itemID] = 100
+			end
+			e.known[recipeID] = true
+			local requirements = {}
+			for index in ipairs(ens.RecipeTools[recipeID] or {}) do
+				requirements[index] =
+					{ name = "Unseen tool " .. index, type = e.G.Enum.RecipeRequirementType.Totem, met = false }
+			end
+			e.live[recipeID] = { info = { learned = true, numSkillUps = 1 }, requirements = requirements }
+		end
+	end
+	ens.SetCollectMode("auction")
+	local route = ens.PlanRoute(ens.RouteProfessions()[ENGINEERING])
+	equal(route.reached, 150, "the route reaches 150")
+	local listed = {}
+	for _, item in ipairs(ens.RouteReagents(route)) do
+		listed[item.itemID] = item.need
+	end
+	equal(listed[HAMMER], 1, "the shopping list asks for a Blacksmith Hammer")
+	equal(listed[SPANNER], 1, "and an Arclight Spanner")
+end
 
 Client.report("live_spec")

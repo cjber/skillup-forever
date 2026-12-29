@@ -1,10 +1,10 @@
 {
-  "input_digest": "0870c3bd7d9c713c3ac1f5a83787a73a0b11e90c0551ae8b213632a1de42410f",
-  "runtime_sha256": "0870c3bd7d9c713c3ac1f5a83787a73a0b11e90c0551ae8b213632a1de42410f",
-  "candidate": "c59769e5c210837479d077a6434081cb0e32990ea1e2aa78cca341ce2aa43ec7",
+  "input_digest": "4c5d1416b8decb0b978b785327f4709f7c323194535b552107ddc656a6e1aa5e",
+  "runtime_sha256": "4c5d1416b8decb0b978b785327f4709f7c323194535b552107ddc656a6e1aa5e",
+  "candidate": "052646bb18696f2c5955624e64e35672188253d673ad41baa43a95e624c8d2cc",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "bef1d5727bceea452c5bc0366af7491e4d60cd92",
+  "source_commit": "326032ed071f9d82568ce90cd5c56f434a3afda9",
   "flows": [
     {
       "name": "route",
@@ -33,12 +33,12 @@
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/798abdedeb416fb8261d240b658d8674/raw/cc11517c2850352b15559ac4994eed8908a0a5d8/1-route.png",
-      "sha256": "805f7e57bc9bf6687522c3b9db56b28b27a82e13800ab6b23a5dcd7c8b100f3c"
+      "url": "https://gist.githubusercontent.com/cjber/16991374ba2e5bcc45d68bcfef9a47b3/raw/9753c47ca8f459a89a1cec54ec0455cdeeedce1f/1-route.png",
+      "sha256": "00c63597e6c9c98ab64368e2c46291c2a39e7d5c88ef683761368fb96ac91d88"
     },
     {
-      "url": "https://gist.githubusercontent.com/cjber/798abdedeb416fb8261d240b658d8674/raw/cc11517c2850352b15559ac4994eed8908a0a5d8/2-link.png",
-      "sha256": "8e400547b42c8fc6c70a437c9831821c5ecb59c72072dbdca21699b1a59c63ff"
+      "url": "https://gist.githubusercontent.com/cjber/16991374ba2e5bcc45d68bcfef9a47b3/raw/9753c47ca8f459a89a1cec54ec0455cdeeedce1f/2-link.png",
+      "sha256": "c3ef9214447211cbc67dc5d36b947e820f48b9f50eea2a4be5e7deb412632253"
     }
   ]
 }

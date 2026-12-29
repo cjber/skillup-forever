@@ -475,6 +475,26 @@ bar = AttachBar(c)
 bar.PriceRoute.scripts.OnClick(bar.PriceRoute)
 equal(#c.auctionSearches, 1, "a stale route price is searched even when the reagent is in the bags")
 
+-- A pattern the route buys at the auction house is planned at its price there, so an old one is searched too (#1333).
+do
+	local PATTERN = 990001
+	c = Load({})
+	c.ns.SetCollectMode("auction")
+	c.items[PATTERN] = { name = "Pattern: Old Price" }
+	c.auction[PATTERN], c.auctionAge = 500, { [PATTERN] = 2 }
+	bar = AttachBar(c)
+	local patternPlan = c.ns.PlanRoute(c.ns.RouteProfessions()[129])
+	patternPlan.training[#patternPlan.training + 1] =
+		{ recipeID = 990002, scroll = PATTERN, source = "auction", fee = 500, usedAt = 1 }
+	bar.PriceRoute.scripts.OnClick(bar.PriceRoute)
+	local patternTerms = c.auctionSearches[1] or {}
+	equal(
+		table.concat(patternTerms, " "):find("Pattern: Old Pricex1", 1, true) ~= nil,
+		true,
+		"an old pattern price is searched"
+	)
+end
+
 c = Load({ auctionator = false })
 bar = AttachBar(c)
 c.Advance(0)

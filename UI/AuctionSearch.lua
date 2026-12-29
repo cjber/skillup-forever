@@ -296,6 +296,13 @@ local function RoutePriceReagents(plan)
 			counts[item.itemID] = (counts[item.itemID] or 0) + item.need
 		end
 	end
+	-- A pattern bought at the auction house is planned at its price there, so an old one is searched too.
+	for _, step in ipairs(plan.training) do
+		local price = step.scroll and step.source == "auction" and ns.Price(step.scroll)
+		if price and ns.StaleAuctionPrice(price) then
+			counts[step.scroll] = 1
+		end
+	end
 	-- A recipe left out for its missing price has no planned quantities. Use its one-craft quantity.
 	local unpriced = {}
 	for _, itemID in ipairs(ns.UnpricedReagents(plan)) do

@@ -960,6 +960,17 @@ do
 		"RouteDemand.Vendors matches NearestScrollVendor for a vendor pattern"
 	)
 	equal(vns.RouteDemand.Vendors(vPatternRow, true)[1], SCROLL_VENDOR_NPC, "and resolves the scroll seller")
+	local realScrollVendor, realNearestVendor = vns.NearestScrollVendor, vns.NearestVendor
+	vns.NearestVendor = function()
+		return WRONG_VENDOR_NPC
+	end
+	equal(vns.RouteDemand.Vendors(vPatternRow, true)[1], SCROLL_VENDOR_NPC, "whoever else sells the item")
+	vns.NearestScrollVendor = function() end
+	equal(vns.RouteDemand.Vendors(vPatternRow, true)[1], WRONG_VENDOR_NPC, "else the item's own vendor")
+	vns.NearestScrollVendor, vns.NearestVendor = realScrollVendor, realNearestVendor
+	vc.auction[vPattern] = 10
+	equal(vns.RouteDemand.Price(vPatternRow).copper, 50, "a cheaper auction quote does not replace the step's price")
+	vc.auction[vPattern] = nil
 
 	-- DominantReagent and RouteNotice ignore patterns (a pattern is not a reagent).
 	local vReagentRow = FindItem(vReagentsOnly, REAGENT)
@@ -1021,6 +1032,13 @@ do
 			end,
 		},
 	}
+	-- The first step being the pattern itself must not add its vendor stop a second time.
+	for index, step in ipairs(vPlan.steps) do
+		if step.training then
+			table.insert(vPlan.steps, 1, table.remove(vPlan.steps, index))
+			break
+		end
+	end
 	equal(vns.ShoppingTrip(185), true, "ShoppingTrip plans a route to the pattern vendor")
 	local patternStop
 	for _, stop in ipairs(stops or {}) do

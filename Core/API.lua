@@ -133,7 +133,7 @@ local function ReagentSource(item)
 		return "gather"
 	elseif item.source == "vendor" then
 		return "vendor"
-	elseif item.source == "auction" and item.allocatedPrice then
+	elseif item.source == "auction" and (item.allocatedPrice or item.recipeID) then
 		return "auction"
 	elseif CanCraft(item.itemID) then
 		return "craft"

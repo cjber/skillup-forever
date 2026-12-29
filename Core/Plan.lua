@@ -3040,10 +3040,12 @@ function ns.RouteReagents(plan, reagentsOnly)
 	-- Patterns and schematics the route buys follow beside the tools, so held copies show as 1/1.
 	for _, step in ipairs(plan.training or {}) do
 		if step.scroll then
+			local source = step.source == "auction" and "auction" or "vendor"
 			items[#items + 1] = {
 				itemID = step.scroll,
 				need = 1,
-				source = step.source == "auction" and "auction" or "vendor",
+				source = source,
+				limited = source == "vendor" and ns.IsLimitedStock and ns.IsLimitedStock(step.scroll) or nil,
 				recipeID = step.recipeID,
 				fee = step.fee,
 			}

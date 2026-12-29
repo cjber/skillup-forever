@@ -322,7 +322,7 @@ function RouteDemand.Vendors(item, byTravel)
 		if item.allocatedPrice and item.allocatedPrice.vendor then
 			npcID = item.allocatedPrice.vendor
 		elseif item.recipeID then
-			npcID = ns.NearestScrollVendor(item.recipeID, byTravel)
+			npcID = ns.NearestScrollVendor(item.recipeID, byTravel) or ns.NearestVendor(item.itemID, byTravel)
 		else
 			npcID = ns.NearestVendor(item.itemID, byTravel)
 		end

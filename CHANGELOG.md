@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.4] - 2026-12-29
+
+### Fixed
+
+- **Levelling routes now price recipes that sell for more than their materials correctly.** The route counted every craft after a step's first as wasted, even when each one gave a skill point, so it could send you to train and make a dearer recipe instead. Routes that count what crafts sell for can now pick different recipes, often with fewer steps. Thanks to icouldonlygetthisname for the report and the fix (#1327).
+
 ## [1.24.3] - 2026-12-28
 
 ### Fixed

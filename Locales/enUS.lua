@@ -13,8 +13,8 @@ L["How recipes you have not learned are ordered. Learned recipes keep the select
 	"How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."
 L["Only show gear from my professions"] = "Only show gear from my professions"
 L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
-L["Levelling routes now price recipes that sell for more than their materials correctly."] =
-	"Levelling routes now price recipes that sell for more than their materials correctly."
+L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
+	"Patterns and schematics a route buys now appear in its shopping list and support Shift-click."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."

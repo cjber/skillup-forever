@@ -4,8 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["Levelling routes now price recipes that sell for more than their materials correctly."] =
-	"升级路线现在能正确计算售价高于材料成本的配方的费用。" -- mt
+L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
+	"升级路线需要购买的图样和结构图现在会显示在购物清单中，并支持Shift-点击。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

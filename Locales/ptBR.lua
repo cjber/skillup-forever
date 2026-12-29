@@ -4,8 +4,8 @@ if GetLocale() ~= "ptBR" then
 	return
 end
 local L = ns.L
-L["Levelling routes now price recipes that sell for more than their materials correctly."] =
-	"As rotas de evolução agora calculam corretamente o custo das receitas que vendem por mais do que seus materiais custam." -- mt
+L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
+	"Os moldes e diagramas que uma rota compra agora aparecem na lista de compras e aceitam Shift-clique." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Mostra o dinheiro ao lado de cada receita. Desligado, os preços continuam na dica da receita." -- mt
 L["Show prices on recipe rows"] = "Mostrar preços nas linhas de receitas" -- mt

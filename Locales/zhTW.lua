@@ -4,8 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["Your levelling route no longer changes when you train the next rank or gain a character level part way through."] =
-	"在升級途中學習下一等級的專業技能或角色升級時，你的升級路線不再改變。" -- mt
+L["Levelling routes now price recipes that sell for more than their materials correctly."] =
+	"升級路線現在能正確計算售價高於材料成本的配方的費用。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

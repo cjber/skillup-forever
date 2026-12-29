@@ -4,8 +4,8 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["Your levelling route no longer changes when you train the next rank or gain a character level part way through."] =
-	"Tu ruta de progreso ya no cambia cuando aprendes el siguiente rango o subes de nivel a mitad de camino." -- mt
+L["Levelling routes now price recipes that sell for more than their materials correctly."] =
+	"Las rutas de progreso ahora calculan bien el costo de las recetas que se venden por más de lo que cuestan sus materiales." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

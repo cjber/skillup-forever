@@ -145,3 +145,5 @@ L["Route incomplete: %d recipe left out because its costs or sale values are unk
 L["This route is mostly %s: %d recipe is left out until its costs or sale values are known."] =
 	"This route is mostly %s: %d recipe is left out until its costs or sale values are known."
 L[", price seen %d day ago"] = ", price seen %d day ago"
+L["Shift-click to link it or search the auction house for it."] =
+	"Shift-click to link it or search the auction house for it."

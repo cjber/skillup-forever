@@ -645,7 +645,7 @@ function API.ShoppingList(skillLineID)
 				bySource[source] = {}
 			end
 			for _, item in ipairs(ns.RouteReagents(plan)) do
-				local price = item.allocatedPrice or ns.Price(item.itemID)
+				local price = ns.RouteDemand.Price(item)
 				local have = ns.RouteDemand.Held(item)
 				local missing = have and math.max(item.need - have, 0)
 				local row = {
@@ -762,11 +762,20 @@ function ns.ShoppingTrip(skillLineID)
 	for _, list in ipairs(lists) do
 		local profession = ns.RouteProfessions()[list.skillLine]
 		local plan = profession and ns.PlanRoute(profession)
+		local scrollRecipes = {}
+		for _, step in ipairs(plan and plan.training or {}) do
+			if step.scroll then
+				scrollRecipes[step.scroll] = step.recipeID
+			end
+		end
 		for _, row in ipairs(list.items) do
 			if row.missing and row.missing > 0 then
 				anyMissing = true
 				if row.source == "vendor" then
-					for _, npcID in ipairs(ns.RouteDemand.Vendors(row, true)) do
+					local target = scrollRecipes[row.itemID]
+							and { itemID = row.itemID, source = row.source, recipeID = scrollRecipes[row.itemID] }
+						or row
+					for _, npcID in ipairs(ns.RouteDemand.Vendors(target, true)) do
 						byVendor[npcID] = true
 						vendorItems[npcID] = vendorItems[npcID] or {}
 						vendorItems[npcID][#vendorItems[npcID] + 1] = row.itemID
@@ -775,14 +784,7 @@ function ns.ShoppingTrip(skillLineID)
 			end
 		end
 		local first = plan and plan.steps and plan.steps[1] and plan.steps[1].training
-		if first and first.scroll then
-			local npcID = ns.NearestScrollVendor(first.recipeID, true)
-			if npcID then
-				byVendor[npcID] = true
-				vendorItems[npcID] = vendorItems[npcID] or {}
-				vendorItems[npcID][#vendorItems[npcID] + 1] = first.scroll
-			end
-		elseif first then
+		if first and not first.scroll then
 			local npcID = ns.NearestRecipeTrainer(profession, first.recipeID, true)
 			if npcID then
 				trainers[npcID] = true

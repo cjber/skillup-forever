@@ -1183,7 +1183,7 @@ local function TrackerMenu(target, menu)
 	end
 	for _, item in ipairs(block.vendorMissing) do
 		menu:Action(string.format(L["Waypoint to a vendor: %s"], item.name), function()
-			ns.SetWaypoint(item.selected and item.vendor or ns.NearestVendor(item.itemID, true) or item.vendor)
+			ns.SetWaypoint(ns.RouteDemand.Vendors(item.row, true)[1] or item.vendor)
 		end)
 	end
 	local guide = GatheringGuide()
@@ -1389,9 +1389,8 @@ local function LayoutEntry(self, entry)
 				end)
 				block.vendorMissing[#block.vendorMissing + 1] = {
 					name = name,
-					itemID = item.itemID,
 					vendor = vendor,
-					selected = item.allocatedPrice ~= nil and item.allocatedPrice.vendor ~= nil,
+					row = item,
 				}
 			end
 		end

@@ -865,4 +865,226 @@ equal(joined:find(thirdText, 1, true) ~= nil, true, "and the third")
 ns.TrackedNeeds, ns.NearestTrainer, ns.NearestRecipeTrainer, ns.NearestForRank, ns.AddNearest =
 	realTrackedNeeds, realNearestTrainer, realNearestRecipeTrainer, realNearestForRank, realAddNearest
 
+-- #1333: vendor and auction patterns bought by a route join RouteReagents in the tail, resolve held copies
+-- and vendors accurately across every consumer, stay out of DominantReagent/RouteNotice, and are not
+-- double-counted by PlanMoney.
+do
+	local BASE_RECIPE, VENDOR_RECIPE, AUCTION_RECIPE = 100, 101, 102
+	local VENDOR_PATTERN, AUCTION_PATTERN, REAGENT = 200, 201, 302
+	local SCROLL_VENDOR_NPC, WRONG_VENDOR_NPC = 401, 402
+
+	local function PatternClient(kind)
+		local isAuction = kind == "auction"
+		local recipe = isAuction and AUCTION_RECIPE or VENDOR_RECIPE
+		local pattern = isAuction and AUCTION_PATTERN or VENDOR_PATTERN
+		local pc = Client.load({
+			saved = { routeTargets = { [185] = 30 }, trackedProfessions = { [185] = true } },
+			questie = not isAuction and {
+				items = { [pattern] = { vendors = { SCROLL_VENDOR_NPC }, teaches = recipe } },
+				npcs = {
+					[SCROLL_VENDOR_NPC] = { name = "Pattern Seller", side = "A", spawns = { [10] = { { 50, 50 } } } },
+					[WRONG_VENDOR_NPC] = { name = "Reagent Seller", side = "A", spawns = { [10] = { { 40, 40 } } } },
+				},
+				areas = { [10] = 10 },
+			} or nil,
+			data = {
+				Thresholds = { [BASE_RECIPE] = { 1, 5, 8, 10 }, [recipe] = { 1, 10, 20, 30 } },
+				RecipeData = {
+					[BASE_RECIPE] = {
+						skillLine = 185,
+						reagents = { { itemID = REAGENT, quantity = 1 } },
+						output = { itemID = 300, quantity = 1 },
+					},
+					[recipe] = {
+						skillLine = 185,
+						reagents = { { itemID = REAGENT, quantity = 1 } },
+						output = { itemID = 301, quantity = 1 },
+					},
+				},
+				RecipeScrolls = { [recipe] = { pattern, 5 } },
+				VendorPrices = isAuction and { [REAGENT] = 2 } or { [pattern] = 50, [REAGENT] = 2 },
+				VendorPatternSides = isAuction and {} or { [pattern] = "A" },
+				ItemSellPrices = { [300] = 0, [301] = 0 },
+				TrainerFees = {},
+				TrainerRanks = {},
+				ProfessionTrainers = {},
+				RecipeTrainerSets = {},
+				RecipeNames = {},
+				GatheredBy = {},
+				LootedFrom = {},
+			},
+		})
+		pc.player.faction = "Alliance"
+		pc.maps = { [0] = { mapID = 10, name = "Darkshire" } }
+		pc.professions = { { name = "Cooking", id = 185, rank = 1, max = 300 } }
+		pc.known[BASE_RECIPE] = true
+		pc.items[REAGENT] = { name = "Mild Spices" }
+		pc.items[pattern] = { name = isAuction and "Recipe: Auction Stew" or "Recipe: Vendor Stew" }
+		if isAuction then
+			pc.auction[pattern] = 250
+		else
+			pc.ns.Catalogue.EnsureProfession(185)
+			for _ = 1, 30 do
+				pc.Advance(0)
+			end
+		end
+		pc.EnterWorld()
+		pc.Advance(0)
+		return pc, recipe, pattern
+	end
+
+	local function FindItem(rows, itemID)
+		for _, row in ipairs(rows) do
+			if row.itemID == itemID then
+				return row
+			end
+		end
+	end
+
+	-- Vendor pattern: RouteReagents, RouteDemand.Held/Vendors, DominantReagent/RouteNotice, PlanMoney,
+	-- tracker, merchant Reagents tab, API.ShoppingList and ShoppingTrip.
+	local vc, vRecipe, vPattern = PatternClient("vendor")
+	local vns = vc.ns
+	local vPlan = vns.PlanRoute(vns.RouteProfessions()[185])
+	local vRows = vns.RouteReagents(vPlan)
+	local vReagentsOnly = vns.RouteReagents(vPlan, true)
+	local vPatternRow = FindItem(vRows, vPattern)
+	assert(vPatternRow, "RouteReagents lists a vendor pattern bought by the route")
+	equal(vPatternRow.need, 1, "vendor pattern needs 1")
+	equal(vPatternRow.source, "vendor", "vendor pattern keeps vendor source")
+	equal(FindItem(vReagentsOnly, vPattern), nil, "reagentsOnly leaves the pattern out")
+	equal(vns.RouteDemand.Held(vPatternRow), 0, "unheld vendor pattern counts as 0")
+	equal(
+		vns.RouteDemand.Vendors(vPatternRow, true)[1],
+		vns.NearestScrollVendor(vRecipe, true),
+		"RouteDemand.Vendors matches NearestScrollVendor for a vendor pattern"
+	)
+	equal(vns.RouteDemand.Vendors(vPatternRow, true)[1], SCROLL_VENDOR_NPC, "and resolves the scroll seller")
+
+	-- DominantReagent and RouteNotice ignore patterns (a pattern is not a reagent).
+	local vReagentRow = FindItem(vReagentsOnly, REAGENT)
+	local vDom = vns.DominantReagent(vPlan)
+	equal(vDom and vDom.itemID, REAGENT, "DominantReagent picks the reagent, not the pattern")
+	equal(vDom and vDom.share, 1, "DominantReagent does not dilute share with pattern rows")
+	local noticePlan = {
+		profession = vPlan.profession,
+		target = vPlan.target,
+		crafts = vPlan.crafts,
+		training = vPlan.training,
+		steps = vPlan.steps,
+		ranks = vPlan.ranks,
+		unpriced = 1,
+		unpricedRecipes = { 999 },
+	}
+	local vNotice = vns.RouteNotice(noticePlan)
+	equal(vNotice and vNotice.itemID, REAGENT, "RouteNotice names the reagent, never the pattern")
+
+	-- PlanMoney charges training.fee once under fees and never adds the pattern to buy.
+	local vMoney = vns.PlanMoney(vPlan)
+	equal(vMoney.fees, 50, "PlanMoney counts the vendor pattern under fees")
+	equal(vMoney.buy, vReagentRow.need * 2, "PlanMoney does not count the vendor pattern in reagent buy")
+
+	-- Tracker and merchant Reagents tab list the missing vendor pattern, and drop it once held.
+	local function TrackerHas(client, text)
+		for _, block in ipairs(client.Tracker()) do
+			for _, line in ipairs(block.lines) do
+				if line.text:find(text, 1, true) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	equal(TrackerHas(vc, "0/1 Recipe: Vendor Stew"), true, "tracker lists the missing vendor pattern")
+	vc.merchant = { { itemID = vPattern, price = 50, stackCount = 1, numAvailable = -1 } }
+	vc.Fire("MERCHANT_SHOW")
+	vc.Advance(0)
+	local merchantTab = vc.G.SkillUpForeverMerchantTab
+	assert(merchantTab and merchantTab:IsShown(), "merchant Reagents tab shows for a missing vendor pattern")
+
+	-- API.ShoppingList and ShoppingTrip list the pattern once and resolve its vendor stop without duplicating it.
+	local vShop = vc.G.SkillUpForever.API.ShoppingList(185)[1]
+	local vShopPattern = FindItem(vShop.items, vPattern)
+	assert(vShopPattern, "API.ShoppingList includes the vendor pattern")
+	equal(vShopPattern.missing, 1, "API.ShoppingList marks unheld pattern missing")
+	equal(vShopPattern.price, 50, "API.ShoppingList prices the vendor pattern at training.fee")
+	local stops
+	vc.G.ShortestPathForever = {
+		API = {
+			version = 1,
+			Estimate = function()
+				return 10
+			end,
+			NavigateRoute = function(_, routeStops)
+				stops = routeStops
+				return true
+			end,
+		},
+	}
+	equal(vns.ShoppingTrip(185), true, "ShoppingTrip plans a route to the pattern vendor")
+	local patternStop
+	for _, stop in ipairs(stops or {}) do
+		if stop.npc == SCROLL_VENDOR_NPC then
+			patternStop = stop
+		end
+	end
+	assert(patternStop, "ShoppingTrip includes the scroll vendor stop")
+	local _, occurrences = patternStop.title:gsub("Recipe: Vendor Stew", "")
+	equal(occurrences, 1, "ShoppingTrip does not list the vendor pattern twice on the same stop")
+
+	-- Buying the pattern flips Held to 1, clears missing from tracker, merchant tab and ShoppingList.
+	vc.bags[vPattern] = 1
+	vc.Fire("BAG_UPDATE_DELAYED")
+	vc.Advance(0)
+	equal(vns.RouteDemand.Held(vPatternRow), 1, "held vendor pattern counts as 1")
+	equal(TrackerHas(vc, "0/1 Recipe: Vendor Stew"), false, "tracker drops the missing pattern row once held")
+	vc.Fire("MERCHANT_UPDATE")
+	vc.Advance(0)
+	equal(merchantTab:IsShown(), false, "merchant Reagents tab hides once the pattern is held")
+	local vShopHeld = FindItem(vc.G.SkillUpForever.API.ShoppingList(185)[1].items, vPattern)
+	equal(vShopHeld.have, 1, "API.ShoppingList reports held vendor pattern as 1")
+	equal(vShopHeld.missing, 0, "and missing 0")
+
+	-- Auction pattern: RouteReagents, Held, empty Vendors, PlanMoney, Auctionator list.
+	local ac, _, aPattern = PatternClient("auction")
+	local ans = ac.ns
+	ans.SetCollectMode("auction")
+	ac.Advance(0)
+	local aPlan = ans.PlanRoute(ans.RouteProfessions()[185])
+	local aRows = ans.RouteReagents(aPlan)
+	local aPatternRow = FindItem(aRows, aPattern)
+	assert(aPatternRow, "RouteReagents lists an auction pattern bought by the route")
+	equal(aPatternRow.need, 1, "auction pattern needs 1")
+	equal(aPatternRow.source, "auction", "auction pattern keeps auction source")
+	equal(FindItem(ans.RouteReagents(aPlan, true), aPattern), nil, "reagentsOnly leaves the auction pattern out")
+	equal(#ans.RouteDemand.Vendors(aPatternRow, true), 0, "an auction pattern has no vendor")
+	local aMoney = ans.PlanMoney(aPlan)
+	local aReagentRow = FindItem(ans.RouteReagents(aPlan, true), REAGENT)
+	equal(aMoney.fees, 250, "PlanMoney counts the auction pattern under fees")
+	equal(aMoney.buy, aReagentRow.need * 2, "PlanMoney does not count the auction pattern in reagent buy")
+	local aListName = ans.AuctionListName("Cooking")
+	local function ListHas(entries, text)
+		for _, entry in ipairs(entries or {}) do
+			if entry == text then
+				return true
+			end
+		end
+		return false
+	end
+	equal(
+		ListHas(ac.shoppingLists[aListName], "Recipe: Auction Stewx1"),
+		true,
+		"Auctionator shopping list includes a missing auction pattern"
+	)
+	ac.bags[aPattern] = 1
+	ac.Fire("BAG_UPDATE_DELAYED")
+	ac.Advance(0)
+	equal(ans.RouteDemand.Held(aPatternRow), 1, "held auction pattern counts as 1")
+	equal(
+		ListHas(ac.shoppingLists[aListName], "Recipe: Auction Stewx1"),
+		false,
+		"Auctionator shopping list drops the auction pattern once held"
+	)
+end
+
 Client.report("shopping_spec")

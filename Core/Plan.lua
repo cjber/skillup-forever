@@ -3037,6 +3037,18 @@ function ns.RouteReagents(plan, reagentsOnly)
 	for _, itemID in ipairs(ns.MissingToolItems and ns.MissingToolItems(plan) or {}) do
 		items[#items + 1] = { itemID = itemID, need = 1, source = ns.Model.ShoppingSource(ns.PriceSource(itemID)) }
 	end
+	-- Patterns and schematics the route buys follow beside the tools, so held copies show as 1/1.
+	for _, step in ipairs(plan.training or {}) do
+		if step.scroll then
+			items[#items + 1] = {
+				itemID = step.scroll,
+				need = 1,
+				source = step.source == "auction" and "auction" or "vendor",
+				recipeID = step.recipeID,
+				fee = step.fee,
+			}
+		end
+	end
 	return items
 end
 
@@ -3077,7 +3089,7 @@ end
 ---@return { itemID: integer, need: integer, share: number }?
 function ns.DominantReagent(plan)
 	local total, top, topNeed = 0, nil, 0
-	for _, item in ipairs(ns.RouteReagents(plan)) do
+	for _, item in ipairs(ns.RouteReagents(plan, true)) do
 		total = total + item.need
 		if item.need > topNeed then
 			top, topNeed = item.itemID, item.need

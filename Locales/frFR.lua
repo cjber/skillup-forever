@@ -191,7 +191,6 @@ L["Read %s at %d (level %d)"] = "Lire %s à %d (niveau %d)" -- mt
 L["Read %s first: you're at your cap."] = "Lisez d'abord %s : vous êtes au maximum." -- mt
 L["Reagent tooltips"] = "Infobulles des composants" -- mt
 L["Reagents"] = "Composants" -- mt
-L["Reagents  (have / need)"] = "Composants  (possédés / requis)" -- mt
 L["Reagents for"] = "Composants pour" -- mt
 L["Reagents in hand"] = "Composants en main" -- mt
 L["Reagents still needed"] = "Composants encore requis" -- mt
@@ -221,6 +220,8 @@ L["Search"] = "Recherche" -- mt
 L["Sells for"] = "Se vend" -- mt
 L["Sells for x%g"] = "Se vend x%g" -- mt
 L["Set waypoint"] = "Placer un point de passage" -- mt
+L["Shift-click to link it or search the auction house for it."] =
+	"Maj-clic pour le lier ou le rechercher à l'hôtel des ventes." -- mt
 L["Shift-click to link the scroll."] = "Maj-clic pour lier la recette." -- mt
 L["Shift: used in %d of your recipes"] = "Maj : utilisé dans %d de vos recettes" -- mt
 L["Shoulder"] = "Épaule" -- mt

@@ -254,6 +254,9 @@ local function TrainTooltip(tooltip, profession, step)
 	elseif not step.scroll then
 		ns.AddRecipeTrainer(tooltip, profession, step.recipeID)
 	end
+	if step.scroll then
+		GameTooltip_AddInstructionLine(tooltip, L["Shift-click to link it or search the auction house for it."])
+	end
 	AddSkipHint(tooltip)
 end
 
@@ -299,27 +302,50 @@ local function TrainerClick(profession, recipeID)
 	end
 end
 
--- A waypoint to the nearest vendor selling a recipe's scroll.
----@param recipeID integer
+-- Links an item into chat or fills the open auction search box on a modified click; requests uncached item
+-- data instead of letting a shift-click fall through to a waypoint.
+---@param itemID integer
+---@return boolean
+local function ModifiedItemClick(itemID)
+	if not IsModifiedClick() then
+		return false
+	end
+	local _, link = C_Item.GetItemInfo(itemID)
+	if link then
+		HandleModifiedItemClick(link)
+	else
+		ns.RequestItemData(itemID)
+	end
+	return true
+end
+
+-- Links a recipe's scroll on a modified click, else sets a waypoint to the nearest vendor selling it.
+---@param training SkillUpPlanTraining
 ---@return fun()
-local function ScrollClick(recipeID)
+local function ScrollClick(training)
+	local scroll = training.scroll
+	---@cast scroll integer
 	return function()
-		local npcID = ns.NearestScrollVendor(recipeID, true)
+		if ModifiedItemClick(scroll) or training.source == "auction" then
+			return
+		end
+		local npcID = ns.NearestScrollVendor(training.recipeID, true)
 		if npcID then
 			ns.SetWaypoint(npcID)
 		end
 	end
 end
 
--- Where a recipe is got: an auction house pattern has no NPC to go to.
+-- Where a recipe is got: a scroll links on shift-click and waypoints to a vendor when one sells it; a
+-- trainer recipe waypoints to the nearest trainer.
 ---@param profession SkillUpProfession
 ---@param training SkillUpPlanTraining
----@return fun()?
+---@return fun()
 local function TrainingClick(profession, training)
-	if training.source == "auction" then
-		return nil
+	if training.scroll then
+		return ScrollClick(training)
 	end
-	return training.scroll and ScrollClick(training.recipeID) or TrainerClick(profession, training.recipeID)
+	return TrainerClick(profession, training.recipeID)
 end
 
 -- A waypoint to where a rank is got: its book's vendor, its quest's giver, or a trainer.
@@ -683,7 +709,7 @@ local function ReagentTooltip(tooltip, item)
 	for _, alt in ipairs(ns.AltCounts(item.itemID)) do
 		AddLine(tooltip, string.format(L["On %s"], alt.name), tostring(alt.count), GRAY_FONT_COLOR)
 	end
-	local price = item.allocatedPrice or ns.Price(item.itemID)
+	local price = ns.RouteDemand.Price(item)
 	if not price or price.unknown then
 		GameTooltip_AddDisabledLine(tooltip, ns.UnpricedHint())
 		return
@@ -764,9 +790,7 @@ local function RenderReagents(list, reagents)
 				ReagentTooltip(tooltip, item)
 			end,
 			click = function()
-				local _, link = C_Item.GetItemInfo(item.itemID)
-				if link and IsModifiedClick() then
-					HandleModifiedItemClick(link)
+				if ModifiedItemClick(item.itemID) then
 					return
 				end
 				local vendor = ns.RouteDemand.Vendors(item, true)[1]
@@ -799,7 +823,7 @@ end
 local function AuctionPriceStatus(reagents)
 	local found, stale, tsm
 	for _, item in ipairs(reagents) do
-		local price = item.allocatedPrice or ns.Price(item.itemID)
+		local price = ns.RouteDemand.Price(item)
 		tsm = tsm or (price and price.source == "tsm")
 		if price and price.source == "auctionator" then
 			found = true
@@ -819,7 +843,7 @@ end
 ---@return boolean
 local function NeedsAuctionScan(reagents)
 	for _, item in ipairs(reagents) do
-		local price = item.allocatedPrice or ns.Price(item.itemID)
+		local price = ns.RouteDemand.Price(item)
 		if not price or ns.StaleAuctionPrice(price) then
 			return true
 		end
@@ -1542,7 +1566,7 @@ local function CreatePage()
 	route:SetPoint("BOTTOMRIGHT", page, "BOTTOM", ROUTE_SHARE - 6, 44)
 	page.RouteList = ns.CreateList(route)
 
-	local reagents = CreateInset(L["Reagents  (have / need)"])
+	local reagents = CreateInset(L["Shopping list"])
 	reagents:SetPoint("TOPLEFT", page, "TOP", ROUTE_SHARE + 6, -88)
 	reagents:SetPoint("BOTTOMRIGHT", -16, 44)
 	page.ReagentList = ns.CreateList(reagents)

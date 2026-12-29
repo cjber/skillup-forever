@@ -5,6 +5,10 @@ local _, ns = ...
 ns.Credits = {
 	players = {
 		{
+			name = "patrikwl",
+			what = "Shift-click a pattern on the route to search for it, and patterns on the shopping list",
+		},
+		{
 			name = "icouldonlygetthisname",
 			what = "Levelling routes price recipes that sell for more than their materials correctly (code)",
 		},

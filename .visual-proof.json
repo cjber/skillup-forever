@@ -1,28 +1,23 @@
 {
-  "input_digest": "39a22917b0c30c9a91ba56fcf4df01c32c21db64538c550451eb4960ad215b32",
-  "runtime_sha256": "39a22917b0c30c9a91ba56fcf4df01c32c21db64538c550451eb4960ad215b32",
-  "candidate": "93fe3d6ea33ccc59806d4a44465ffe9cf66d46215f7210608db786a06a63f166",
+  "input_digest": "d87f41d910ea7fe0a5b173ab6f317b5a07a57b60c77421b95436bceafe45f770",
+  "runtime_sha256": "d87f41d910ea7fe0a5b173ab6f317b5a07a57b60c77421b95436bceafe45f770",
+  "candidate": "81ec36998aaf9c2e8b974b0fa8cdba58dd6e382a0725442a263bb51ddf80c8df",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "7d988840bf4e428eeb7c423ddb1167537336307d",
+  "source_commit": "4ded944b17b08e1f59e5a6d321dc4f3cd4296c7d",
   "flows": [
     {
-      "name": "route",
+      "name": "window",
       "steps": [
-        "sha256:be240ca5e75327a1bf59c594a2edb7303a901f8669601e691ef36bb24abd4e04 route-plain.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Cooking"
-        }
+        "/skillup"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/c308b6a978ea42be5dfc6b00b79c6e3f/raw/5bbee4d69ef3cad51fd3a3d9bfb8c2f263ad08b0/1-route.png",
-      "sha256": "cd989bb2eaeab43805be6b54e79fc5a792a93b2922cb081dc8a0d46f3156ce39"
+      "url": "https://gist.githubusercontent.com/cjber/1ff33eb9a5f71bf1e83c13a4f023f434/raw/b6ad463b812bccdb713f687902733cd59d85599b/1-window.png",
+      "sha256": "685f6e62be44ed24b7aca369bb73aaad2060d575d15890d892e288d8be819fb1"
     }
   ]
 }

@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.7] - 2026-12-31
+
+### Fixed
+
+- **Routes no longer send you to a Master trainer who will not talk to you yet.** Some only speak from skill 200, so below that routes, tooltips and waypoints skip them, and recipes only they teach are planned at 200. Thanks to patrikwl for the report (#1344).
+
 ## [1.24.6] - 2026-12-31
 
 ### Changed

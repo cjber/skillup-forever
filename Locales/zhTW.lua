@@ -4,8 +4,8 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
-	"升級路線需要購買的圖樣和結構圖現在會顯示在購物清單中，並支援Shift-點擊。" -- mt
+L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
+	"高級鍛造路線不再讓你去找Brikk Keencraft。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

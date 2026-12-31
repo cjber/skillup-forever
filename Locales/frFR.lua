@@ -5,8 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
-	"Les patrons et schémas à acheter pour un parcours figurent maintenant dans sa liste d'achats et peuvent être liés avec Maj-clic." -- mt
+L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
+	"Les parcours de Forge (Expert) ne vous envoient plus voir Brikk Keencraft." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt

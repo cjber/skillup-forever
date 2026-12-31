@@ -4,8 +4,8 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
-	"Los patrones y esquemas que compra una ruta ahora aparecen en su lista de compras y admiten Mayús-clic." -- mt
+L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
+	"Las rutas de Herrería experto ya no te envían a Brikk Keencraft." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

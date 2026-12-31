@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.8] - 2026-12-31
+
+### Fixed
+
+- **The count beside the levelling route's Craft button now says what a click makes.** It showed the step's whole count, such as 3, while one click made 1; it now reads "1 of 3". To make all 3 in one go, enter 3 on the game's crafting page first. Thanks to patrikwl for the report (#1309).
+
 ## [1.24.7] - 2026-12-31
 
 ### Fixed

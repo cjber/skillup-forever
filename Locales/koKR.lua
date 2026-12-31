@@ -4,8 +4,8 @@ if GetLocale() ~= "koKR" then
 	return
 end
 local L = ns.L
-L["Routes no longer send you to a Master trainer who will not talk to you yet."] =
-	"경로가 더 이상 아직 대화를 거부하는 대가 전문기술 스승에게 보내지 않습니다." -- mt
+L["The count beside the levelling route's Craft button now says what a click makes."] =
+	"숙련 경로의 제작 버튼 옆 숫자가 이제 한 번 클릭할 때 만드는 개수를 알려 줍니다." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"각 제조법 옆에 금액을 표시합니다. 끄면 가격은 제조법 툴팁에만 표시됩니다." -- mt
 L["Show prices on recipe rows"] = "제조법 줄에 가격 표시" -- mt

@@ -4,8 +4,8 @@ if GetLocale() ~= "esES" then
 	return
 end
 local L = ns.L
-L["Routes no longer send you to a Master trainer who will not talk to you yet."] =
-	"Las rutas ya no te envían a instructores maestros que todavía no quieren hablar contigo." -- mt
+L["The count beside the levelling route's Craft button now says what a click makes."] =
+	"El número junto al botón Crear de la ruta de subida ahora indica cuánto crea un clic." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

@@ -1074,8 +1074,8 @@ local function ApplyCraft(craft)
 	button:SetText(L["Craft"])
 	local planned = craft.planned
 	local countText = planned and tostring(planned) or ""
-	if ready and count and planned and count < planned then
-		countText = string.format(L["%d of %d"], count, planned)
+	if ready and button.clickCount and planned and button.clickCount < planned then
+		countText = string.format(L["%d of %d"], button.clickCount, planned)
 	end
 	page.CraftCount:SetText(countText)
 end
@@ -1450,12 +1450,15 @@ local function CreateButtons()
 	craft:SetSize(CRAFT_WIDTH, 22)
 	page.Craft = craft
 
-	-- The step's count sits in the client's own spinner count box beside the button, read only: the route's
-	-- planned count drives the craft, so there is nothing to type and the arrows have nothing to do (#564).
+	-- What a click makes sits in the client's own spinner count box beside the button ("M of N" when a click
+	-- makes fewer than the step's planned count), read only: the game's crafting page owns the batch count, so
+	-- there is nothing to type here and the arrows have nothing to do (#564, #1309). Clear the template's
+	-- numeric flag, length cap and OnTextChanged handler so "1 of 3" is not rewritten to "0" or truncated.
 	local count = CreateFrame("EditBox", nil, page, "NumericInputSpinnerTemplate") --[[@as SkillUpCraftCount]]
 	count:SetSize(CRAFT_COUNT_WIDTH, 20)
-	count:SetNumeric(true)
-	count:SetMaxLetters(9)
+	count:SetNumeric(false)
+	count:SetMaxLetters(0)
+	count:SetScript("OnTextChanged", nil)
 	count:SetAutoFocus(false)
 	count:SetEnabled(false)
 	count:SetJustifyH("CENTER")

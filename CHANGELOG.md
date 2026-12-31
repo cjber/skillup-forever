@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.6] - 2026-12-31
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- **Expert Blacksmithing routes no longer send you to Brikk Keencraft.** The levelling route pointed you to Brikk in Booty Bay, who teaches Artisan.
+
 ## [1.24.5] - 2026-12-29
 
 ### Added

@@ -4,8 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["Patterns and schematics a route buys now appear in its shopping list and support Shift-click."] =
-	"Выкройки и схемы, которые нужно купить по маршруту, теперь есть в списке покупок и поддерживают Shift-щелчок." -- mt
+L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
+	"Маршруты для «Кузнечного дела» (умелец) больше не отправляют вас к Brikk Keencraft." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt

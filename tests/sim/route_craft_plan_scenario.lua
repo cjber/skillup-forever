@@ -66,7 +66,8 @@ guarded("The route's Craft button never crafts past the plan", { addons = Foreve
 			end
 		end
 	end
-	local craft = assert(Find(frame), "the route page exists").Craft
+	local routePage = assert(Find(frame), "the route page exists")
+	local craft, countBox = routePage.Craft, routePage.CraftCount
 	assert(craft:IsVisible() and craft:IsEnabled(), "the route's Craft button is ready: " .. tostring(craft.reason))
 	assert(craft.planned < 500, "the bags hold more than the plan asks for")
 	local box = frame.CraftingPage.CreateMultipleInputBox
@@ -98,17 +99,25 @@ guarded("The route's Craft button never crafts past the plan", { addons = Foreve
 		return crafted
 	end
 	local planned = craft.planned
+	local oneOfPlan = ("1 of %d"):format(planned)
+	local function Shows(text)
+		assert(countBox:GetText() == text, ("expected count box %q, got %q"):format(text, countBox:GetText()))
+	end
+	Shows(oneOfPlan)
 	for _, shift in ipairs({ false, true }) do
 		local made = Click(shift and "route Shift-click" or "route click", shift)
 		assert(made == 1, ("%s crafted, the plan asks for %d"):format(tostring(made), planned))
 	end
 	EnterQuantity(planned)
 	assert(craft.clickCount == planned, "the tooltip says a click makes the planned count")
+	Shows(tostring(planned))
 	assert(Click("route click for the planned count") == planned, "one click crafts the planned count")
 	EnterQuantity(planned + 15)
+	Shows(tostring(planned))
 	assert(Click("route click past the plan") == nil, "a number past the plan crafts nothing")
 	assert(craft.reason:find(tostring(planned + 15), 1, true), "and the tooltip says why")
 	EnterQuantity(1)
+	Shows(oneOfPlan)
 	assert(Click("route click after lowering it") == 1, "lowering the number brings the button back")
 	sim:closeProfessions()
 end)

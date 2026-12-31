@@ -640,9 +640,10 @@ local nativeCreateAll = Native({
 nativePage.SchematicForm = nativeForm
 nativePage.CreateButton = nativeCreate
 nativePage.CreateAllButton = nativeCreateAll
+local multipleInput = 1
 nativePage.CreateMultipleInputBox = {
 	GetValue = function()
-		return 1
+		return multipleInput
 	end,
 }
 page.AttachRoute()
@@ -1140,7 +1141,7 @@ equal(craftButton.attributes["shift-type1"], nil, "and Shift arms no Create All 
 equal(craftButton.attributes["shift-clickbutton1"], nil, "so no Shift button is armed")
 equal(craftButton.attributes.spell, nil, "and no recipe spell attribute")
 equal(craftButton.text, "Craft", "its label is the plain Craft the game uses")
-equal(craftCount.text, "3 of 5", "the step's count sits beside it, and names the bags' limit")
+equal(craftCount.text, "1 of 5", "the count beside it says what a click makes against the step's planned count")
 equal(craftCount.template, "NumericInputSpinnerTemplate", "in the client's spinner count box (#564)")
 equal(craftCount.IncrementButton.shown, false, "whose up arrow is hidden")
 equal(craftCount.DecrementButton.shown, false, "and whose down arrow is hidden")
@@ -1165,6 +1166,41 @@ equal(craftButton.attributes.clickbutton, nativeCreateAll, "a step that fits in 
 equal(craftButton.text, "Craft", "and its label is still the plain Craft")
 equal(craftCount.text, "3", "with the step's own count beside it")
 equal(craftButton.enabled, true, "and the button is ready")
+
+-- #1309: when the bags allow more than the step, Create makes what the game's quantity box holds, so the
+-- count box beside Craft shows "1 of N" while the game's box is at 1, "N" once the player enters N, and
+-- keeps showing "N" when the button is disabled.
+page.NextCraft = function()
+	return { recipeID = 3275, count = 3, planned = 3, to = 20, text = "Craft 3× Spell 3275" }
+end
+craftableCount = 50
+multipleInput = 1
+routeTab:Click()
+Drain()
+equal(craftButton.enabled, true, "with plenty in the bags the button is ready")
+equal(craftButton.attributes.clickbutton, nativeCreate, "and presses Create rather than Create All")
+equal(craftCount.text, "1 of 3", "the count box reads 1 of N when the game's box is at 1 (#1309)")
+multipleInput = 3
+routeTab:Click()
+Drain()
+equal(craftButton.enabled, true, "entering the planned count keeps the button ready")
+equal(craftCount.text, "3", "and the count box reads N once a click makes N")
+multipleInput = 5
+routeTab:Click()
+Drain()
+equal(craftButton.enabled, false, "a number past the plan disables the button")
+equal(craftCount.text, "3", "and a disabled button keeps showing the planned count")
+multipleInput = 1
+
+-- When bags allow fewer than planned and Create All crafts them all, the count box still shows "M of N".
+page.NextCraft = function()
+	return { recipeID = 3275, count = 3, planned = 5, to = 20, text = "Craft 3 of 5× Spell 3275" }
+end
+craftableCount = 3
+routeTab:Click()
+Drain()
+equal(craftButton.attributes.clickbutton, nativeCreateAll, "a partial step that fits in the bags clicks Create All")
+equal(craftCount.text, "3 of 5", "and the count box shows the Create All count against the plan")
 
 -- The recipe list shows a rank chain's first recipe and its schematic the highest learned rank, so a higher
 -- rank of the route's recipe still arms the button.
@@ -1232,7 +1268,7 @@ equal(#secureCalls, 0, "the queued update is applied once combat ends")
 equal(craftButton.attributes.type, "click", "the latest craft of the combat redraws wins")
 equal(craftButton.attributes.clickbutton, nativeCreate, "on the game's Create button")
 equal(craftButton.text, "Craft", "and the label stays the plain Craft")
-equal(craftCount.text, "2 of 4", "with the latest step's count beside it")
+equal(craftCount.text, "1 of 4", "with the latest step's click count against the plan beside it")
 equal(craftButton.enabled, true, "and the button is ready to craft")
 
 -- #597: the header row's switch, profession target, Track and Nearest vendor are children of the Professions

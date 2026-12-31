@@ -55,6 +55,15 @@ equal(table.concat(expert, ","), "3007,4212,7870", "Expert Leatherworking traine
 for _, artisan in ipairs({ 11097, 11098 }) do
 	equal(Teaches(165, artisan, 225), false, "Artisan trainer " .. artisan .. " does not teach Expert")
 end
+-- Brikk Keencraft teaches Artisan Blacksmithing in Forever, not Expert (#1135).
+local brikk, expertSmithing = 2836, {}
+for _, npcID in ipairs(Catalogue.Trainers(164, 225)) do
+	expertSmithing[npcID] = true
+end
+equal(expertSmithing[brikk], nil, "Expert Blacksmithing never names Brikk Keencraft")
+equal(expertSmithing[3355], true, "Saru Steelfury still teaches Expert Blacksmithing")
+equal(expertSmithing[4258], true, "Bengus Deepforge still teaches Expert Blacksmithing")
+equal(Teaches(164, brikk, 300), true, "Brikk Keencraft still teaches Artisan Blacksmithing")
 -- Timothy teaches Artisan Tailoring in Forever. Expert routes still have a trainer on each faction.
 local tailoring, timothy = 197, 11052
 local expertTailoring = {}

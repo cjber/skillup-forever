@@ -117,7 +117,7 @@ the client shows at a window wins over the bundled value:
 - Which NPC trains which profession and which ranks (`ns.ProfessionTrainers`) and which recipes (`ns.TrainerSets`,
   `ns.RecipeTrainerSets`); the trainer's name, side and place are QuestieDB's.
 - Minimum base skill a Master profession trainer asks before speaking (`ns.TrainerMinimumSkills` in `Data/Trainer.lua`,
-  classic-db `gossip_menu` and `conditions`); a trainer visit on the player's side still wins for that recipe.
+  classic-db `gossip_menu` and `conditions`).
 - Recipe scroll drop chances and world-drop marking (`ns.ScrollDrops`, `ns.WorldDrops`, loot tables); AtlasLoot's
   rate replaces the bundled one where it has one.
 - Which gathering skill yields a reagent (`ns.GatheredBy`) and a node's required skill (`ns.NodeSkills`, the

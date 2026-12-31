@@ -576,13 +576,7 @@ function ns.ListedTraining(profession, recipeID)
 	if not offer or (not localVisit and ns.Catalogue.RecipeTrainersUnusable(recipeID)) then
 		return nil
 	end
-	local reqSkill = offer[2]
-	if not localVisit then
-		local minSkill = ns.Catalogue.RecipeTrainerMinSkill(recipeID)
-		if minSkill > reqSkill then
-			reqSkill = minSkill
-		end
-	end
+	local reqSkill = math.max(offer[2], ns.Catalogue.RecipeTrainerMinSkill(recipeID))
 	local level = ns.TrainerLevels and ns.TrainerLevels[recipeID]
 	-- Only an explicit level (including zero) from a trainer on this side overrides the bundle.
 	local reqLevel = (not level or (localVisit and offer[4] ~= nil)) and offer[4] or level

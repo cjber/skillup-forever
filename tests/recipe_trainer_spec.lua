@@ -392,7 +392,8 @@ do
 		"at base 205 the closer Master trainer Daryl Stack is eligible"
 	)
 
-	-- TravelCanPickTrainer respects the same minimum skill filter when only a Master trainer is listed.
+	-- TravelCanPickTrainer respects the same minimum skill filter when the only placed trainer is a Master.
+	local UNPLACED = 99999
 	c170.G.ShortestPathForever = {
 		API = {
 			version = 2,
@@ -401,15 +402,14 @@ do
 			end,
 		},
 	}
-	c170.ns.TrainerSets[1] = { STACK }
-	c170.ns.db.trainer[TAILORING] = { [LEGGINGS] = { 3600, 170, 170, side = "H" } }
+	c170.ns.TrainerSets[1] = { STACK, UNPLACED }
 	equal(
 		c170.ns.TravelCanPickTrainer(tailor170, LEGGINGS),
 		false,
 		"TravelCanPickTrainer ignores a Master trainer below 200 base skill"
 	)
 	c205.G.ShortestPathForever = c170.G.ShortestPathForever
-	c205.ns.TrainerSets[1] = { STACK }
+	c205.ns.TrainerSets[1] = { STACK, UNPLACED }
 	equal(
 		c205.ns.TravelCanPickTrainer(tailor205, LEGGINGS),
 		true,
@@ -499,13 +499,27 @@ do
 	local apiReq = bareHorde.G.SkillUpForever.API.RecipeRequirement(TUNIC)
 	equal(apiReq and apiReq.skill, 200, "the public API agrees with the raised requirement")
 
-	-- A saved visit on this side is proof and is not raised; an other-side visit still raises.
+	-- Account-wide visits record a recipe's own service requirement, not the trainer's speaking minimum, so the
+	-- Master floor still applies (for both same-side and other-side visits) without mutating the saved row.
 	local localVisit = { 3500, 180, 180, side = "H" }
 	bareHorde.ns.db.trainer[LEATHERWORKING] = { [TUNIC] = localVisit }
-	equal(bareHorde.ns.ListedTraining(bareProf, TUNIC)[2], 180, "a same-side trainer visit is proof and not raised")
+	equal(
+		bareHorde.ns.ListedTraining(bareProf, TUNIC)[2],
+		200,
+		"a same-side trainer visit still applies the Master floor"
+	)
+	equal(localVisit[2], 180, "and never mutates the saved same-side visit")
 	localVisit.side = "A"
 	equal(bareHorde.ns.ListedTraining(bareProf, TUNIC)[2], 200, "an other-side visit still applies the Master floor")
-	equal(localVisit[2], 180, "and never mutates the saved visit")
+	equal(localVisit[2], 180, "and never mutates the saved other-side visit")
+
+	local altHorde, altProf = LoadMaster("Horde", true, true)
+	altHorde.ns.db.trainer[LEATHERWORKING] = { [TUNIC] = { 3500, 180, 180, side = "H" } }
+	equal(
+		altHorde.ns.NearestRecipeTrainer(altProf, TUNIC),
+		HAHRANA,
+		"after a 200+ alt saves a Master trainer visit, a lower-skill alt still gets Hahrana at 200"
+	)
 
 	-- Recipe 10511: Alliance has Caryssia (no minimum), so requirement stays 185 and skips closer Drakk at 185.
 	local ally, allyProf = LoadMaster("Alliance", true, true)

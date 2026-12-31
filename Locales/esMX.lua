@@ -4,8 +4,8 @@ if GetLocale() ~= "esMX" then
 	return
 end
 local L = ns.L
-L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
-	"Las rutas de Herrería experto ya no te envían a Brikk Keencraft." -- mt
+L["Routes no longer send you to a Master trainer who will not talk to you yet."] =
+	"Las rutas ya no te envían con instructores maestros que todavía no quieren hablar contigo." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Muestra el dinero junto a cada receta. Si lo desactivas, los precios siguen en el tooltip de la receta." -- mt
 L["Show prices on recipe rows"] = "Mostrar precios en las filas de recetas" -- mt

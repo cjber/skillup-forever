@@ -13,8 +13,8 @@ L["How recipes you have not learned are ordered. Learned recipes keep the select
 	"How recipes you have not learned are ordered. Learned recipes keep the selected recipe order."
 L["Only show gear from my professions"] = "Only show gear from my professions"
 L["Select %s in the recipe list first."] = "Select %s in the recipe list first."
-L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
-	"Expert Blacksmithing routes no longer send you to Brikk Keencraft."
+L["Routes no longer send you to a Master trainer who will not talk to you yet."] =
+	"Routes no longer send you to a Master trainer who will not talk to you yet."
 ns.L = L
 L["This route is mostly %s: %d recipes are left out until their costs or sale values are known."] =
 	"This route is mostly %s: %d recipes are left out until their costs or sale values are known."

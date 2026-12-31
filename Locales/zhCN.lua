@@ -4,8 +4,8 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["Expert Blacksmithing routes no longer send you to Brikk Keencraft."] =
-	"高级锻造路线不再让你去找Brikk Keencraft。" -- mt
+L["Routes no longer send you to a Master trainer who will not talk to you yet."] =
+	"路线不再让你去找暂时不肯与你交谈的大师级训练师。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

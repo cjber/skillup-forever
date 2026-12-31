@@ -34,6 +34,9 @@ local ns = {
 		RecipeTrainersUnusable = function()
 			return false
 		end,
+		RecipeTrainerMinSkill = function()
+			return 0
+		end,
 		RecipeTrainers = function() end,
 	},
 	UsableBuffs = function()

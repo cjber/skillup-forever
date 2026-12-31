@@ -582,6 +582,52 @@ local function TrainerSetUnusable(set)
 	return true
 end
 
+-- The lowest minimum skill among the trainers in `set` this character can use (by specialisation and, where
+-- known from QuestieDB, faction side); 0 when any usable trainer has none or no trainer is eligible. Also
+-- reports whether an unread QuestieDB record could still raise that floor once read.
+---@param set integer
+---@return number floor
+---@return boolean unread
+local function TrainerSetMinSkill(set)
+	local minimums = ns.TrainerMinimumSkills
+	local trainers = minimums and TrainerSet(set)
+	if not trainers or #trainers == 0 then
+		return 0, false
+	end
+	local side = ns.PlayerSide()
+	local lowest, highest, unread = nil, 0, false
+	for _, npcID in ipairs(trainers) do
+		if C.RecipeTrainerEligible(npcID) then
+			local npc = npcs[npcID]
+			local usable = not side or npc == nil or not npc or npc.unrecorded or ns.SourceFactionUsable(npc.side)
+			if usable then
+				local minSkill = minimums[npcID] or 0
+				if minSkill > highest then
+					highest = minSkill
+				end
+				if lowest == nil or minSkill < lowest then
+					lowest = minSkill
+				end
+				if side and npc == nil then
+					unread = true
+				end
+			end
+		end
+	end
+	local floor = lowest or 0
+	return floor, unread and highest > floor
+end
+
+---@param set integer
+local function EnsureTrainerSet(set)
+	local floorBefore = TrainerSetMinSkill(set)
+	EnsureNPCs(set, trainerSetsRead, TrainerSet, function()
+		if TrainerSetUnusable(set) or TrainerSetMinSkill(set) ~= floorBefore then
+			return "sources"
+		end
+	end)
+end
+
 ---@param recipeID integer
 ---@return boolean
 function C.RecipeTrainersUnusable(recipeID)
@@ -591,11 +637,25 @@ function C.RecipeTrainersUnusable(recipeID)
 	end
 	local unusable = TrainerSetUnusable(set)
 	if unusable == nil then
-		EnsureNPCs(set, trainerSetsRead, TrainerSet, function()
-			return TrainerSetUnusable(set) and "sources" or nil
-		end)
+		EnsureTrainerSet(set)
 	end
 	return unusable == true
+end
+
+-- The lowest minimum base skill among the trainers who teach `recipeID` that this character can use; 0 when
+-- any usable trainer has none. Queues unread QuestieDB NPC records when reading them could raise that floor.
+---@param recipeID integer
+---@return number
+function C.RecipeTrainerMinSkill(recipeID)
+	local set = ns.RecipeTrainerSets and ns.RecipeTrainerSets[recipeID]
+	if not set then
+		return 0
+	end
+	local floor, unread = TrainerSetMinSkill(set)
+	if unread then
+		EnsureTrainerSet(set)
+	end
+	return floor
 end
 
 ---@param itemID integer

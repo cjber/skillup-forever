@@ -44,6 +44,7 @@ KINDS = (
     "trainer_fee",
     "trainer_set",
     "trainer_rank",
+    "trainer_min_skill",
     "rank_quest",
     "rank_book",
     "profession_trainers",
@@ -75,6 +76,7 @@ GONE = {
     "scroll": "lost its drop data",
     "tool": "lost its required tools",
     "trainer_fee": "lost its trainer row",
+    "trainer_min_skill": "lost its minimum skill",
     "trainer_rank": "lost its rank trainings",
     "trainer_set": "lost its trainers",
     "vendor_price": "lost its vendor price",
@@ -198,8 +200,8 @@ def compare(old, new):
         kind, key = entry
         was, now = old.get(entry), new.get(entry)
         if was is not None and now is None:
-            # A dropped client record reports as dropped content, while bundled pattern sellers are server data.
-            if kind == "vendor_pattern":
+            # A dropped client record reports as dropped content, while bundled server facts are regressions.
+            if kind in ("vendor_pattern", "trainer_min_skill"):
                 regression(kind, key, GONE[kind])
                 continue
             lost = [row["quest"] for row in (was.get("quests") or ())] if kind == "rank_quest" else ()
@@ -287,6 +289,12 @@ def compare(old, new):
                 for field, index in (("required skill", 2), ("level", 3)):
                     if had_ranks[cap][index] != has_ranks[cap][index]:
                         report(f"{text}: rank {cap} {field} {had_ranks[cap][index]} -> {has_ranks[cap][index]}")
+        elif kind == "trainer_min_skill":
+            had_min, has_min = was.get("min") or 0, now.get("min") or 0
+            if had_min > 0 and has_min == 0:
+                regression(kind, key, f"zeroed its minimum skill ({had_min} -> 0)")
+            elif had_min != has_min:
+                report(f"{text}: minimum skill {had_min} -> {has_min}")
         elif kind == "rank_quest":
             had_quests = {(row["side"], row["cap"]): row for row in was.get("quests") or ()}
             has_quests = {(row["side"], row["cap"]): row for row in now.get("quests") or ()}

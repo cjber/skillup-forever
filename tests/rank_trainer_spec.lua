@@ -75,4 +75,52 @@ equal(expertTailoring[1346], true, "Georgio Bolero still teaches Expert Tailorin
 equal(expertTailoring[4576], true, "Josef Gregorian still teaches Expert Tailoring")
 equal(Teaches(tailoring, timothy, 300), true, "Timothy Worthington still teaches Artisan Tailoring")
 equal(checked > 0, true, "the shipped rank trainers were read")
+
+-- Issue #1344: Master trainers who list Expert rank in classic-db (such as Daryl Stack for Tailoring) still
+-- refuse players below 200 base skill; NearestTrainer skips them below 200 and allows them at 200+.
+do
+	local stack, josef = 2399, 4576
+	local function LoadHordeTailor(rank)
+		local client = Client.load({
+			boot = false,
+			auctionator = false,
+			questie = {
+				npcs = {
+					[stack] = { name = "Daryl Stack", spawns = { [10] = { { 1, 1 } } }, side = "H" },
+					[josef] = { name = "Josef Gregorian", spawns = { [10] = { { 50, 50 } } }, side = "H" },
+				},
+				items = {},
+				areas = { [10] = 10 },
+			},
+		})
+		client.maps = { [0] = { mapID = 10, name = "Hillsbrad Foothills" } }
+		client.areas = { [10] = "Hillsbrad Foothills" }
+		client.player.faction = "Horde"
+		client.professions = { { name = "Tailoring", icon = 1, rank = rank, max = 225, id = tailoring } }
+		client.Boot()
+		client.ns.Catalogue.EnsureProfession(tailoring)
+		client.Advance(0)
+		return client.ns, client.ns.PlayerProfessions()[tailoring]
+	end
+
+	local ns150, prof150 = LoadHordeTailor(150)
+	equal(
+		ns150.NearestTrainer(prof150, 225),
+		josef,
+		"Expert Tailoring at skill 150 skips closer Master trainer Daryl Stack for Josef Gregorian"
+	)
+	equal(
+		ns150.NearestTrainer(prof150, 300),
+		stack,
+		"Artisan Tailoring (requires 200) still allows closer Master trainer Daryl Stack"
+	)
+
+	local ns205, prof205 = LoadHordeTailor(205)
+	equal(
+		ns205.NearestTrainer(prof205, 225),
+		stack,
+		"at skill 205 Master trainer Daryl Stack is eligible for rank training"
+	)
+end
+
 Client.report("rank_trainer_spec")

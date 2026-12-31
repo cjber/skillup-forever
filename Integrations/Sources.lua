@@ -478,8 +478,39 @@ function ns.AddSourceLines(tooltip, source, first)
 	end
 end
 
--- The nearest trainer of this profession, of your faction, who teaches the rank ending at `cap`; nil until the
--- profession's trainers are read.
+-- The base skill the player will have when training something asking `required` base skill.
+---@param profession SkillUpContext
+---@param required number
+---@return number
+local function TrainingSkill(profession, required)
+	return math.max((profession.skill or 0) - (profession.modifier or 0), required)
+end
+
+-- Whether a trainer will speak to a player at `skill` base skill (#1344).
+---@param npcID integer
+---@param skill number
+---@return boolean
+local function TrainerAccepts(npcID, skill)
+	local minSkill = ns.TrainerMinimumSkills and ns.TrainerMinimumSkills[npcID]
+	return not minSkill or skill >= minSkill
+end
+
+---@param skillLine integer
+---@param cap number
+---@return number
+local function RankRequiredSkill(skillLine, cap)
+	---@type number[][]
+	local ranks = ns.TrainerRanks and ns.TrainerRanks[skillLine] or {}
+	for _, row in ipairs(ranks) do
+		if row[1] == cap then
+			return row[3]
+		end
+	end
+	return 0
+end
+
+-- The nearest trainer of this profession, of your faction, who teaches the rank ending at `cap` and will speak
+-- to the player at the skill they will have when training it; nil until the profession's trainers are read.
 ---@param profession SkillUpContext
 ---@param cap number
 ---@param byTravel boolean?
@@ -488,16 +519,27 @@ function ns.NearestTrainer(profession, cap, byTravel)
 	if not C.EnsureProfession(profession.skillLine) then
 		return nil
 	end
-	return ns.NearestNPC(C.Trainers(profession.skillLine, cap), byTravel)
+	local skill = TrainingSkill(profession, RankRequiredSkill(profession.skillLine, cap))
+	local trainers = {}
+	for _, npcID in ipairs(C.Trainers(profession.skillLine, cap)) do
+		if TrainerAccepts(npcID, skill) then
+			trainers[#trainers + 1] = npcID
+		end
+	end
+	return ns.NearestNPC(trainers, byTravel)
 end
 
--- The trainers of your faction who teach one recipe and will talk to this character.
+-- The trainers who teach one recipe and will talk to this character at the base skill they will have when
+-- training it.
+---@param profession SkillUpContext
 ---@param recipeID integer
 ---@return integer[]
-local function RecipeTrainers(recipeID)
+local function RecipeTrainers(profession, recipeID)
+	local training = ns.ListedTraining(profession, recipeID)
+	local skill = TrainingSkill(profession, training and training[2] or 0)
 	local eligible = {}
 	for _, npcID in ipairs(C.RecipeTrainers(recipeID) or {}) do
-		if C.RecipeTrainerEligible(npcID) then
+		if C.RecipeTrainerEligible(npcID) and TrainerAccepts(npcID, skill) then
 			eligible[#eligible + 1] = npcID
 		end
 	end
@@ -517,7 +559,7 @@ function ns.NearestRecipeTrainer(profession, recipeID, byTravel)
 		return nil, false
 	end
 	local none = C.RecipeTrainersUnusable(recipeID) and ns.ListedTraining(profession, recipeID) == nil
-	return ns.NearestNPC(RecipeTrainers(recipeID), byTravel), none
+	return ns.NearestNPC(RecipeTrainers(profession, recipeID), byTravel), none
 end
 
 -- Whether a click could name a trainer of a recipe by travel time: what a draw asks when the straight line picks
@@ -528,7 +570,7 @@ end
 function ns.TravelCanPickTrainer(profession, recipeID)
 	return TravelOrigin() ~= nil
 		and ns.TrainingFor(profession, recipeID) ~= nil
-		and Ranked(RecipeTrainers(recipeID))[1] ~= nil
+		and Ranked(RecipeTrainers(profession, recipeID))[1] ~= nil
 end
 
 -- Where a rank is got: the nearest vendor of its book, the nearest giver of its quest, else the nearest trainer

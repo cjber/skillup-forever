@@ -155,6 +155,11 @@ for _, id in ipairs(ids(ns.TrainerRanks or {})) do
 	add({ kind = "trainer_rank", id = id, ranks = ranks })
 end
 
+-- trainer_min_skill: the minimum base skill a trainer asks before speaking
+for _, id in ipairs(ids(ns.TrainerMinimumSkills or {})) do
+	add({ kind = "trainer_min_skill", id = id, min = ns.TrainerMinimumSkills[id] })
+end
+
 -- rank_quest: the quests that teach a profession rank
 for _, id in ipairs(ids(ns.RankQuests or {})) do
 	local quests = {}
@@ -286,6 +291,7 @@ for _, kind in ipairs({
 	"trainer_fee",
 	"trainer_set",
 	"trainer_rank",
+	"trainer_min_skill",
 	"rank_quest",
 	"rank_book",
 	"profession_trainers",

@@ -54,7 +54,7 @@ local function Load(faction, level, withQuestie, onlyRecipe)
 			},
 			-- A trainer who asks a character level for the recipe before he shows it.
 			TrainerLevels = { [GUARDIAN_GLOVES] = 45 },
-			TrainerRanks = {},
+			TrainerRanks = { [LEATHERWORKING] = { { 300, 50000, 200, 35 } } },
 			ItemSellPrices = {},
 			GatheredBy = {},
 			VendorPrices = { [THREAD] = 100 },
@@ -304,13 +304,257 @@ do
 	-- Two trainers of yours, neither on this continent, and nothing to rank them by: none is named, but the recipe
 	-- is still known to be taught by your faction (#1317).
 	local alliance, profession = Load("Alliance", 35, true, UNA_ONLY)
-	alliance.ns.TrainerSets[3] = { TELONIS, DRAKK }
+	alliance.ns.TrainerSets[3] = { TELONIS, RANDAL }
 	alliance.player.instance = 1
 	alliance.ns.Catalogue.EnsureProfession(LEATHERWORKING)
 	alliance.Advance(0)
 	local npcID, none = alliance.ns.NearestRecipeTrainer(profession, UNA_ONLY)
 	equal(npcID, nil, "two usable trainers off this continent name nobody")
 	equal(none, false, "and do not claim no trainer of yours teaches it")
+end
+
+-- Issue #1344: Master trainers refuse players below skill 200. A Horde Tailor at 170 training Black Mageweave
+-- Leggings must be sent to Josef Gregorian, never closer Daryl Stack; at 205 or for a future step trained at
+-- 205, Stack is fine. A racial skill modifier does not lift base skill past 200.
+do
+	local TAILORING = 197
+	local LEGGINGS, FUTURE = 12049, 12080
+	local STACK, JOSEF = 2399, 4576
+	local BOLT = 4339
+	local function LoadTailor(rank, modifier)
+		local client = Client.load({
+			boot = false,
+			data = {
+				Thresholds = {
+					[LEGGINGS] = { 170, 190, 210, 230 },
+					[FUTURE] = { 205, 225, 245, 265 },
+				},
+				RecipeData = {
+					[LEGGINGS] = { skillLine = TAILORING, reagents = { { itemID = BOLT, quantity = 1 } } },
+					[FUTURE] = { skillLine = TAILORING, reagents = { { itemID = BOLT, quantity = 1 } } },
+				},
+				TrainerFees = { [LEGGINGS] = { 3600, 170 }, [FUTURE] = { 4500, 205 } },
+				TrainerSets = { [1] = { STACK, JOSEF } },
+				RecipeTrainerSets = { [LEGGINGS] = 1, [FUTURE] = 1 },
+				TrainerMinimumSkills = { [STACK] = 200 },
+				TrainerRanks = {},
+				ItemSellPrices = {},
+				GatheredBy = {},
+				VendorPrices = { [BOLT] = 100 },
+				ProfessionTrainers = { [TAILORING] = { { STACK, { 225, 300 } }, { JOSEF, { 225 } } } },
+			},
+			questie = {
+				npcs = {
+					[STACK] = { name = "Daryl Stack", spawns = { [10] = { { 1, 1 } } }, side = "H" },
+					[JOSEF] = { name = "Josef Gregorian", spawns = { [10] = { { 50, 50 } } }, side = "H" },
+				},
+				items = { [BOLT] = { class = 7, vendors = {} } },
+				areas = { [10] = 10 },
+			},
+		})
+		client.maps = { [0] = { mapID = 10, name = "Hillsbrad Foothills" } }
+		client.areas = { [10] = "Hillsbrad Foothills" }
+		client.player.faction = "Horde"
+		client.professions = {
+			{ name = "Tailoring", icon = 1, rank = rank, max = 225, id = TAILORING, modifier = modifier or 0 },
+		}
+		client.spells[LEGGINGS] = "Black Mageweave Leggings"
+		client.spells[FUTURE] = "Future Tailoring Recipe"
+		client.Boot()
+		client.ns.Catalogue.EnsureProfession(TAILORING)
+		client.Advance(0)
+		return client, client.ns.PlayerProfessions()[TAILORING]
+	end
+
+	local c170, tailor170 = LoadTailor(170, 0)
+	equal(
+		c170.ns.NearestRecipeTrainer(tailor170, LEGGINGS),
+		JOSEF,
+		"at base 170 a recipe trained at 170 skips Master trainer Daryl Stack for Josef Gregorian"
+	)
+	equal(
+		c170.ns.NearestRecipeTrainer(tailor170, FUTURE),
+		STACK,
+		"at base 170 a future step trained at 205 may name closer Master trainer Daryl Stack"
+	)
+
+	local cMod, tailorMod = LoadTailor(190, 15)
+	equal(
+		cMod.ns.NearestRecipeTrainer(tailorMod, LEGGINGS),
+		JOSEF,
+		"a racial modifier (190+15=205) does not qualify for a Master trainer asking 200 base skill"
+	)
+
+	local c205, tailor205 = LoadTailor(205, 0)
+	equal(
+		c205.ns.NearestRecipeTrainer(tailor205, LEGGINGS),
+		STACK,
+		"at base 205 the closer Master trainer Daryl Stack is eligible"
+	)
+
+	-- TravelCanPickTrainer respects the same minimum skill filter when only a Master trainer is listed.
+	c170.G.ShortestPathForever = {
+		API = {
+			version = 2,
+			Estimate = function()
+				return 10
+			end,
+		},
+	}
+	c170.ns.TrainerSets[1] = { STACK }
+	c170.ns.db.trainer[TAILORING] = { [LEGGINGS] = { 3600, 170, 170, side = "H" } }
+	equal(
+		c170.ns.TravelCanPickTrainer(tailor170, LEGGINGS),
+		false,
+		"TravelCanPickTrainer ignores a Master trainer below 200 base skill"
+	)
+	c205.G.ShortestPathForever = c170.G.ShortestPathForever
+	c205.ns.TrainerSets[1] = { STACK }
+	equal(
+		c205.ns.TravelCanPickTrainer(tailor205, LEGGINGS),
+		true,
+		"TravelCanPickTrainer picks the Master trainer once base skill reaches 200"
+	)
+end
+
+-- Issue #1344: when every trainer of a recipe this character can use has a minimum above the listed requirement,
+-- ListedTraining raises the requirement without mutating TrainerFees, and late NPC reads invalidate cached plans.
+do
+	local TUNIC, CLOAK, SPEC_RECIPE, KNOWN = 10499, 10511, 10999, 10490
+	local HAHRANA, CARYSSIA, SPEC_TRAINER = 11098, 7870, 7866
+	local SPEC_SPELL = 10656
+	local function LoadMaster(faction, withQuestie, ensureNow, hasSpec)
+		local client = Client.load({
+			boot = false,
+			data = {
+				Thresholds = {
+					[KNOWN] = { 170, 195, 210, 225 },
+					[TUNIC] = { 180, 200, 220, 240 },
+					[CLOAK] = { 185, 205, 225, 245 },
+					[SPEC_RECIPE] = { 180, 200, 220, 240 },
+				},
+				RecipeData = {
+					[KNOWN] = { skillLine = LEATHERWORKING, reagents = { { itemID = THREAD, quantity = 10 } } },
+					[TUNIC] = { skillLine = LEATHERWORKING, reagents = { { itemID = THREAD, quantity = 5 } } },
+					[CLOAK] = { skillLine = LEATHERWORKING, reagents = { { itemID = THREAD, quantity = 1 } } },
+					[SPEC_RECIPE] = { skillLine = LEATHERWORKING, reagents = { { itemID = THREAD, quantity = 5 } } },
+				},
+				TrainerFees = {
+					[TUNIC] = { 3500, 180 },
+					[CLOAK] = { 100, 185 },
+					[SPEC_RECIPE] = { 3500, 180 },
+				},
+				TrainerSets = {
+					[1] = { DRAKK, HAHRANA },
+					[2] = { CARYSSIA, DRAKK, HAHRANA },
+					[3] = { SPEC_TRAINER, DRAKK },
+				},
+				RecipeTrainerSets = { [TUNIC] = 1, [CLOAK] = 2, [SPEC_RECIPE] = 3 },
+				TrainerAbilities = { [SPEC_TRAINER] = SPEC_SPELL },
+				TrainerMinimumSkills = { [DRAKK] = 200, [HAHRANA] = 200 },
+				TrainerRanks = { [LEATHERWORKING] = { { 300, 50000, 200, 35 } } },
+				ItemSellPrices = {},
+				GatheredBy = {},
+				VendorPrices = { [THREAD] = 100 },
+				ProfessionTrainers = { [LEATHERWORKING] = { { DRAKK, { 300 } }, { HAHRANA, { 300 } } } },
+			},
+			questie = withQuestie and {
+				npcs = {
+					[DRAKK] = { name = "Drakk Stonehand", spawns = { [10] = { { 1, 1 } } }, side = "A" },
+					[HAHRANA] = { name = "Hahrana Ironhide", spawns = { [10] = { { 10, 10 } } }, side = "H" },
+					[CARYSSIA] = { name = "Caryssia Moonhunter", spawns = { [10] = { { 50, 50 } } }, side = "A" },
+					[SPEC_TRAINER] = { name = "Spec Trainer", spawns = { [10] = { { 60, 60 } } }, side = "A" },
+				},
+				items = { [THREAD] = { class = 7, vendors = {} } },
+				areas = { [10] = 10 },
+			} or nil,
+		})
+		client.maps = { [0] = { mapID = 10, name = "Feralas" } }
+		client.areas = { [10] = "Feralas" }
+		client.player.faction = faction
+		client.professions = { { name = "Leatherworking", icon = 1, rank = 185, max = 225, id = LEATHERWORKING } }
+		client.known[KNOWN] = true
+		if hasSpec then
+			client.known[SPEC_SPELL] = true
+		end
+		client.spells[KNOWN] = "Known Leather Recipe"
+		client.spells[TUNIC] = "Nightscape Tunic"
+		client.spells[CLOAK] = "Nightscape Cloak"
+		client.spells[SPEC_RECIPE] = "Spec Recipe"
+		client.Boot()
+		client.ns.NoteLearnedRecipe(KNOWN, true)
+		if ensureNow then
+			client.ns.Catalogue.EnsureProfession(LEATHERWORKING)
+			client.Advance(0)
+		end
+		return client, client.ns.PlayerProfessions()[LEATHERWORKING]
+	end
+
+	-- Recipe 10499: every trainer has minimum 200, so the floor is 200 even without QuestieDB.
+	local bareHorde, bareProf = LoadMaster("Horde", false, false)
+	local tunicRow = bareHorde.ns.ListedTraining(bareProf, TUNIC)
+	equal(tunicRow and tunicRow[2], 200, "a recipe taught only by Master trainers raises its requirement to 200")
+	equal(bareHorde.ns.TrainerFees[TUNIC][2], 180, "and never mutates ns.TrainerFees")
+	equal(bareHorde.ns.LearnSource(bareProf, TUNIC).skill, 200, "LearnSource agrees with the raised requirement")
+	local apiReq = bareHorde.G.SkillUpForever.API.RecipeRequirement(TUNIC)
+	equal(apiReq and apiReq.skill, 200, "the public API agrees with the raised requirement")
+
+	-- A saved visit on this side is proof and is not raised; an other-side visit still raises.
+	local localVisit = { 3500, 180, 180, side = "H" }
+	bareHorde.ns.db.trainer[LEATHERWORKING] = { [TUNIC] = localVisit }
+	equal(bareHorde.ns.ListedTraining(bareProf, TUNIC)[2], 180, "a same-side trainer visit is proof and not raised")
+	localVisit.side = "A"
+	equal(bareHorde.ns.ListedTraining(bareProf, TUNIC)[2], 200, "an other-side visit still applies the Master floor")
+	equal(localVisit[2], 180, "and never mutates the saved visit")
+
+	-- Recipe 10511: Alliance has Caryssia (no minimum), so requirement stays 185 and skips closer Drakk at 185.
+	local ally, allyProf = LoadMaster("Alliance", true, true)
+	equal(ally.ns.ListedTraining(allyProf, CLOAK)[2], 185, "Alliance keeps 185 when Caryssia has no minimum")
+	equal(ally.ns.NearestRecipeTrainer(allyProf, CLOAK), CARYSSIA, "and picks Caryssia over closer Drakk at 185")
+
+	-- Recipe 10511 for Horde: before NPC reads, Caryssia's side is unknown so plan uses 185; once NPCs read,
+	-- only Hahrana (200) is usable for Horde, invalidating the cached plan and raising the requirement to 200.
+	local hordeLazy, hordeProf = LoadMaster("Horde", true, false)
+	hordeLazy.ns.db.routeTargets[LEATHERWORKING] = 210
+	local beforePlan = hordeLazy.ns.PlanRoute(hordeProf)
+	local beforeReq
+	for _, t in ipairs(beforePlan.training) do
+		if t.recipeID == CLOAK then
+			beforeReq = t.reqSkill
+		end
+	end
+	equal(beforeReq, 185, "unread trainers initially leave Nightscape Cloak at 185 for Horde")
+	hordeLazy.Advance(0)
+	equal(hordeLazy.ns.ListedTraining(hordeProf, CLOAK)[2], 200, "once NPCs read, Horde raises Cloak to 200")
+	local afterPlan = hordeLazy.ns.PlanRoute(hordeProf)
+	local afterReq
+	for _, t in ipairs(afterPlan.training) do
+		if t.recipeID == CLOAK then
+			afterReq = t.reqSkill
+		end
+	end
+	equal(afterReq, 200, "the NPC read invalidated the plan so the route trains Cloak at 200")
+	hordeLazy.ns.Catalogue.EnsureProfession(LEATHERWORKING)
+	hordeLazy.Advance(0)
+	equal(
+		hordeLazy.ns.NearestRecipeTrainer(hordeProf, CLOAK),
+		HAHRANA,
+		"and Hahrana is still named for the step planned at 200"
+	)
+
+	-- Specialisation eligibility: ineligible non-Master trainer does not hold the floor down.
+	local noSpec, noSpecProf = LoadMaster("Alliance", true, true, false)
+	equal(
+		noSpec.ns.ListedTraining(noSpecProf, SPEC_RECIPE)[2],
+		200,
+		"without the specialisation, only the Master trainer is eligible so the floor rises to 200"
+	)
+	local withSpec, withSpecProf = LoadMaster("Alliance", true, true, true)
+	equal(
+		withSpec.ns.ListedTraining(withSpecProf, SPEC_RECIPE)[2],
+		180,
+		"with the specialisation, the non-Master trainer keeps the requirement at 180"
+	)
 end
 
 Client.report("recipe_trainer_spec")

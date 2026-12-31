@@ -4,6 +4,7 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "patrikwl", what = "Routes send you to a trainer who will talk to you at your skill" },
 		{
 			name = "patrikwl",
 			what = "Shift-click a pattern on the route to search for it, and patterns on the shopping list",

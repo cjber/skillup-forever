@@ -299,6 +299,7 @@
 ---@field RecipeData table<integer, SkillUpRecipe>
 ---@field ScrollAbilities table<integer, integer> Required spell by recipe item.
 ---@field TrainerAbilities table<integer, integer> Required spell by recipe trainer NPC.
+---@field TrainerMinimumSkills table<integer, number> Minimum base skill a trainer asks before speaking, by NPC.
 ---@field RecipeScrolls table<integer, number[]> { scroll item, required skill } per recipe spell.
 ---@field RankBooks table<integer, number[][]> per skill line: { cap, book item, list price, required skill, level }.
 ---@field RankQuests table<integer, (number|string)[][]> per skill line: { cap, quest, required skill, level, side "A"/"H" }.

@@ -18,6 +18,7 @@ from gen_trainer import (
     recipe_trainers,
     render,
     trainer_abilities,
+    trainer_minimum_skills,
 )
 
 
@@ -204,7 +205,7 @@ def table(text, name):
 
 def entries(body):
     """[key] = value rows, as integers."""
-    return {int(key): int(value) for key, value in re.findall(r"\n\t\[(\d+)\] = (\d+),", body)}
+    return {int(key): int(value) for key, value in re.findall(r"(?m)^\t\[(\d+)\] = (\d+),", body)}
 
 
 class RecipeTrainerTests(unittest.TestCase):
@@ -333,3 +334,94 @@ class ItemOnlyTests(unittest.TestCase):
         data = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
         for recipe in ITEM_ONLY:
             self.assertNotRegex(data, rf"(?m)^\t\[{recipe}\] = ")
+
+
+class TrainerMinimumSkillTests(unittest.TestCase):
+    def trainer_row(self, entry, skill="197"):
+        return {
+            "entry": str(entry),
+            "spell": "10",
+            "spellcost": "100",
+            "reqskill": skill,
+            "reqskillvalue": "1",
+            "reqlevel": "0",
+            "ReqAbility1": None,
+            "condition_id": "0",
+        }
+
+    def condition(self, entry, skill, minimum, cond_type="7", flags="0"):
+        return {
+            "condition_entry": str(entry),
+            "type": cond_type,
+            "value1": str(skill),
+            "value2": str(minimum),
+            "flags": flags,
+        }
+
+    def test_derives_minimum_200_only_for_exact_1_200_skill_tiers(self):
+        tables = {
+            "npc_trainer": [
+                self.trainer_row(100, "197"),  # Master: tiers {1, 200}
+                self.trainer_row(101, "197"),  # Artisan: tiers {1, 125, 200}
+                self.trainer_row(102, "197"),  # Journeyman: tiers {1, 50}
+                self.trainer_row(103, "197"),  # Wrong skill line in condition
+                self.trainer_row(104, "197"),  # Negated condition ignored
+                self.trainer_row(105, "999"),  # Non-profession skill
+            ],
+            "creature_template": [
+                {"Entry": "100", "GossipMenuId": "1"},
+                {"Entry": "101", "GossipMenuId": "2"},
+                {"Entry": "102", "GossipMenuId": "3"},
+                {"Entry": "103", "GossipMenuId": "4"},
+                {"Entry": "104", "GossipMenuId": "5"},
+                {"Entry": "105", "GossipMenuId": "1"},
+            ],
+            "gossip_menu": [
+                {"entry": "1", "condition_id": "0"},
+                {"entry": "1", "condition_id": "10"},
+                {"entry": "1", "condition_id": "12"},
+                {"entry": "2", "condition_id": "10"},
+                {"entry": "2", "condition_id": "11"},
+                {"entry": "2", "condition_id": "12"},
+                {"entry": "3", "condition_id": "10"},
+                {"entry": "3", "condition_id": "13"},
+                {"entry": "4", "condition_id": "14"},
+                {"entry": "4", "condition_id": "15"},
+                {"entry": "5", "condition_id": "10"},
+                {"entry": "5", "condition_id": "16"},
+            ],
+            "conditions": [
+                self.condition(10, 197, 1),
+                self.condition(11, 197, 125),
+                self.condition(12, 197, 200),
+                self.condition(13, 197, 50),
+                self.condition(14, 165, 1),
+                self.condition(15, 165, 200),
+                self.condition(16, 197, 200, flags="1"),
+            ],
+        }
+        self.assertEqual(trainer_minimum_skills(tables), {100: 200})
+
+    def test_render_emits_trainer_minimum_skills(self):
+        rendered = render({}, [], {}, {}, minimum_skills={2399: 200, 11098: 200})
+        self.assertIn("ns.TrainerMinimumSkills = {\n\t[2399] = 200,\n\t[11098] = 200,\n}", rendered)
+
+    def test_bundled_trainer_minimum_skills_match_master_trainers(self):
+        text = (ROOT / "Data" / "Trainer.lua").read_text(encoding="utf-8")
+        minimums = entries(table(text, "TrainerMinimumSkills"))
+        self.assertEqual(
+            minimums,
+            {
+                1386: 200,
+                2399: 200,
+                2836: 200,
+                7948: 200,
+                8736: 200,
+                11052: 200,
+                11073: 200,
+                11097: 200,
+                11098: 200,
+                12920: 200,
+                12939: 200,
+            },
+        )

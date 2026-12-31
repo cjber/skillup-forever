@@ -1238,3 +1238,19 @@ ns.TrainerAbilities = {
 	[11177] = 9788,
 	[11178] = 9787,
 }
+
+-- [trainer NPC] = minimum base skill asked before speaking (classic-db gossip_menu/conditions).
+-- stylua: ignore
+ns.TrainerMinimumSkills = {
+	[1386] = 200,
+	[2399] = 200,
+	[2836] = 200,
+	[7948] = 200,
+	[8736] = 200,
+	[11052] = 200,
+	[11073] = 200,
+	[11097] = 200,
+	[11098] = 200,
+	[12920] = 200,
+	[12939] = 200,
+}

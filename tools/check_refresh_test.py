@@ -79,6 +79,26 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([line[2] for line in regressions], ["vendor_pattern 200: lost its bundled pattern seller"])
         self.assertEqual(reports, [])
 
+    def test_trainer_minimum_skill_loss_zeroing_and_change(self):
+        regressions, reports, _ = compare([{"kind": "trainer_min_skill", "id": 2399, "min": 200}], [])
+        self.assertEqual([line[2] for line in regressions], ["trainer_min_skill 2399: lost its minimum skill"])
+        self.assertEqual(reports, [])
+        regressions, reports, _ = compare(
+            [{"kind": "trainer_min_skill", "id": 2399, "min": 200}],
+            [{"kind": "trainer_min_skill", "id": 2399, "min": 0}],
+        )
+        self.assertEqual(
+            [line[2] for line in regressions],
+            ["trainer_min_skill 2399: zeroed its minimum skill (200 -> 0)"],
+        )
+        self.assertEqual(reports, [])
+        regressions, reports, _ = compare(
+            [{"kind": "trainer_min_skill", "id": 2399, "min": 200}],
+            [{"kind": "trainer_min_skill", "id": 2399, "min": 225}],
+        )
+        self.assertEqual(regressions, [])
+        self.assertEqual(reports, ["trainer_min_skill 2399: minimum skill 200 -> 225"])
+
     def test_a_lost_reagent_and_output_item_are_regressions(self):
         old = [
             {
@@ -233,7 +253,7 @@ class CompareTest(unittest.TestCase):
                 value = "Copper Vein" if kind == "node" else 1
                 record = {"kind": kind, key: value}
                 regressions, reports, reported = compare([record], [])
-                if kind == "vendor_pattern":
+                if kind in ("vendor_pattern", "trainer_min_skill"):
                     self.assertEqual([line[2] for line in regressions], [f"{kind} {value}: {check_refresh.GONE[kind]}"])
                     self.assertEqual(reports, [])
                     continue
@@ -263,6 +283,7 @@ class DumpTest(unittest.TestCase):
                 b"ns.TrainerSets = { [1] = { 223 } }\n"
                 b"ns.RecipeTrainerSets = { [818] = 1 }\n"
                 b"ns.TrainerRanks = { [185] = { { 150, 500, 50, 0 } } }\n"
+                b"ns.TrainerMinimumSkills = { [2399] = 200 }\n"
                 b"ns.RankQuests = { [185] = { { 225, 6610, 125, 35, 'H' } } }\n"
                 b"ns.ProfessionTrainers = { [185] = { { 1355, { 150 } } } }\n"
             )
@@ -293,6 +314,7 @@ class DumpTest(unittest.TestCase):
         self.assertEqual(
             dumped[("trainer_rank", 185)], {"kind": "trainer_rank", "id": 185, "ranks": [[150, 500, 50, 0]]}
         )
+        self.assertEqual(dumped[("trainer_min_skill", 2399)], {"kind": "trainer_min_skill", "id": 2399, "min": 200})
         self.assertEqual(
             dumped[("rank_quest", 185)],
             {

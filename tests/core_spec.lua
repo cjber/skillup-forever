@@ -168,6 +168,54 @@ for _, complete in ipairs({ false, true }) do
 	end
 end
 
+-- A packaged build queues the files' callbacks on the ForeverCore host and runs them in the order they were added,
+-- after the login: the update note must come after the one that loads the saved variables (#1358).
+do
+	local queue, messages = {}, {}
+	local function Nothing() end
+	local ns = {
+		OnFilesLoaded = function(callback)
+			queue[#queue + 1] = callback
+		end,
+		AfterEvents = function(callback)
+			queue[#queue + 1] = callback
+		end,
+		InitPrices = Nothing,
+		InitLive = Nothing,
+		RegisterSettings = Nothing,
+		AttachItemTooltips = Nothing,
+		InitShopping = Nothing,
+		InitRecipeList = Nothing,
+		TrainerFees = {},
+		TrainerRanks = {},
+		PlanRoute = Nothing,
+		Changed = Nothing,
+		WhenEvent = Nothing,
+		Catalogue = {},
+		InitCatalogue = Nothing,
+		CraftedGear = Nothing,
+		ReportLines = Nothing,
+		Stats = {},
+	}
+	assert(loadfile("Data/Recipes.lua"))("SkillUpForever", ns)
+	local env = Env(messages, {})
+	env.C_AddOns = {
+		GetAddOnMetadata = function(_, field)
+			if field == "Version" then
+				return ns.WHATS_NEW_VERSION
+			end
+			return TOC[field]
+		end,
+	}
+	env.SkillUpForeverDB = { whatsNew = true, lastVersion = "0.6.0" }
+	assert(loadfile("Locales/enUS.lua"))("SkillUpForever", ns)
+	setfenv(assert(loadfile("Core/Core.lua")), env)("SkillUpForever", ns)
+	for _, callback in ipairs(queue) do
+		callback()
+	end
+	equal(#messages, 1, "the update note prints from the host's queue")
+end
+
 -- What's new: one chat line after an update, from saved variables that may not have loaded.
 do
 	local callbacks, messages, version = {}, {}, "0.6.0"

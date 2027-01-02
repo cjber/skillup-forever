@@ -4,8 +4,7 @@ if GetLocale() ~= "zhTW" then
 	return
 end
 local L = ns.L
-L["The count beside the levelling route's Craft button now says what a click makes."] =
-	"升級路線中「製造」按鈕旁的數字現在表示點擊一次會製造多少。" -- mt
+L["Long recipe names no longer hide the skill-up chance."] = "較長的配方名稱不會再遮住技能提升機率。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每個配方旁顯示金錢。關閉後價格仍顯示在配方滑鼠提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行顯示價格" -- mt

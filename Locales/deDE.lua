@@ -4,8 +4,8 @@ if GetLocale() ~= "deDE" then
 	return
 end
 local L = ns.L
-L["The count beside the levelling route's Craft button now says what a click makes."] =
-	"Die Zahl neben der Herstellen-Schaltfläche der Levelroute zeigt jetzt, was ein Klick herstellt." -- mt
+L["Long recipe names no longer hide the skill-up chance."] =
+	"Lange Rezeptnamen verdecken die Chance auf einen Fertigkeitspunkt nicht mehr." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Zeigt Gold neben jedem Rezept. Ausgeschaltet bleiben die Preise im Rezept-Tooltip." -- mt
 L["Show prices on recipe rows"] = "Preise in Rezeptzeilen zeigen" -- mt

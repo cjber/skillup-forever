@@ -5,8 +5,8 @@ if GetLocale() ~= "frFR" then
 	return
 end
 local L = ns.L
-L["The count beside the levelling route's Craft button now says what a click makes."] =
-	"Le nombre à côté du bouton Fabriquer du parcours de montée indique désormais ce qu'un clic fabrique." -- mt
+L["Long recipe names no longer hide the skill-up chance."] =
+	"Les noms de recette longs ne masquent plus les chances de gagner un point de compétence." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Affiche l'argent à côté de chaque recette. Désactivé, les prix restent dans l'infobulle de la recette." -- mt
 L["Show prices on recipe rows"] = "Afficher les prix sur les lignes de recettes" -- mt

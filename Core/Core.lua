@@ -137,8 +137,8 @@ ns.TITLE = "SkillUp Forever"
 -- core sync's maintenance entry has no headline, so these stay on the release before it, and an update to a
 -- maintenance version says nothing new but still remembers the version. Rewrite both lines for each release that has
 -- a headline (tests/core_spec.lua checks them against CHANGELOG.md).
-ns.WHATS_NEW_VERSION = "1.24.8"
-ns.WHATS_NEW = L["The count beside the levelling route's Craft button now says what a click makes."]
+ns.WHATS_NEW_VERSION = "1.24.9"
+ns.WHATS_NEW = L["Long recipe names no longer hide the skill-up chance."]
 
 -- Classic difficulty colours, matching the retail recipe list's own palette.
 ns.COLORS = {

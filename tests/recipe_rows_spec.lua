@@ -94,9 +94,12 @@ function Region:GetStringWidth()
 	self:measure("GetStringWidth")
 	return #self.text * 6
 end
+function Region:SetTextScale(scale)
+	self.scale = scale
+end
 function Region:GetUnboundedStringWidth()
 	self:note("GetUnboundedStringWidth")
-	return #self.text * 6
+	return #self.text * 6 * (self.scale or 1)
 end
 function Region.GetLineHeight()
 	return 12

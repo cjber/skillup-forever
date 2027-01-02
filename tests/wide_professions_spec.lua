@@ -17,9 +17,12 @@ local function Font()
 	function font:GetStringWidth()
 		return #self.text * 6
 	end
+	function font:SetTextScale(scale)
+		self.scale = scale
+	end
 	-- The string's own width, which a capped value answers with when GetStringWidth reports the truncated one.
 	function font:GetUnboundedStringWidth()
-		return #self.text * 6
+		return #self.text * 6 * (self.scale or 1)
 	end
 	function font:GetText()
 		return self.text
@@ -159,8 +162,8 @@ local ns = {
 	Describe = function()
 		return { thresholds = { 1, 2, 3, 4 }, chance = 0.5, perSkillUp = 3 }
 	end,
-	FormatRow = function()
-		return "50% · -3"
+	FormatRow = function(_, chanceOnly)
+		return chanceOnly and "50%" or "50% · -3"
 	end,
 	RowColor = function()
 		return { GetRGB = noop }
@@ -342,7 +345,7 @@ decorate(ns, row, {
 })
 assert(not count:IsShown(), "nothing craftable shows no count")
 
--- If the name and count fill the row, the row text yields.
+-- Even at the minimum scale, leave room for the count and chance.
 ns.db.showRowText = true
 row.Label.width = 260
 counts[3] = 12
@@ -353,10 +356,12 @@ decorate(ns, row, {
 		return { recipeInfo = { recipeID = 3, name = longName } }
 	end,
 })
+local chance = rowTexts[#rowTexts]
+assert(chance:IsShown() and chance:GetText() == "50%", "the chance stays visible")
+assert(row.Label.scale == 8 / 12, "the name stops shrinking at the minimum scale")
 assert(
-	row.Label.width == row:GetRight() - 4 - row.Label:GetLeft() - count:GetStringWidth(),
-	"the name fills the row next to its count"
+	row.Label:GetLeft() + row.Label.width + count:GetStringWidth() + 4 + chance:GetStringWidth() == row:GetRight() - 4,
+	"the clamped name leaves room for the count, gap and chance"
 )
-assert(not rowTexts[#rowTexts]:IsShown(), "the annotation hides when the name and count fill the row")
 assert(row.SkillUpText == nil, "the row text lives off the client's row, not on it (#350)")
 print("wide_professions_spec: room, stability, another profession, settings, combat, count and FitLabel: ok")

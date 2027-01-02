@@ -1,60 +1,23 @@
 {
-  "input_digest": "845a99f1c36833287acaab918e262d7c5e1ec49a44f23f05936750aab67a3aec",
-  "runtime_sha256": "845a99f1c36833287acaab918e262d7c5e1ec49a44f23f05936750aab67a3aec",
-  "candidate": "de95a868be117fb16ae90168e461e78dd214dc6bce93753bdb19c01deb393056",
+  "input_digest": "d9d47d235cc678de59ebf5df58fc42870670bc3dd7f53443026e2e8a9a985806",
+  "runtime_sha256": "d9d47d235cc678de59ebf5df58fc42870670bc3dd7f53443026e2e8a9a985806",
+  "candidate": "2609131d3d10da2612607242d6053802b1d295eb51983ba7f61e0ff0045244cc",
   "client_build": "1.60.1.71619 (Interface 16001)",
   "tested_artifact": "source-tree",
-  "source_commit": "ddc1bec95bd3b3a2bcec76f0d42ca9ecd53a4afa",
+  "source_commit": "861e8eeb0ded955ef120637c0e6d7b32f0039ba2",
   "flows": [
     {
-      "name": "recipe-list",
+      "name": "update-notice",
       "steps": [
-        "sha256:6921e2fa4219a35a493193441fd5fdbff913bd744b97644cddd0b5d4342a4d1c unsorted.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Leatherworking"
-        }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "recipe-list-sorted",
-      "steps": [
-        "sha256:1d9309481d5d24b6f5132796502edd5febbe8b703838c726695dc16abcc547d0 sorted.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Leatherworking"
-        }
-      ],
-      "result": "pass"
-    },
-    {
-      "name": "recipe-list-cooking",
-      "steps": [
-        "sha256:1d9309481d5d24b6f5132796502edd5febbe8b703838c726695dc16abcc547d0 sorted.lua"
-      ],
-      "inputs": [
-        {
-          "type": "/cast Cooking"
-        }
+        "sha256:9853bf85b221ce55e91f7777c454a717110735d3285667804f87ce97c356e255 update-notice.lua"
       ],
       "result": "pass"
     }
   ],
   "images": [
     {
-      "url": "https://gist.githubusercontent.com/cjber/6e2fefdb22e502569d508d866c5ec10c/raw/d6931865c7be574d6b55d9db378b6c02880717de/1-recipe-list.png",
-      "sha256": "6b30e8c0033ab977c44de777202cc353e1aebe927435564a6ee2611a68335900"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/6e2fefdb22e502569d508d866c5ec10c/raw/d6931865c7be574d6b55d9db378b6c02880717de/2-recipe-list-sorted.png",
-      "sha256": "2ebefd519b3e7643cc83a206e5d35f05d79db5985ae34c6fbf6a727ef942eafb"
-    },
-    {
-      "url": "https://gist.githubusercontent.com/cjber/6e2fefdb22e502569d508d866c5ec10c/raw/d6931865c7be574d6b55d9db378b6c02880717de/3-recipe-list-cooking.png",
-      "sha256": "18a52a5ea3ea938c2815d27d0cb9d55695ed8d0c93a9cddfb9775544be84e226"
+      "url": "https://gist.githubusercontent.com/cjber/ff5d7ee93eaf15c22150aea84b2e471d/raw/d5cb5beac8a14990b03db56e3236937ba115cb64/1-update-notice.png",
+      "sha256": "0ad811dc12c9f9f03f4245665d2d62e0dab834accdd81893512eabcb17602efe"
     }
   ]
 }

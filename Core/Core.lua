@@ -446,11 +446,6 @@ function ns.AnnounceUpdate()
 	end
 end
 
--- Waits only for a login still to come: a packaged ForeverCore runs these files at login or later (#911).
-ns.AfterEvents(function()
-	ns.AnnounceUpdate()
-end, "PLAYER_LOGIN")
-
 local KNOWN_SKILL_LINES = {}
 for _, skillLine in pairs(ns.ProfessionSkillLines or {}) do
 	KNOWN_SKILL_LINES[skillLine] = true
@@ -1177,3 +1172,9 @@ ns.OnFilesLoaded(function()
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", ns.AttachRecipeList)
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_TrainerUI", ns.AttachTrainer)
 end)
+
+-- Registered after the saved variables' callback: a packaged build runs both from one queue, in order (#1358). Waits
+-- only for a login still to come: a packaged ForeverCore runs these files at login or later (#911).
+ns.AfterEvents(function()
+	ns.AnnounceUpdate()
+end, "PLAYER_LOGIN")

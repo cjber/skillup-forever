@@ -10,6 +10,12 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.10] - 2027-01-02
+
+### Fixed
+
+- The update note now shows: with "What's new after an update" turned on, the chat line after an update now appears.
+
 ## [1.24.9] - 2027-01-02
 
 ### Changed

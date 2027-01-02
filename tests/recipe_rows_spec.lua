@@ -94,9 +94,12 @@ function Region:GetStringWidth()
 	self:measure("GetStringWidth")
 	return #self.text * 6
 end
+function Region:SetTextScale(scale)
+	self.scale = scale
+end
 function Region:GetUnboundedStringWidth()
 	self:note("GetUnboundedStringWidth")
-	return #self.text * 6
+	return #self.text * 6 * (self.scale or 1)
 end
 function Region.GetLineHeight()
 	return 12
@@ -469,7 +472,9 @@ local function Harness(dbInit, opts)
 		CreateTreeDataProvider = makeProvider,
 		ScrollBoxConstants = { RetainScrollPosition = true },
 		ScrollUtil = {
-			AddInitializedFrameCallback = noop,
+			AddInitializedFrameCallback = function(_, fn, owner)
+				box:RegisterCallback("OnInitializedFrame", fn, owner)
+			end,
 			AddReleasedFrameCallback = function(_, fn, owner)
 				box:RegisterCallback("OnReleasedFrame", fn, owner)
 			end,
@@ -872,6 +877,36 @@ do
 	h.stale.recipeList()
 	h.flushAll()
 	assert(h.scrollBar:GetScrollPercentage() == 0 and byID[10]:GetAlpha() == 1, "Deactivate clears pendingRevealID")
+end
+
+-- #1355: a fresh row is fitted again at its sorted indent, and a change made while the list is hidden reaches its
+-- rows when it is shown.
+do
+	local h = Harness({ sortMode = "skill", unlearnedSortMode = "skill", showRowText = true })
+	local p = makeProvider()
+	local node = p:Insert({ recipeInfo = { recipeID = 10, name = "Alpha", learned = true } })
+	local row = h.makeRow(node, 0)
+	h.setProvider(p, { { row, node } })
+	h.flushAll()
+
+	h.resetDecorations()
+	h.box:FireCallback("OnInitializedFrame", row, node)
+	h.flushAll()
+	assert(h.decorations() == 1, "a fresh row is fitted once more after the layout places it")
+
+	h.list:Hide()
+	h.resetDecorations()
+	h.stale.recipeList()
+	h.flushAll()
+	assert(h.decorations() == 0, "a hidden list redraws nothing")
+	h.list:Show()
+	h.list:FireHook("OnShow")
+	h.flushAll()
+	assert(h.decorations() == 1, "the rows redraw when the list is shown")
+
+	row.Label:SetTextScale(0.75)
+	h.box:FireCallback("OnReleasedFrame", row)
+	assert(row.Label.scale == 1, "a released row does not hand its name's scale to the next recipe")
 end
 
 -- Defect 1: WhenStale(recipeList) redecorates on every inactive exit without looping, and active -> inactive

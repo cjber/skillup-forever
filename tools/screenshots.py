@@ -1929,6 +1929,17 @@ def recipe_tooltip(ui, recipe_id):
     return canvas
 
 
+def shrink_name(canvas, name, color, available, text, floor):
+    """ShrinkName in UI/RecipeList.lua: the largest name font that fits beside `text`, its width and the limit."""
+    limit = available - 4 - canvas.text_width(text, F_ROW)
+    for height in range(12, floor - 1, -1):
+        font = Font(FRIZ, height, color)
+        width = canvas.text_width(name, font)
+        if width <= limit:
+            break
+    return font, width, limit
+
+
 def recipe_row(canvas, x, y, w, recipe_id, bags, unlearned=None, hovered=False):
     """ProfessionsRecipeListRecipeTemplate with SkillUp's text on its right. An unlearned row (the Lua scene's
     entry) has Blizzard's grey name and no skill-up icon or count, and SkillUp's text says where it is learned."""
@@ -1947,24 +1958,29 @@ def recipe_row(canvas, x, y, w, recipe_id, bags, unlearned=None, hovered=False):
         color = WHITE if hovered else PROFESSION_RECIPE_COLOR
     count = 0 if unlearned else craftable_count(recipe_id, bags)
     count_text = f" ({count}) " if count > 0 else ""
-    # FitLabel in UI/RecipeList.lua: the name and count take their width first, from the label's left edge to
-    # 4 units inside the row; SkillUp's text gets what is left past a 4 unit gap, the chance alone when the full
-    # text does not fit, and nothing when even that does not.
     available = w - 4 - (label_x - x) - canvas.text_width(count_text, F_ROW)
-    name = unlearned["name"] if unlearned else recipe_name(recipe_id)
-    name_w = max(1, min(canvas.text_width(name, F_ROW), available))
-    label = fit_text(canvas, name, F_ROW, name_w)
-    label_w = canvas.text(label_x, y, label, F_ROW, color, box_height=ROW_H)
+    if unlearned:
+        name, name_font = unlearned["name"], F_ROW
+        name_w = max(1, min(canvas.text_width(name, F_ROW), available))
+        text, text_color = unlearned["text"], DISABLED_FONT_COLOR
+        if canvas.text_width(text, F_ROW) > available - name_w - 4:
+            text = None
+    else:
+        # FitLabel in UI/RecipeList.lua: the name shrinks to 10/12 beside the full text, else to 8/12 beside the
+        # chance alone.
+        name = recipe_name(recipe_id)
+        text, text_color = format_row(d), row_color(d)
+        short = format_row(d, chance_only=True) if d["chance"] is not None else None
+        name_font, name_w, limit = shrink_name(canvas, name, color, available, text, 10 if short else 8)
+        if short and name_w > limit:
+            text = short
+            name_font, name_w, limit = shrink_name(canvas, name, color, available, text, 8)
+        name_w = max(1, min(name_w, limit))
+    label = fit_text(canvas, name, name_font, name_w)
+    label_w = canvas.text(label_x, y, label, name_font, color, box_height=ROW_H)
     if count > 0:
         canvas.text(label_x + label_w, y, count_text, F_ROW, color, box_height=ROW_H)
-    remaining = available - name_w - 4
-    if unlearned:
-        text, text_color = unlearned["text"], DISABLED_FONT_COLOR  # GRAY_FONT_COLOR, no short form
-    else:
-        text, text_color = format_row(d), row_color(d)
-        if canvas.text_width(text, F_ROW) > remaining and d["chance"] is not None:
-            text = format_row(d, chance_only=True)
-    if remaining > 0 and canvas.text_width(text, F_ROW) <= remaining:
+    if text:
         canvas.text(x, y, text, F_ROW, text_color, box_height=ROW_H, justify="RIGHT", width=w - 4)
     if recipe_id == SELECTED:
         overlay = ui.atlas("Professions_Recipe_Active")

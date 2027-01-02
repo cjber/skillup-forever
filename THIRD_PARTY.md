@@ -47,6 +47,7 @@ Credit for the reports and requests behind the addon.
 
 | Who | What | Notes |
 |---|---|---|
+| Alabamec | Long recipe names leave room for the skill-up chance | CurseForge; thread 100140908; #1355 |
 | [patrikwl](https://github.com/patrikwl) | Routes send you to a trainer who will talk to you at your skill | GitHub; #1344 |
 | [patrikwl](https://github.com/patrikwl) | Shift-click a pattern on the route to search for it, and patterns on the shopping list | GitHub; #1333 |
 | [patrikwl](https://github.com/patrikwl) | Shopping lists include tools the character has never seen | GitHub; #1332 |

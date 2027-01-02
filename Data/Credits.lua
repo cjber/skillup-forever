@@ -4,6 +4,7 @@ local _, ns = ...
 
 ns.Credits = {
 	players = {
+		{ name = "Alabamec", what = "Long recipe names leave room for the skill-up chance" },
 		{ name = "patrikwl", what = "Routes send you to a trainer who will talk to you at your skill" },
 		{
 			name = "patrikwl",

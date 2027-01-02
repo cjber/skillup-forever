@@ -26,6 +26,18 @@ local function RowText(row)
 	end
 end
 
+-- The client marks every recipe that is not grey as able to give a skill-up.
+local function MarkSkillUps(sim)
+	local getInfo = sim.impl["C_TradeSkillUI.GetRecipeInfo"]
+	sim.impl["C_TradeSkillUI.GetRecipeInfo"] = function(...)
+		local info = getInfo(...)
+		if info then
+			info.canSkillUp = info.relativeDifficulty < 3
+		end
+		return info
+	end
+end
+
 scenario(
 	"recipe rows show their skill-up chance in the difficulty colour",
 	{ addons = ForeverCore.addons() },
@@ -51,14 +63,7 @@ scenario(
 				recipes = recipes,
 			},
 		}
-		local getInfo = sim.impl["C_TradeSkillUI.GetRecipeInfo"]
-		sim.impl["C_TradeSkillUI.GetRecipeInfo"] = function(...)
-			local info = getInfo(...)
-			if info then
-				info.canSkillUp = info.relativeDifficulty < 3
-			end
-			return info
-		end
+		MarkSkillUps(sim)
 		sim:login({ savedVariables = { SkillUpForeverDB = { showRowText = true, showSkill = false } } })
 		sim:openProfessions(185)
 		sim:advance(0.2)
@@ -87,3 +92,27 @@ scenario(
 		sim:expectNoErrors(ADDON)
 	end
 )
+
+scenario("a long recipe name leaves room for its chance", { addons = ForeverCore.addons() }, function(sim)
+	local name = "Enchant Cloak - Greater Nature Resistance"
+	sim.world.professions = {
+		{
+			skillLineID = 333,
+			name = "Enchanting",
+			skill = 310,
+			max = 375,
+			categories = { { id = 1, name = "Cloak" } },
+			recipes = { { id = 25082, name = name, category = 1, difficulty = "optimal", reagents = { { 16204, 1 } } } },
+		},
+	}
+	MarkSkillUps(sim)
+	sim:login({ savedVariables = { SkillUpForeverDB = { showRowText = true, showSkill = false } } })
+	sim:openProfessions(333)
+	sim:advance(0.2)
+	local row = assert(sim:recipeRows()[1], "the recipe has a row")
+	local text = assert(RowText(row), "the long name shows its chance")
+	assert(text:GetText() == "100%", "the long name shows 100%, not " .. text:GetText())
+	assert(row.frame.Label:GetText() == name, "the client's own name text is untouched")
+	assert(row.frame.Label:GetTextScale() < 1, "the name shrinks to make room")
+	sim:expectNoErrors(ADDON)
+end)

@@ -16,9 +16,12 @@ local function Font()
 	function font:GetStringWidth()
 		return #self.text * 6
 	end
+	function font:SetTextScale(scale)
+		self.scale = scale
+	end
 	-- The string's own width, which a capped value answers with when GetStringWidth reports the truncated one.
 	function font:GetUnboundedStringWidth()
-		return #self.text * 6
+		return #self.text * 6 * (self.scale or 1)
 	end
 	function font:GetText()
 		return self.text

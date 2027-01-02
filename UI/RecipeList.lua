@@ -17,14 +17,34 @@ local function CraftableCount(recipeID)
 	return ns.Readable(C_TradeSkillUI.GetCraftableCount(recipeID)) or 0
 end
 
--- The native count starts where the label ends. Fit both before offering the remaining space to our text: the
--- full text, else the short one, else none, so the recipe name is never cut for it.
+-- Shrinks the name in twelfths of its size until it fits, and returns the width it then has.
+---@param label FontString
+---@param limit number
+---@param floor integer
+---@return number
+local function ShrinkName(label, limit, floor)
+	local width = 0
+	for height = 12, floor, -1 do
+		label:SetTextScale(height / 12)
+		width = label:GetUnboundedStringWidth()
+		if width <= limit then
+			break
+		end
+	end
+	return width
+end
+
+-- The end of a name tells recipes apart (#1126) and the chance must always show (#1355), so the name shrinks
+-- instead of being cut: to 10/12, Blizzard's own auto-scaling floor, beside the full text, else further beside the
+-- chance alone.
 ---@param row SkillUpRecipeRow
 ---@param text FontString
 ---@param full string?
 ---@param short string?
----@param color ColorMixin
+---@param color ColorMixin?
 local function FitLabel(row, text, full, short, color)
+	local label = row.Label
+	label:SetTextScale(1)
 	local locked = row.LockedIcon:IsShown()
 	---@type Region
 	local anchor = row
@@ -32,30 +52,33 @@ local function FitLabel(row, text, full, short, color)
 	if locked then
 		anchor, inset, right = row.LockedIcon, 2, row.LockedIcon:GetLeft()
 	end
-	local left = row.Label:GetLeft()
+	local left = label:GetLeft()
 	if not (left and right) then
 		text:Hide()
 		return
 	end
 	local count = row.Count:IsShown() and row.Count:GetStringWidth() or 0
 	local available = right - inset - left - count
-	local nameWidth = math.max(1, math.min(row.Label:GetUnboundedStringWidth(), available))
-	if row.Label:GetWidth() ~= nameWidth then
-		row.Label:SetWidth(nameWidth)
+	local limit = available
+	---@type number
+	local width
+	if full then
+		text:SetText(full)
+		limit = available - 4 - text:GetUnboundedStringWidth()
+		width = ShrinkName(label, limit, short and 10 or 8)
+		if short and width > limit then
+			text:SetText(short)
+			limit = available - 4 - text:GetUnboundedStringWidth()
+			width = ShrinkName(label, limit, 8)
+		end
+	else
+		width = label:GetUnboundedStringWidth()
 	end
-	local remaining = available - nameWidth - 4
-	if not full or remaining <= 0 then
-		text:Hide()
-		return
+	local nameWidth = math.max(1, math.min(width, limit))
+	if label:GetWidth() ~= nameWidth then
+		label:SetWidth(nameWidth)
 	end
-	text:SetText(full)
-	-- Measure the natural text every time, including when the row is recycled (#979).
-	local width = text:GetUnboundedStringWidth()
-	if width > remaining and short then
-		text:SetText(short)
-		width = text:GetUnboundedStringWidth()
-	end
-	if width > remaining then
+	if not (full and color) then
 		text:Hide()
 		return
 	end
@@ -109,11 +132,12 @@ local function DecorateRow(row, elementData)
 		rowTexts[row] = text
 	end
 	if not ns.db.showRowText then
-		text:Hide()
+		FitLabel(row, text)
 		return
 	end
 	local d = ns.Describe(recipeInfo, ns.SkillContext())
-	FitLabel(row, text, ns.FormatRow(d), d.chance and ns.FormatRow(d, true) or nil, ns.RowColor(d))
+	local full, short = ns.FormatRow(d), d.chance and ns.FormatRow(d, true) or nil
+	FitLabel(row, text, full, short ~= full and short or nil, ns.RowColor(d))
 end
 ns.DecorateRecipeRow = DecorateRow
 
@@ -466,7 +490,7 @@ function ns.AttachRecipeList()
 	-- and the list is still empty when Blizzard_Professions finishes loading.
 	ScrollUtil.AddInitializedFrameCallback(recipeList.ScrollBox, function(_, row, elementData)
 		DecorateRow(row, elementData)
-		recipeRows.OnFrameChanged()
+		recipeRows.OnFrameChanged(row)
 	end, ns)
 	recipeList.ScrollBox:RegisterCallback("OnDataProviderReassigned", function()
 		recipeRows.OnProviderChanged()
@@ -485,10 +509,9 @@ function ns.AttachRecipeList()
 	end)
 	-- A row setting, a price or a profession changed: redraw the rows and re-sort in place. Never rebuild
 	-- the page through Blizzard's Init, which would write its recipe selection and schematic as ours (#350).
+	-- A hidden list keeps the request until it is shown.
 	ns.WhenStale("recipeList", function()
-		if recipeList:IsVisible() and ProfessionsFrame.professionInfo then
-			recipeRows.Invalidate(true)
-		end
+		recipeRows.Invalidate(true)
 	end)
 	ns.AttachRoute()
 	ns.AttachGear()

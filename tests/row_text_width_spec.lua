@@ -1,9 +1,10 @@
 -- Run from the repository root: luajit tests/row_text_width_spec.lua
--- A native recipe row gives its name and count first claim on the width, then draws only the annotation that fits.
+-- Recipe names scale to keep the chance visible alongside the native count.
 local function noop() end
 
 local rowCallback
 local craftable = 0
+local unknown = false
 local box = {}
 function box.RegisterCallback(_) end
 function box.GetDataProvider()
@@ -44,10 +45,10 @@ local ns = {
 	WhenEvent = noop,
 	WhenStale = noop,
 	Describe = function()
-		return { chance = 1, perSkillUp = 8 }
+		return unknown and {} or { chance = 1, perSkillUp = 8 }
 	end,
 	FormatRow = function(_, chanceOnly)
-		return chanceOnly and "63%" or "63% · -5"
+		return unknown and "?" or chanceOnly and "63%" or "63% · -5"
 	end,
 	RowColor = function()
 		return { GetRGB = noop }
@@ -107,12 +108,15 @@ local function Row(valueWidth, name, countWidth, locked)
 		return name and 276 or 304
 	end
 	row.GetWidth = row.GetRight
-	row.Label = { width = name and #name * 7 or 100 }
+	row.Label = { width = name and #name * 7 or 100, name = name, scale = 1 }
 	function row.Label.GetLeft()
 		return 21
 	end
-	function row.Label.GetUnboundedStringWidth()
-		return name and #name * 7 or 100
+	function row.Label:SetTextScale(scale)
+		self.scale = scale
+	end
+	function row.Label:GetUnboundedStringWidth()
+		return (self.name and #self.name * 7 or 100) * self.scale
 	end
 	function row.Label:GetWidth()
 		return self.width
@@ -186,7 +190,7 @@ local function VisibleName(name)
 			return { recipeInfo = { recipeID = 1, name = name, learned = true } }
 		end,
 	})
-	return name:sub(1, math.floor(row.Label:GetWidth() / 7)), row
+	return name:sub(1, math.floor(row.Label:GetWidth() / (7 * row.Label.scale))), row
 end
 
 local visibleStrength, strengthRow = VisibleName(strength)
@@ -219,15 +223,40 @@ assert(roomy.text.right == roomy.LockedIcon:GetLeft() - 2, "annotation leaves ro
 
 local tight = Row(105, strength, 20)
 rowCallback(box, tight, data)
-assert(tight.Label:GetWidth() == #strength * 7, "a count still leaves room for the full name")
-assert(not tight.text.shown, "hide the annotation if even chance would overlap")
+AssertFit(tight, "63%")
+assert(tight.Label.scale == 11 / 12 and tight.Label:GetWidth() == #strength * 7 * 11 / 12, "the whole name fits")
 
-strengthRow.valueWidth = 22
-craftable = 0
-rowCallback(box, strengthRow, data)
-AssertFit(strengthRow, "63% · -5")
+local priced = Row(52, strength)
+rowCallback(box, priced, data)
+AssertFit(priced, "63% · -5")
+assert(priced.Label.scale == 10 / 12, "a smaller name keeps the cost")
+
+tight.Label.name = "Ink"
+rowCallback(box, tight, data)
+AssertFit(tight, "63% · -5")
+assert(tight.Label.scale == 1 and tight.Label:GetWidth() == 21, "a recycled short name uses its natural size")
+
+tight.Label.name = string.rep("W", 60)
+rowCallback(box, tight, data)
+AssertFit(tight, "63%")
+assert(tight.Label.scale == 8 / 12 and tight.Label:GetWidth() == 206, "only the name is clipped at the floor")
+
 ns.db.showRowText = false
-rowCallback(box, strengthRow, data)
-assert(not strengthRow.text.shown, "a recycled row clears an annotation when disabled")
+rowCallback(box, tight, data)
+assert(not tight.text.shown, "disabling row text clears the annotation")
+assert(tight.Label.scale == 1 and tight.Label:GetWidth() == 231, "the name reclaims the available width")
+tight.Label.name = "Ink"
+rowCallback(box, tight, data)
+assert(tight.Label:GetWidth() == 21, "the disabled row still follows the current name")
+
+ns.db.showRowText = true
+unknown = true
+local missing = Row(7, string.rep("W", 40), 20)
+rowCallback(box, missing, data)
+AssertFit(missing, "?")
+assert(missing.Label.scale == 9 / 12 and missing.Label:GetWidth() == 210, "a lone question mark gets the full range")
+missing.Label.GetLeft = noop
+rowCallback(box, missing, data)
+assert(missing.Label.scale == 1 and not missing.text.shown, "even an unpositioned row resets its scale")
 
 print("row_text_width_spec: native names, no overlap, annotation fallback and row reuse: ok")

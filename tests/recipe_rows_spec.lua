@@ -903,6 +903,10 @@ do
 	h.list:FireHook("OnShow")
 	h.flushAll()
 	assert(h.decorations() == 1, "the rows redraw when the list is shown")
+
+	row.Label:SetTextScale(0.75)
+	h.box:FireCallback("OnReleasedFrame", row)
+	assert(row.Label.scale == 1, "a released row does not hand its name's scale to the next recipe")
 end
 
 -- Defect 1: WhenStale(recipeList) redecorates on every inactive exit without looping, and active -> inactive

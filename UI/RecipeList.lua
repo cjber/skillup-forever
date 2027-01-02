@@ -59,7 +59,9 @@ local function FitLabel(row, text, full, short, color)
 	end
 	local count = row.Count:IsShown() and row.Count:GetStringWidth() or 0
 	local available = right - inset - left - count
-	local limit, width = available, label:GetUnboundedStringWidth()
+	local limit = available
+	---@type number
+	local width
 	if full then
 		text:SetText(full)
 		limit = available - 4 - text:GetUnboundedStringWidth()
@@ -69,6 +71,8 @@ local function FitLabel(row, text, full, short, color)
 			limit = available - 4 - text:GetUnboundedStringWidth()
 			width = ShrinkName(label, limit, 8)
 		end
+	else
+		width = label:GetUnboundedStringWidth()
 	end
 	local nameWidth = math.max(1, math.min(width, limit))
 	if label:GetWidth() ~= nameWidth then
@@ -132,7 +136,8 @@ local function DecorateRow(row, elementData)
 		return
 	end
 	local d = ns.Describe(recipeInfo, ns.SkillContext())
-	FitLabel(row, text, ns.FormatRow(d), d.chance and ns.FormatRow(d, true) or nil, ns.RowColor(d))
+	local full, short = ns.FormatRow(d), d.chance and ns.FormatRow(d, true) or nil
+	FitLabel(row, text, full, short ~= full and short or nil, ns.RowColor(d))
 end
 ns.DecorateRecipeRow = DecorateRow
 

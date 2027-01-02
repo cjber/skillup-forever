@@ -978,6 +978,10 @@ function ns.AttachRecipeRows(page, recipeList)
 		ScheduleFlush()
 	end, callbackOwner)
 	ScrollUtil.AddReleasedFrameCallback(box, function(_, row)
+		-- The client measures the next name before SkillUp sees the row, so it must not inherit this one's scale.
+		if row.Label then
+			row.Label:SetTextScale(1)
+		end
 		ResetTouchedRow(row, false)
 		if active then
 			blizzardLaidOut = true

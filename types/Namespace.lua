@@ -1192,5 +1192,5 @@ SkillUpForeverDB = nil
 
 ---@class SkillUpRecipeRowsController
 ---@field OnProviderChanged fun()
----@field OnFrameChanged fun()
+---@field OnFrameChanged fun(row: SkillUpRecipeRow)
 ---@field Invalidate fun(redecorate?: boolean)

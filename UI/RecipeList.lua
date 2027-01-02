@@ -485,7 +485,7 @@ function ns.AttachRecipeList()
 	-- and the list is still empty when Blizzard_Professions finishes loading.
 	ScrollUtil.AddInitializedFrameCallback(recipeList.ScrollBox, function(_, row, elementData)
 		DecorateRow(row, elementData)
-		recipeRows.OnFrameChanged()
+		recipeRows.OnFrameChanged(row)
 	end, ns)
 	recipeList.ScrollBox:RegisterCallback("OnDataProviderReassigned", function()
 		recipeRows.OnProviderChanged()
@@ -504,10 +504,9 @@ function ns.AttachRecipeList()
 	end)
 	-- A row setting, a price or a profession changed: redraw the rows and re-sort in place. Never rebuild
 	-- the page through Blizzard's Init, which would write its recipe selection and schematic as ours (#350).
+	-- A hidden list keeps the request until it is shown.
 	ns.WhenStale("recipeList", function()
-		if recipeList:IsVisible() and ProfessionsFrame.professionInfo then
-			recipeRows.Invalidate(true)
-		end
+		recipeRows.Invalidate(true)
 	end)
 	ns.AttachRoute()
 	ns.AttachGear()

@@ -1025,7 +1025,9 @@ function ns.AttachRecipeRows(page, recipeList)
 			blizzardLaidOut = true
 			ScheduleFlush()
 		end,
-		OnFrameChanged = function()
+		-- The row was fitted at the client's indent, which a sorted list changes: fit it again once it is placed.
+		OnFrameChanged = function(row)
+			staleDecorateRows[row] = true
 			blizzardLaidOut = true
 			ScheduleFlush()
 		end,

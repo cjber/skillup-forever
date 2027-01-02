@@ -113,5 +113,6 @@ scenario("a long recipe name leaves room for its chance", { addons = ForeverCore
 	local text = assert(RowText(row), "the long name shows its chance")
 	assert(text:GetText() == "100%", "the long name shows 100%, not " .. text:GetText())
 	assert(row.frame.Label:GetText() == name, "the client's own name text is untouched")
+	assert(row.frame.Label:GetTextScale() < 1, "the name shrinks to make room")
 	sim:expectNoErrors(ADDON)
 end)

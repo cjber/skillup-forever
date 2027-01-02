@@ -4,8 +4,7 @@ if GetLocale() ~= "zhCN" then
 	return
 end
 local L = ns.L
-L["Long recipe names no longer hide the skill-up chance."] =
-	"较长的配方名称不会再遮住技能提升几率。" -- mt
+L["Long recipe names no longer hide the skill-up chance."] = "较长的配方名称不会再遮住技能提升几率。" -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"在每个配方旁显示金钱。关闭后价格仍显示在配方鼠标提示中。" -- mt
 L["Show prices on recipe rows"] = "在配方行显示价格" -- mt

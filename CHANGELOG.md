@@ -10,6 +10,16 @@ Each version's entry is also its release notes on GitHub, CurseForge and Wago. O
 verbatim rather than rewritten as the addon moves. API changes other addons' authors need go under an
 optional `### For addon authors` subsection after a version's player bullets.
 
+## [1.24.9] - 2027-01-02
+
+### Changed
+
+- Ships with the same shared code as your other Forever addons, so they keep working together.
+
+### Fixed
+
+- **Long recipe names no longer hide the skill-up chance.** A long name is drawn slightly smaller to make room for the chance instead of being cut short, and the cost shows too where there is room. Thanks to Alabamec for the report (#1355).
+
 ## [1.24.8] - 2026-12-31
 
 ### Fixed

@@ -4,8 +4,8 @@ if GetLocale() ~= "ruRU" then
 	return
 end
 local L = ns.L
-L["The count beside the levelling route's Craft button now says what a click makes."] =
-	"Число рядом с кнопкой «Создать» в маршруте прокачки теперь показывает, сколько создаст один щелчок." -- mt
+L["Long recipe names no longer hide the skill-up chance."] =
+	"Длинные названия рецептов больше не скрывают шанс повысить навык." -- mt
 L["Show money beside each recipe. Turning this off keeps prices in the recipe tooltip."] =
 	"Показывать деньги рядом с каждым рецептом. Если выключить, цены останутся в подсказке рецепта." -- mt
 L["Show prices on recipe rows"] = "Показывать цены в строках рецептов" -- mt
